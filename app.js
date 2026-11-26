@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.16.1";
+  var VERSION = "0.16.2";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -95,7 +95,16 @@
   // ---------- hjælpere ----------
   function h(html) { var d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // 0.16.2 (dommer: "fjendens tur føles langsom"): » i kampen spiller animationerne i dobbelt tempo. Huskes i egen nøgle.
+  var FAST = false; try { FAST = localStorage.getItem("lanternsea_fast") === "1"; } catch (e) {}
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, FAST ? ms * 0.5 : ms); }); }
+  function fastBtn() { return '<button class="pill fastb' + (FAST ? " on" : "") + '" aria-label="Battle speed">' + (FAST ? "»" : "›") + " " + (FAST ? "2×" : "1×") + "</button>"; }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".fastb"); if (!b) return; e.stopPropagation();
+    FAST = !FAST; try { localStorage.setItem("lanternsea_fast", FAST ? "1" : "0"); } catch (x) {}
+    document.body.classList.toggle("fast", FAST); b.outerHTML = fastBtn(); SFX.tap();
+  }, true);
+  if (FAST) document.body.classList.add("fast");
   var toastT;
   function toast(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); toastT = setTimeout(function () { t.textContent = ""; }, 350); }, 2200); }
   function modal(html, buttons) {
@@ -717,11 +726,11 @@
       boardOn = on;
     }
     var el = h('<div class="screen battle">' +
-      '<div class="hero foe"><span>' + (wild ? "🌊" : "🌑") + ' <b>' + esc(isl.foe) + '</b></span><div class="hpbar"><div></div></div><span class="warn"></span><span class="num"></span></div>' +
+      '<div class="hero foe"><span>' + (wild ? "🌊" : '<i class="wport">' + (window.WARDEN(isl.foe) || "🌑") + "</i>") + ' <b>' + esc(isl.foe) + '</b></span><div class="hpbar"><div></div></div><span class="warn"></span><span class="num"></span></div>' +
       '<div class="board" id="b1"></div><div class="midwrap">' + battleScene(wild && enc.el) + '<div class="mid" id="mid"></div></div><div class="lanes" id="lanes"></div><div class="board" id="b0"></div>' +
       '<div class="hero me"><span class="lys"></span><div class="hpbar"><div></div></div><span class="warn"></span><span class="num"></span></div>' +
       '<div class="info" id="info"></div><div class="hand"></div>' +
-      '<div class="row"><button class="btn sec" id="quit" style="padding:12px 14px;font-size:15px">Flee</button><div class="grow dim" style="font-size:13px;text-align:center"><span id="deckn"></span> ' + muteBtn() + '</div><button class="btn endbtn" id="end">End turn</button></div></div>');
+      '<div class="row"><button class="btn sec" id="quit" style="padding:12px 14px;font-size:15px">Flee</button><div class="grow dim" style="font-size:13px;text-align:center"><span id="deckn"></span><br>' + fastBtn() + " " + muteBtn() + '</div><button class="btn endbtn" id="end">End turn</button></div></div>');
     var b0 = el.querySelector("#b0"), b1 = el.querySelector("#b1"), hand = el.querySelector(".hand"), info = el.querySelector("#info"), mid = el.querySelector("#mid"), lanesEl = el.querySelector("#lanes");
     for (var i = 0; i < 4; i++) { b0.appendChild(h('<div class="slot" data-s="' + i + '"></div>')); b1.appendChild(h('<div class="slot" data-s="' + i + '"></div>')); }
     var view = null; // det viste brætstade (kan halte efter motoren under animation)

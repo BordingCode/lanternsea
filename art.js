@@ -1,7 +1,7 @@
 // Procedural ånde-kunst (0.7.0): hver ånd har sin egen form bygget af simple dele.
 // window.ART(id, card, rng) → SVG-streng (viewBox 0 0 100 100). Ingen eksterne billeder.
 (function (root) {
-  var COL = { glod: ["#ffb347", "#ff6a2a", "#fff1c9", "#7a2a08"], taage: ["#9fd8ff", "#4a7dff", "#eaf6ff", "#1a2f6a"], rod: ["#8ff0a6", "#2f9c5a", "#eaffef", "#12401f"], dyb: ["#ffa8e8", "#c03aa8", "#ffe8fa", "#4a0f40"] };
+  var COL = { glod: ["#ffb347", "#ff6a2a", "#fff1c9", "#7a2a08"], taage: ["#9fd8ff", "#4a7dff", "#eaf6ff", "#1a2f6a"], rod: ["#8ff0a6", "#2f9c5a", "#eaffef", "#12401f"], dyb: ["#ffa8e8", "#c03aa8", "#ffe8fa", "#4a0f40"], dark: ["#8a7ab0", "#3a2a5a", "#d8ccff", "#0a0618"] };
   // Hver ånds opskrift: krop + ekstra dele.
   var FORM = {
     g1: ["orb:12", "flame"], g2: ["beast", "ears:round", "flame"], g3: ["runner", "trail"], g4: ["beast", "ears:point", "tail", "flame"],
@@ -20,6 +20,11 @@
     x5: ["beast", "lure", "bubbles"], x6: ["fish", "lure", "horns", "bubbles"], x7: ["fish", "veil", "bubbles"], x8: ["beetle", "rays", "bubbles"],
     x9: ["drop", "hood", "waves", "bubbles"], x10: ["eel", "flame", "bubbles"], x11: ["drop", "hood", "trumpet", "bubbles"], x12: ["ray", "rings", "bubbles"],
     x13: ["tree", "tentacles", "bubbles"], x14: ["orb:18", "tentacles", "rays", "crown", "bubbles"],
+    // Vogterne (0.16.2): portrætter i kampens top-bjælke
+    w_gull: ["bird", "crest"], w_witch: ["drop", "hood", "sprout", "lamp"], w_reeve: ["beast:big", "ears:point", "horns", "flame"], w_twins: ["orb:13", "horns", "rays"],
+    w_pilot: ["drop", "hood", "mask", "lamp"], w_king: ["orb:15", "tentacles", "crown"], w_dark: ["orb:17", "tentacles", "horns", "crown"],
+    w_heron: ["bird", "crest", "bubbles"], w_choir: ["drop", "hood", "trumpet", "bubbles"], w_gulper: ["fish", "lure", "horns", "bubbles"],
+    w_queen: ["tree", "crown", "bubbles"], w_dreamer: ["orb:18", "tentacles", "rays", "bubbles"],
     d1: ["drop", "hood", "veil"], d2: ["fish", "crown"], d3: ["bird", "rays"], d4: ["ray", "waves"], d5: ["drop", "hood", "lamp", "waves"], d6: ["orb:16", "rays", "crown"],
   };
   function f(n) { return n.toFixed(1); }
@@ -30,6 +35,18 @@
         : '<ellipse cx="' + f(x) + '" cy="' + f(cy) + '" rx="' + f(er) + '" ry="' + f(er * 1.3) + '" fill="#1a1030"/><circle cx="' + f(x + er * 0.35) + '" cy="' + f(cy - er * 0.45) + '" r="' + f(er * 0.38) + '" fill="#fff"/>';
     };
     return e(cx - dx) + e(cx + dx);
+  }
+  // 0.16.2: ansigtet giver personlighed — mund (smil, "o", hugtand for slugere, kattemund), kinder og et blankt lys på kroppen.
+  function face(x, y, s, c, r) {
+    var my = y + s * 0.42, w = Math.max(2.2, s * 0.22), o = "", k = r();
+    var style = c.kw && c.kw.sluger ? "fang" : k < 0.45 ? "smile" : k < 0.65 ? "o" : k < 0.85 ? "cat" : "none";
+    if (style === "smile") o += '<path d="M' + f(x - w) + " " + f(my) + " q" + f(w) + " " + f(w * 0.8) + " " + f(w * 2) + ' 0" stroke="#1a1030" stroke-width="1.3" fill="none" stroke-linecap="round"/>';
+    else if (style === "o") o += '<ellipse cx="' + f(x) + '" cy="' + f(my + 0.6) + '" rx="' + f(w * 0.42) + '" ry="' + f(w * 0.55) + '" fill="#1a1030"/><ellipse cx="' + f(x) + '" cy="' + f(my + 1.1) + '" rx="' + f(w * 0.25) + '" ry="' + f(w * 0.2) + '" fill="#ff7a8a"/>';
+    else if (style === "cat") o += '<path d="M' + f(x - w) + " " + f(my) + " q" + f(w * 0.5) + " " + f(w * 0.7) + " " + f(w) + " 0 q" + f(w * 0.5) + " " + f(w * 0.7) + " " + f(w) + ' 0" stroke="#1a1030" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+    else if (style === "fang") o += '<path d="M' + f(x - w * 1.1) + " " + f(my - 0.4) + " q" + f(w * 1.1) + " " + f(w * 1.1) + " " + f(w * 2.2) + ' 0z" fill="#1a1030"/><path d="M' + f(x - w * 0.6) + " " + f(my) + " l" + f(w * 0.3) + " " + f(w * 0.6) + " l" + f(w * 0.3) + " " + f(-w * 0.55) + "z M" + f(x + w * 0.6) + " " + f(my) + " l" + f(-w * 0.3) + " " + f(w * 0.6) + " l" + f(-w * 0.3) + " " + f(-w * 0.55) + 'z" fill="#fff"/>';
+    if (c.r === "c" || c.r === "u" ? r() < 0.7 : r() < 0.3) { var cx2 = s * 0.55; o += '<ellipse cx="' + f(x - cx2) + '" cy="' + f(y + s * 0.3) + '" rx="' + f(s * 0.14) + '" ry="' + f(s * 0.09) + '" fill="#ff7a9a" opacity=".45"/><ellipse cx="' + f(x + cx2) + '" cy="' + f(y + s * 0.3) + '" rx="' + f(s * 0.14) + '" ry="' + f(s * 0.09) + '" fill="#ff7a9a" opacity=".45"/>'; }
+    o += '<ellipse cx="' + f(x - s * 0.5) + '" cy="' + f(y - s * 0.42) + '" rx="' + f(s * 0.2) + '" ry="' + f(s * 0.12) + '" transform="rotate(-30 ' + f(x - s * 0.5) + " " + f(y - s * 0.42) + ')" fill="#fff" opacity=".55"/>';
+    return o;
   }
   function build(id, c, r) {
     // Twin-lys (Starfall): kroppen glider fra det ene lys til det andet; "*" = stjernelys.
@@ -123,7 +140,7 @@
       else if (n === "lamp") { front += '<path d="M66 60 l0 -6" stroke="#c9a86a" stroke-width="1.4"/><rect x="62" y="60" width="9" height="11" rx="2" fill="#ffd27a" stroke="#9a5f17" stroke-width=".8"/>'; }
       else if (n === "lure") { back += '<path d="M44 44 q-2 -16 -14 -18" stroke="' + col[3] + '" stroke-width="1.6" fill="none"/><circle cx="29" cy="26" r="4" fill="#fff1a8"/><circle cx="29" cy="26" r="9" fill="#fff1a8" opacity=".25"/>'; front += '<path d="M28 60 l4 -3 l4 3 l4 -3 l4 3" stroke="#eaf6ff" stroke-width="1.2" fill="none"/>'; }
     });
-    var eye = eyeY > 0 ? eyes(cx, eyeY, s, r) : "";
+    var eye = eyeY > 0 ? eyes(cx, eyeY, s, r) + face(cx, eyeY, s, c, r) : "";
     // 0.16.0: kortets nye udtryk — et levested bag ånden, en mørk "blæk"-kontur rundt om figuren (læsbar i lille størrelse),
     // skygge på jorden, glorie bag sjældne. Alt er stadig ren SVG uden filtre (billigt på telefoner).
     var fig = back + body + front;
@@ -159,7 +176,7 @@
       rod: ["#04160d", "#0f3d22", "#2f7d47", "#c8f5a8", "#03110a"], dyb: ["#1c0626", "#3e0f4c", "#8a2a7e", "#ffb3ec", "#0b0312"],
       star: ["#0a0828", "#231a5a", "#5a3e9a", "#fff1a8", "#06041a"]
     },
-    key: function (c) { return c.set === 2 ? "star" : c.el; },
+    key: function (c) { return c.set === 2 || c.el === "dark" ? "star" : c.el; },
     defs: function (id, c) {
       var P = HAB.pal[HAB.key(c)];
       return '<linearGradient id="s' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + P[0] + '"/><stop offset=".55" stop-color="' + P[1] + '"/><stop offset=".78" stop-color="' + P[2] + '"/><stop offset="1" stop-color="' + P[1] + '"/></linearGradient>' +
@@ -202,4 +219,15 @@
     }
   };
   root.ART = function (id, card, rng) { return build(id, card, rng); };
+  var WARD = { "The Hungry Gull": ["w_gull", "taage", 1], "The Root Witch": ["w_witch", "rod"], "The Coal Reeve": ["w_reeve", "glod"], "The Twins": ["w_twins", "taage"],
+    "The Blind Pilot": ["w_pilot", "taage"], "The Drowned King": ["w_king", "taage"], "The Dark": ["w_dark", "dark", 1], "The Glass Heron": ["w_heron", "dyb"],
+    "The Bone Choir": ["w_choir", "dyb"], "The Old Gulper": ["w_gulper", "dyb", 1], "The Coral Queen": ["w_queen", "dyb"], "The Dreamer in the Trench": ["w_dreamer", "dyb"] };
+  var WC = {};
+  root.WARDEN = function (name) {
+    var w = WARD[name]; if (!w) return "";
+    if (!WC[name]) { var x = 2166136261; for (var i = 0; i < name.length; i++) { x ^= name.charCodeAt(i); x = Math.imul(x, 16777619); } x >>>= 0;
+      var r = function () { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+      WC[name] = build(w[0], { el: w[1], r: "c", kw: w[2] ? { sluger: 1 } : {} }, r); }
+    return WC[name];
+  };
 })(this);

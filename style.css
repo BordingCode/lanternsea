@@ -400,7 +400,7 @@ button.pill{font-family:inherit;color:inherit;cursor:pointer;border:1px solid #f
 .card.tw .face{background:linear-gradient(160deg,color-mix(in srgb,var(--el) 34%,#151a33),color-mix(in srgb,var(--el2) 34%,#151a33) 60%,#0c1024)}
 .card .art{left:7%;right:7%;top:6%;height:55%;border-radius:6%/7%;overflow:hidden;box-shadow:0 0 0 1px #000c,0 0 0 2px color-mix(in srgb,var(--rc) 70%,#000)}
 .card .art svg{display:block}
-.card .nm{top:55.5%;left:5%;right:5%;padding:.22em 4% .18em;font-family:"LSName",system-ui,sans-serif;font-weight:700;font-size:1.08em;letter-spacing:.02em;line-height:1.05;
+.card .nm{top:55.5%;left:5%;right:5%;padding:.22em 4% .18em;font-family:"LSName",system-ui,sans-serif;font-weight:700;font-size:1.08em;letter-spacing:0;line-height:1.05;
   background:linear-gradient(180deg,color-mix(in srgb,var(--plate) 70%,#000),var(--plate));border-radius:.35em;box-shadow:0 0 0 1px color-mix(in srgb,var(--rc) 75%,#000),0 .15em .3em #000a;color:#fff6e6;text-shadow:0 1px 0 #000}
 .card .nm.l{font-size:.98em}.card .nm.xl{font-size:.86em}
 .card .kw{top:69.5%;bottom:17%;font-size:.8em;color:#eae6ff;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 0 #000}
@@ -449,3 +449,7 @@ body{background:radial-gradient(120% 60% at 50% 115%,#2a1f3a 0%,#121a38 45%,tran
 .slot.target{border:1px solid var(--gold)}
 .btn{font-family:"LSTitle",Georgia,serif;letter-spacing:.03em;background:linear-gradient(#ffe39a,#f0b04a 55%,#d98a2a);box-shadow:0 4px 0 #8a5212,0 8px 24px #ffb34744,inset 0 1px 0 #fff6d8}
 .btn.sec{background:linear-gradient(#2a3460,#1c2448);box-shadow:0 4px 0 #0c1128,inset 0 1px 0 #ffffff1c;border:1px solid #c9a86a33}
+.pill.fastb{padding:4px 9px;font-size:14px;line-height:1.2;font-weight:800}.pill.fastb.on{background:#5a3d12;color:#ffd27a;border-color:#ffd27a66}
+.fast .card.lunge0,.fast .card.lunge1{animation-duration:.2s}.fast .card.hitfx{animation-duration:.18s}.fast .card.die{animation-duration:.22s}.fast .card.drop{animation-duration:.18s}
+.wport{display:inline-block;width:30px;height:30px;border-radius:50%;overflow:hidden;vertical-align:middle;margin:-6px 4px -6px -4px;box-shadow:0 0 0 2px #c9a86a,0 0 10px #000;background:#0b1020}.wport svg{width:100%;height:100%;display:block}
+@media (min-width:700px){.wport{width:40px;height:40px}}

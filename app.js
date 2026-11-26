@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.16.0";
+  var VERSION = "0.16.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -192,10 +192,14 @@
       function mid(u, v) { return ((u[0] + v[0]) / 2).toFixed(1) + " " + ((u[1] + v[1]) / 2).toFixed(1); }
       var d = "M" + mid(pts[n - 1], pts[0]);
       for (j = 0; j < n; j++) d += " Q" + pts[j][0].toFixed(1) + " " + pts[j][1].toFixed(1) + " " + mid(pts[j], pts[(j + 1) % n]);
-      var land = st === "lock" ? "#1a2036" : st === "done" ? "#3a5a3a" : "#4a4a6a", rim = st === "lock" ? "#2a3150" : "#c9a86a";
+      var land = st === "lock" ? "#1a2036" : st === "done" ? "#4a7a44" : "#56664e", rim = st === "lock" ? "#2a3150" : "#c9a86a";
       W += '<g class="mi ' + st + '" data-i="' + i + '">' + (i === LAST && st !== "done" ? '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="18" fill="url(#dark)" class="darkaura"/>' : "") + (st === "done" ? '<circle cx="' + p[0] + '" cy="' + (p[1] - 4) + '" r="11" fill="url(#lit)"/>' : "") +
         '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="11" fill="transparent"/>' +
+        // 0.16.1: lavt vand rundt om øen, en strand og lidt bevoksning — øerne skal ligne steder, ikke klatter
+        '<path d="' + d + 'Z" transform="translate(' + p[0] + " " + p[1] + ") scale(1.45) translate(" + (-p[0]) + " " + (-p[1]) + ')" fill="' + (DEEP ? "#f06bd0" : "#6fc3ff") + '" opacity="' + (st === "lock" ? ".04" : ".1") + '"/>' +
+        '<path d="' + d + 'Z" transform="translate(' + p[0] + " " + p[1] + ") scale(1.14) translate(" + (-p[0]) + " " + (-p[1]) + ')" fill="' + (st === "lock" ? "#232a46" : "#cdb57e") + '" opacity="' + (st === "lock" ? "1" : ".85") + '"/>' +
         '<path d="' + d + 'Z" fill="' + land + '" stroke="' + rim + '" stroke-width=".5"/>' +
+        (st === "lock" ? "" : [[-3.5, 1.5, 1.5], [3.2, 2.4, 1.2], [-1, 3.2, 1]].map(function (t) { return '<circle cx="' + (p[0] + t[0] * (1 + rr() * 0.3)).toFixed(1) + '" cy="' + (p[1] + t[1]).toFixed(1) + '" r="' + t[2] + '" fill="' + (st === "done" ? "#2a5a2e" : "#2f4636") + '"/>'; }).join("")) +
         // fyrtårn
         '<rect x="' + (p[0] - 0.9) + '" y="' + (p[1] - 6) + '" width="1.8" height="5" fill="' + (st === "lock" ? "#2a3150" : "#e8e0d0") + '"/>' +
         '<circle cx="' + p[0] + '" cy="' + (p[1] - 6.5) + '" r="1.3" fill="' + (st === "done" ? "#fff1a8" : st === "cur" ? "#553" : "#223") + '"/>' +
@@ -323,7 +327,7 @@
         [{ t: "Show me", v: 1 }, { t: "Later", v: 0, sec: true }]).then(function (v) { if (v) starsScreen(home); });
       return;
     }
-    if (caught.length) toast("🏆 Collection " + caught[caught.length - 1] + "/" + D.CARDS.length + " — bonus pack!");
+    if (caught.length) toast("🏆 Milestone: " + caught[caught.length - 1] + " spirits — bonus pack!");
     else if (S.packs > 0 && !S.seen.packhint) { S.seen.packhint = 1; save(); toast("You have an unopened pack!"); }
   }
 
@@ -358,9 +362,9 @@
       var ids = E.openPack(R, veryFirst ? "glod" : ptype);
       if (veryFirst) ids[0] = "g2";
       ids = ids.sort(function (a, b) { return RORD[D.BY[a].r] - RORD[D.BY[b].r]; });
-      var newOnes = {}, melted = 0, shownU = uniqueOwned(); // 0.11.2 (dommer): tælleren stiger, efterhånden som nye ånder vendes
-      ids.forEach(function (id) {
-        if (!owned(id)) newOnes[id] = 1;
+      var newOnes = {}, newAt = [], melted = 0, shownU = uniqueOwned(); // 0.11.2 (dommer): tælleren stiger, efterhånden som nye ånder vendes
+      ids.forEach(function (id, i) {
+        if (!owned(id)) { newOnes[id] = 1; newAt[i] = 1; } // 0.16.1 (dommer): kun den FØRSTE af to ens nye er "NEW!" og tæller op
         S.coll[id] = owned(id) + 1;
         var lim = E.deckLimit(id);
         if (S.coll[id] > lim) { S.coll[id] = lim; melted += { c: 1, u: 2, r: 4, m: 8 }[D.BY[id].r]; }
@@ -374,7 +378,7 @@
       var finale = null, rush = false;
       ids.forEach(function (id, i) {
         var c = D.BY[id], fin = i === ids.length - 1;
-        var sc = h('<div class="slotc ' + c.r + (fin ? " finale" : "") + '"><div class="flip"><div class="back"></div>' + cardHTML(id, { isNew: newOnes[id] }) + "</div></div>");
+        var sc = h('<div class="slotc ' + c.r + (fin ? " finale" : "") + '"><div class="flip"><div class="back"></div>' + cardHTML(id, { isNew: newAt[i] }) + "</div></div>");
         if (fin) sc.style.setProperty("--w", "calc(var(--wr) * 1.45)");
         sc.style.width = "var(--w)"; sc.querySelector(".flip").style.aspectRatio = "5/7";
         sc.style.animation = (fin ? "finalein .6s " : "fadein .3s ") + i * 0.08 + "s both";
@@ -391,7 +395,7 @@
           setTimeout(function () {
             if (spot) { spot.classList.add("off"); setTimeout(function () { spot.remove(); }, 600); }
             sc.classList.remove("charge"); sc.classList.add("open"); SFX.flip(c.r);
-            if (newOnes[id]) { var uc = el.querySelector("#ucount"); uc.textContent = ++shownU + "/" + D.CARDS.length + " spirits"; uc.classList.remove("bump"); void uc.offsetWidth; uc.classList.add("bump"); }
+            if (newAt[i]) { var uc = el.querySelector("#ucount"); uc.textContent = ++shownU + "/" + D.CARDS.length + " spirits"; uc.classList.remove("bump"); void uc.offsetWidth; uc.classList.add("bump"); }
             if (c.r === "m" || c.r === "r") { var f = h('<div class="flash"></div>'); if (c.r === "r") f.style.background = "radial-gradient(#ffc861aa,#ffc86100 60%)"; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 800); burst(sc, c.r); }
             if (navigator.vibrate && c.r !== "c") try { navigator.vibrate(c.r === "m" ? [30, 40, 60] : 25); } catch (e) {}
             left--; if (!left) done();
@@ -414,12 +418,12 @@
       btns.appendChild(all);
       function done() {
         var nNew = Object.keys(newOnes).length;
-        el.querySelector("#hint").innerHTML = (nNew ? "<b style='color:var(--gold)'>" + nNew + " new spirits!</b> " : "") + (melted ? "Duplicates melted into <b>" + melted + " ✦ glimmer</b>." : "") + (!nNew && !melted ? "More spirits for your collection." : "");
+        el.querySelector("#hint").innerHTML = (nNew ? "<b style='color:var(--gold)'>" + nNew + (nNew === 1 ? " new spirit!" : " new spirits!") + "</b> " : "") + (melted ? "Duplicates melted into <b>" + melted + " ✦ glimmer</b>." : "") + (!nNew && !melted ? "More spirits for your collection." : "");
         btns.innerHTML = "";
-        if (veryFirst) el.querySelector("#hint").innerHTML += "<br><span class='trait'>Kin:</span> a Coalcub gets +1 attack for each other Blaze spirit you have out.";
+        if (veryFirst) el.querySelector("#hint").innerHTML += "<br><span class='trait'>Kin:</span> +1 attack for each other spirit of yours with the same light — for Coalcub, that’s Blaze.";
         var got = claimMiles();
         if (got.length) {
-          el.querySelector("#hint").innerHTML += "<br><b style='color:var(--m)'>🏆 Collection " + got[got.length - 1] + "/" + D.CARDS.length + "!</b> Bonus pack" + (got.reduce(function (a, m) { return a + mileReward(m); }, 0) > 1 ? "s" : "") + " earned.";
+          el.querySelector("#hint").innerHTML += "<br><b style='color:var(--m)'>🏆 Milestone: " + got[got.length - 1] + " spirits!</b> Bonus pack" + (got.reduce(function (a, m) { return a + mileReward(m); }, 0) > 1 ? "s" : "") + " earned.";
           SFX.win();
         }
         var next = h('<button class="btn">' + (S.packs > 0 ? "Next pack (" + S.packs + ")" : "Continue") + "</button>");
@@ -542,7 +546,7 @@
             S.embers -= cost; S.coll[c.id] = owned(c.id) + 1; save();
             T("lure", { id: c.id, r: c.r, cost: cost });
             SFX.flip(c.r); if (c.r === "r" || c.r === "m") burst(w, c.r); else particles(w, ELCOL[c.el], 14, 90);
-            var got = claimMiles(), msg = got.length ? "🏆 Collection " + got[got.length - 1] + "/" + D.CARDS.length + " — bonus pack!" : c.n + " joins you" + (o ? "" : " — add it under 'Deck'");
+            var got = claimMiles(), msg = got.length ? "🏆 Milestone: " + got[got.length - 1] + " spirits — bonus pack!" : c.n + " joins you" + (o ? "" : " — add it under 'Deck'");
             setTimeout(function () { binderScreen(); toast(msg); }, 900);
           };
           binfo.appendChild(btn);
@@ -1070,7 +1074,7 @@
   function continueBtn(el, label) {
     var b2 = el.querySelector("#sbtns"); b2.innerHTML = "";
     var c = h('<button class="btn">' + (label || "Sail on") + "</button>");
-    c.onclick = function () { SFX.tap(); var got = claimMiles(); voyageScreen(); if (got.length) toast("🏆 Collection " + got[got.length - 1] + "/" + D.CARDS.length + " — bonus pack!"); };
+    c.onclick = function () { SFX.tap(); var got = claimMiles(); voyageScreen(); if (got.length) toast("🏆 Milestone: " + got[got.length - 1] + " spirits — bonus pack!"); };
     b2.appendChild(c);
   }
   function showCard(el, id, isNew) {

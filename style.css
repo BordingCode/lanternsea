@@ -453,3 +453,12 @@ body{background:radial-gradient(120% 60% at 50% 115%,#2a1f3a 0%,#121a38 45%,tran
 .fast .card.lunge0,.fast .card.lunge1{animation-duration:.2s}.fast .card.hitfx{animation-duration:.18s}.fast .card.die{animation-duration:.22s}.fast .card.drop{animation-duration:.18s}
 .wport{display:inline-block;width:30px;height:30px;border-radius:50%;overflow:hidden;vertical-align:middle;margin:-6px 4px -6px -4px;box-shadow:0 0 0 2px #c9a86a,0 0 10px #000;background:#0b1020}.wport svg{width:100%;height:100%;display:block}
 @media (min-width:700px){.wport{width:40px;height:40px}}
+/* 0.16.3: folie — sjældne får et langsomt guldskær, mytiske et regnbueskær. Animeret med transform (billigt på telefoner). */
+.card.m::after{background:none;animation:none}
+.card.r::after,.card.m::after{content:"";position:absolute;top:0;bottom:0;left:-150%;width:150%;pointer-events:none;z-index:3;mix-blend-mode:screen;will-change:transform;
+  background:linear-gradient(105deg,transparent 35%,#fff1c255 47%,#ffffff88 50%,#fff1c255 53%,transparent 65%);animation:foil 4.5s ease-in-out infinite}
+.card.m::after{background:linear-gradient(105deg,transparent 30%,#7ad8ff44 42%,#ffffffaa 50%,#ff7ad455 58%,transparent 70%);animation-duration:3.2s}
+@keyframes foil{0%,35%{transform:translateX(0)}100%{transform:translateX(200%)}}
+.card.ghost::after,.grid .card.unowned::after{display:none}
+@media (prefers-reduced-motion:reduce){.card.r::after,.card.m::after{animation:none;display:none}}
+.card.tw,.card.tw-all{background:var(--metal)}

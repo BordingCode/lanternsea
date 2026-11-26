@@ -124,11 +124,82 @@
       else if (n === "lure") { back += '<path d="M44 44 q-2 -16 -14 -18" stroke="' + col[3] + '" stroke-width="1.6" fill="none"/><circle cx="29" cy="26" r="4" fill="#fff1a8"/><circle cx="29" cy="26" r="9" fill="#fff1a8" opacity=".25"/>'; front += '<path d="M28 60 l4 -3 l4 3 l4 -3 l4 3" stroke="#eaf6ff" stroke-width="1.2" fill="none"/>'; }
     });
     var eye = eyeY > 0 ? eyes(cx, eyeY, s, r) : "";
-    var crown = c.r === "m" || c.r === "r" ? '<circle cx="50" cy="54" r="42" fill="none" stroke="' + (c.r === "m" ? "#d48bff" : "#ffc861") + '" stroke-width="1.4" stroke-dasharray="3 5" opacity=".8" class="' + (c.r === "m" ? "spin" : "") + '"/>' : "";
-    var sparkles = c.r === "r" || c.r === "m" ? [[16, 20], [84, 26], [20, 82], [82, 80]].map(function (p) { return '<path d="M' + p[0] + " " + (p[1] - 4) + " l1.2 2.8 l2.8 1.2 l-2.8 1.2 l-1.2 2.8 l-1.2 -2.8 l-2.8 -1.2 l2.8 -1.2z" + '" fill="' + (c.r === "m" ? "#e8c4ff" : "#ffe7a8") + '"/>'; }).join("") : "";
+    // 0.16.0: kortets nye udtryk — et levested bag ånden, en mørk "blæk"-kontur rundt om figuren (læsbar i lille størrelse),
+    // skygge på jorden, glorie bag sjældne. Alt er stadig ren SVG uden filtre (billigt på telefoner).
+    var fig = back + body + front;
+    var halo = c.r === "m" || c.r === "r" ? '<circle cx="50" cy="56" r="34" fill="url(#g' + id + ')"/>' +
+      '<circle cx="50" cy="56" r="40" fill="none" stroke="' + (c.r === "m" ? "#e2b4ff" : "#ffd27a") + '" stroke-width="1" stroke-dasharray="2 4" opacity=".7"' + (c.r === "m" ? ' class="spin"' : "") + "/>" : "";
+    var sparkles = c.r === "r" || c.r === "m" ? [[14, 18], [86, 24], [16, 70], [86, 66]].map(function (p) { return '<path d="M' + p[0] + " " + (p[1] - 4) + " l1.2 2.8 l2.8 1.2 l-2.8 1.2 l-1.2 2.8 l-1.2 -2.8 l-2.8 -1.2 l2.8 -1.2z" + '" fill="' + (c.r === "m" ? "#f1d8ff" : "#fff1c2") + '"/>'; }).join("") : "";
+    var hc = c.r === "m" ? "#e2b4ff" : "#ffd27a";
     return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="b' + id + '" cx="40%" cy="35%"><stop offset="0" stop-color="' + col[2] + '"/><stop offset=".55" stop-color="' + col[0] + '"/><stop offset="1" stop-color="' + col[1] + '"/></radialGradient>' +
-      '<radialGradient id="h' + id + '"><stop offset="0" stop-color="' + col[0] + '" stop-opacity=".5"/><stop offset="1" stop-color="' + col[0] + '" stop-opacity="0"/></radialGradient></defs>' +
-      '<circle cx="50" cy="55" r="48" fill="url(#h' + id + ')"/>' + crown + sparkles + back + body + front + eye + "</svg>";
+      '<radialGradient id="g' + id + '"><stop offset="0" stop-color="' + hc + '" stop-opacity=".55"/><stop offset=".6" stop-color="' + hc + '" stop-opacity=".18"/><stop offset="1" stop-color="' + hc + '" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="h' + id + '"><stop offset="0" stop-color="' + col[0] + '" stop-opacity=".45"/><stop offset="1" stop-color="' + col[0] + '" stop-opacity="0"/></radialGradient>' + HAB.defs(id, c) + "</defs>" +
+      HAB.draw(id, c, r) + '<circle cx="50" cy="56" r="40" fill="url(#h' + id + ')"/>' + halo +
+      '<ellipse cx="50" cy="88" rx="24" ry="4.5" fill="#000" opacity=".35"/>' +
+      '<g transform="translate(50 62) scale(1.15) translate(-50 -62)">' + ink(fig) + fig + eye + "</g>" + sparkles +
+      '<rect width="100" height="100" fill="url(#v' + id + ')"/></svg>';
   }
+  // Mørk kontur: en kopi af figuren i blæk, lidt tykkere, lagt bagved. Gennemsigtige slør/ringe springes over.
+  var INK = "#140b22";
+  function ink(m) {
+    var outl = m.replace(/<(path|circle|ellipse|rect)\b([^>]*?)\/>/g, function (all, tag, at) {
+      var op = /\bopacity="([\d.]+)"/.exec(at); if (op && +op[1] < 0.7) return "";
+      var fill = /\bfill="([^"]*)"/.exec(at), sw = /stroke-width="([\d.]+)"/.exec(at), w = sw ? +sw[1] : 0;
+      if (fill && fill[1] === "none" && w < 1.3) return "";
+      var rest = at.replace(/\s(fill|stroke|stroke-width|stroke-opacity|opacity|stroke-dasharray)="[^"]*"/g, "");
+      if (fill && fill[1] === "none") return "<" + tag + rest + ' fill="none" stroke-width="' + (w + 3.4) + '"/>';
+      return "<" + tag + rest + ' fill="' + INK + '" stroke-width="' + (w + 3.4) + '"/>';
+    });
+    return '<g stroke="' + INK + '" stroke-linejoin="round" stroke-linecap="round" opacity=".92">' + outl + "</g>";
+  }
+  // Levesteder: hvert lys har sit eget sted i verden. Seedet pr. kort, så hvert kort er en smule anderledes.
+  var HAB = {
+    pal: {
+      glod: ["#2a0a14", "#6a1c1a", "#d0602a", "#ffcf7a", "#1e0709"], taage: ["#060f2a", "#13306a", "#3d74b0", "#bfe3ff", "#050b1c"],
+      rod: ["#04160d", "#0f3d22", "#2f7d47", "#c8f5a8", "#03110a"], dyb: ["#1c0626", "#3e0f4c", "#8a2a7e", "#ffb3ec", "#0b0312"],
+      star: ["#0a0828", "#231a5a", "#5a3e9a", "#fff1a8", "#06041a"]
+    },
+    key: function (c) { return c.set === 2 ? "star" : c.el; },
+    defs: function (id, c) {
+      var P = HAB.pal[HAB.key(c)];
+      return '<linearGradient id="s' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + P[0] + '"/><stop offset=".55" stop-color="' + P[1] + '"/><stop offset=".78" stop-color="' + P[2] + '"/><stop offset="1" stop-color="' + P[1] + '"/></linearGradient>' +
+        '<radialGradient id="v' + id + '" cx="50%" cy="48%" r="65%"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>';
+    },
+    draw: function (id, c, r) {
+      var k = HAB.key(c), P = HAB.pal[k], o = '<rect width="100" height="100" fill="url(#s' + id + ')"/>', i, x, y;
+      function rnd(a, b) { return a + r() * (b - a); }
+      if (k === "glod") { // gloende klipper og stigende gløder
+        o += '<circle cx="' + f(rnd(25, 75)) + '" cy="74" r="30" fill="' + P[3] + '" opacity=".22"/>';
+        o += '<path d="M0 78 L' + f(rnd(8, 18)) + " " + f(rnd(58, 66)) + " L" + f(rnd(24, 32)) + " " + f(rnd(68, 74)) + " L" + f(rnd(38, 46)) + " " + f(rnd(60, 68)) + " L" + f(rnd(58, 64)) + " " + f(rnd(70, 76)) + " L" + f(rnd(72, 82)) + " " + f(rnd(56, 64)) + ' L100 70 L100 100 L0 100Z" fill="' + P[4] + '" opacity=".85"/>';
+        o += '<path d="M0 86 Q30 80 50 86 T100 84 L100 100 L0 100Z" fill="' + P[4] + '"/>';
+        for (i = 0; i < 9; i++) { x = rnd(4, 96); y = rnd(8, 80); o += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(rnd(0.6, 1.6)) + '" fill="' + (i % 3 ? "#ffb347" : "#fff1c9") + '" opacity="' + f(rnd(0.4, 0.9)) + '"/>'; }
+      } else if (k === "taage") { // måne, tågebånd og hav
+        x = rnd(18, 82); o += '<circle cx="' + f(x) + '" cy="' + f(rnd(14, 24)) + '" r="9" fill="' + P[3] + '" opacity=".75"/><circle cx="' + f(x) + '" cy="20" r="18" fill="' + P[3] + '" opacity=".1"/>';
+        for (i = 0; i < 14; i++) o += '<circle cx="' + f(rnd(2, 98)) + '" cy="' + f(rnd(3, 45)) + '" r="' + f(rnd(0.3, 0.8)) + '" fill="#eaf6ff" opacity="' + f(rnd(0.3, 0.8)) + '"/>';
+        o += '<path d="M0 80 Q25 76 50 80 T100 79 L100 100 L0 100Z" fill="' + P[4] + '"/>';
+        for (i = 0; i < 3; i++) o += '<path d="M' + f(rnd(0, 30)) + " " + f(84 + i * 5) + " q6 -2.5 12 0 t12 0" + '" stroke="' + P[2] + '" stroke-width="1" fill="none" opacity=".6"/>';
+        for (i = 0; i < 3; i++) o += '<ellipse cx="' + f(rnd(10, 90)) + '" cy="' + f(rnd(52, 80)) + '" rx="' + f(rnd(26, 40)) + '" ry="' + f(rnd(3, 5)) + '" fill="' + P[3] + '" opacity=".13"/>';
+      } else if (k === "rod") { // skovlysning: stammer, lysstriber, bregner, ildfluer
+        o += '<path d="M30 0 L44 0 L70 100 L40 100Z" fill="' + P[3] + '" opacity=".08"/><path d="M58 0 L64 0 L86 100 L72 100Z" fill="' + P[3] + '" opacity=".06"/>';
+        [[rnd(2, 10), rnd(5, 8)], [rnd(84, 92), rnd(6, 9)], [rnd(16, 22), rnd(2, 4)]].forEach(function (t, j) { o += '<rect x="' + f(t[0]) + '" y="0" width="' + f(t[1]) + '" height="100" fill="' + P[4] + '" opacity="' + (j === 2 ? ".55" : ".9") + '"/>'; });
+        o += '<path d="M0 84 Q20 76 40 82 T80 80 T100 82 L100 100 L0 100Z" fill="' + P[4] + '"/>';
+        for (i = 0; i < 6; i++) { x = rnd(0, 100); o += '<path d="M' + f(x) + " 92 q-4 -8 -9 -9 M" + f(x) + " 92 q3 -9 8 -10 M" + f(x) + ' 92 l0 -11" stroke="' + P[2] + '" stroke-width="1.4" fill="none" opacity=".7"/>'; }
+        for (i = 0; i < 6; i++) o += '<circle cx="' + f(rnd(6, 94)) + '" cy="' + f(rnd(14, 76)) + '" r="' + f(rnd(0.7, 1.3)) + '" fill="#eaffb0" opacity="' + f(rnd(0.5, 0.95)) + '"/>';
+      } else if (k === "dyb") { // dybhavet: lys fra oven, tang, bobler, morild
+        o += '<path d="M30 0 L42 0 L56 100 L22 100Z" fill="' + P[3] + '" opacity=".07"/><path d="M60 0 L66 0 L84 100 L66 100Z" fill="' + P[3] + '" opacity=".05"/>';
+        for (i = 0; i < 4; i++) { x = i < 2 ? rnd(2, 16) : rnd(84, 98); o += '<path d="M' + f(x) + " 100 q" + f(rnd(-6, 6)) + " -14 0 -26 t" + f(rnd(-5, 5)) + ' -26" stroke="' + P[4] + '" stroke-width="' + f(rnd(2.5, 4)) + '" fill="none" stroke-linecap="round"/>'; }
+        o += '<path d="M0 88 Q50 82 100 88 L100 100 L0 100Z" fill="' + P[4] + '"/>';
+        for (i = 0; i < 10; i++) o += '<circle cx="' + f(rnd(4, 96)) + '" cy="' + f(rnd(6, 86)) + '" r="' + f(rnd(0.5, 1.2)) + '" fill="' + (i % 2 ? "#ffb3ec" : "#9ff6ff") + '" opacity="' + f(rnd(0.4, 0.9)) + '"/>';
+      } else { // stjernefald: stjernehimmel med et lille stjernebillede
+        for (i = 0; i < 22; i++) o += '<circle cx="' + f(rnd(2, 98)) + '" cy="' + f(rnd(2, 70)) + '" r="' + f(rnd(0.3, 0.9)) + '" fill="#fff8d8" opacity="' + f(rnd(0.35, 0.95)) + '"/>';
+        var pts = []; for (i = 0; i < 4; i++) pts.push([rnd(8, 92), rnd(8, 34)]);
+        o += '<path d="M' + pts.map(function (q) { return f(q[0]) + " " + f(q[1]); }).join(" L") + '" stroke="#c9a2ff" stroke-width=".5" fill="none" opacity=".6"/>' + pts.map(function (q) { return '<circle cx="' + f(q[0]) + '" cy="' + f(q[1]) + '" r="1.1" fill="#fff1a8"/>'; }).join("");
+        var e1 = (COL[c.el] || COL.glod)[1], e2 = c.el2 && c.el2 !== "*" ? COL[c.el2][1] : c.el2 === "*" ? "#7ad8ff" : e1;
+        o += '<ellipse cx="30" cy="84" rx="40" ry="12" fill="' + e1 + '" opacity=".35"/><ellipse cx="72" cy="84" rx="40" ry="12" fill="' + e2 + '" opacity=".35"/>';
+        o += '<path d="M0 86 Q50 80 100 86 L100 100 L0 100Z" fill="' + P[4] + '"/>';
+      }
+      return o;
+    }
+  };
   root.ART = function (id, card, rng) { return build(id, card, rng); };
 })(this);

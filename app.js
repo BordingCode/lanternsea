@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.15.1";
+  var VERSION = "0.16.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -21,7 +21,17 @@
   // ---------- lyd (WebAudio-syntese) ----------
   var AC = null;
   var OUT = null; // fælles forstærker → kompressor → højttaler (lydene var for svage før 0.3.3)
+  // Lyd til/fra (0.16.0, Mathias 19/11): egen nøgle, så den gemte tilstand ikke ændres.
+  var MUTED = false; try { MUTED = localStorage.getItem("lanternsea_mute") === "1"; } catch (e) {}
+  function setMute(m) {
+    MUTED = !!m; try { localStorage.setItem("lanternsea_mute", MUTED ? "1" : "0"); } catch (e) {}
+    if (AC) try { MUTED ? AC.suspend() : AC.resume(); } catch (e) {}
+    document.querySelectorAll(".mute").forEach(function (b) { b.textContent = MUTED ? "🔇" : "🔊"; b.setAttribute("aria-label", MUTED ? "Sound off" : "Sound on"); b.classList.toggle("off", MUTED); });
+  }
+  function muteBtn() { return '<button class="pill mute' + (MUTED ? " off" : "") + '" aria-label="' + (MUTED ? "Sound off" : "Sound on") + '">' + (MUTED ? "🔇" : "🔊") + "</button>"; }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".mute"); if (b) { e.stopPropagation(); setMute(!MUTED); if (!MUTED) SFX.tap(); } }, true);
   function ac() {
+    if (MUTED) return null;
     if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
     if (AC && AC.state === "suspended") AC.resume();
     return AC;
@@ -120,7 +130,7 @@
     o = o || {}; var c = D.BY[id];
     var a = o.unit ? o.unit.a + (o.bonus || 0) : c.a, hp = o.unit ? o.unit.h : c.h;
     return '<div class="card ' + c.el + " " + c.r + (c.el2 ? " tw tw-" + (c.el2 === "*" ? "all" : c.el2) : "") + (o.cls ? " " + o.cls : "") + '" data-id="' + id + '"' + (o.attr || "") + ">" +
-      '<div class="art">' + art(id) + "</div>" +
+      '<div class="face"></div><div class="art">' + art(id) + '</div><i class="sig"></i>' +
       (o.unit ? "" : '<div class="cost">' + c.c + "</div>") +
       '<div class="nm' + (c.n.length > 15 ? " xl" : c.n.length > 12 ? " l" : "") + '">' + esc(c.n) + "</div>" +
       '<div class="kw">' + kwText(c) + "</div>" +
@@ -237,7 +247,7 @@
 
   function home() {
     var caught = claimMiles();
-    var el = h('<div class="screen"><div class="hud"><div class="flames">' + flamesHTML() + '</div><div class="row"><span class="pill">✦ ' + S.embers + '</span><button class="pill" id="binder">📖 ' + uniqueOwned() + "/" + D.CARDS.length + " spirits</button></div></div>" +
+    var el = h('<div class="screen"><div class="hud"><div class="flames">' + flamesHTML() + '</div><div class="row">' + muteBtn() + '<span class="pill">✦ ' + S.embers + '</span><button class="pill" id="binder">📖 ' + uniqueOwned() + "/" + D.CARDS.length + " spirits</button></div></div>" +
       '<h2 style="margin-top:10px" id="seaname">' + esc(D.SEA.n) + (seasOpen() ? ' <span class="seaswap">⇄</span>' : "") + (S.runs > 1 ? ' <span class="dim" style="font-size:14px">· voyage ' + S.runs + "</span>" : "") + (S.dark ? ' <span class="darkpill">Darkness ' + ROMAN[S.dark] + "</span>" : "") + '</h2><div class="map"></div><div class="info" id="islinfo" style="min-height:64px"></div>' +
       '<div class="bottom"><div class="row"><button class="btn sec" id="deck">Deck (' + S.deck.length + ')</button><button class="btn sec" id="packs">Packs (' + S.packs + ')</button><button class="btn sec" id="ship">⚓ Ship' + (shipReady() ? '<i class="dot"></i>' : "") + "</button></div>" +
       '<button class="btn" id="sail">' + (legDone() ? "Land on " : "Set sail for ") + esc(D.ISLANDS[S.island].n) + "</button></div></div>");
@@ -707,7 +717,7 @@
       '<div class="board" id="b1"></div><div class="midwrap">' + battleScene(wild && enc.el) + '<div class="mid" id="mid"></div></div><div class="lanes" id="lanes"></div><div class="board" id="b0"></div>' +
       '<div class="hero me"><span class="lys"></span><div class="hpbar"><div></div></div><span class="warn"></span><span class="num"></span></div>' +
       '<div class="info" id="info"></div><div class="hand"></div>' +
-      '<div class="row"><button class="btn sec" id="quit" style="padding:12px 14px;font-size:15px">Flee</button><div class="grow dim" style="font-size:13px;text-align:center" id="deckn"></div><button class="btn endbtn" id="end">End turn</button></div></div>');
+      '<div class="row"><button class="btn sec" id="quit" style="padding:12px 14px;font-size:15px">Flee</button><div class="grow dim" style="font-size:13px;text-align:center"><span id="deckn"></span> ' + muteBtn() + '</div><button class="btn endbtn" id="end">End turn</button></div></div>');
     var b0 = el.querySelector("#b0"), b1 = el.querySelector("#b1"), hand = el.querySelector(".hand"), info = el.querySelector("#info"), mid = el.querySelector("#mid"), lanesEl = el.querySelector("#lanes");
     for (var i = 0; i < 4; i++) { b0.appendChild(h('<div class="slot" data-s="' + i + '"></div>')); b1.appendChild(h('<div class="slot" data-s="' + i + '"></div>')); }
     var view = null; // det viste brætstade (kan halte efter motoren under animation)
@@ -1261,5 +1271,5 @@
   load();
   if (!S) intro(); else home();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
-  window.__ls = { get S() { return S; }, SFX: SFX, resetAudio: function () { OUT = null; } }; // til fejlsøgning i browseren
+  window.__ls = { get S() { return S; }, SFX: SFX, cardHTML: function (id, o) { return cardHTML(id, o); }, setMute: setMute, resetAudio: function () { OUT = null; } }; // til fejlsøgning i browseren
 })();

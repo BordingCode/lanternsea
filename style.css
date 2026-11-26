@@ -159,7 +159,7 @@ h2{margin:4px 0 8px;font-size:20px}
 @keyframes banner{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{transform:translate(-50%,-50%) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-90%) scale(1);opacity:0}}
 #app.quake{animation:quake .35s}
 @keyframes quake{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
-.card .st.at.boosted{background:var(--gold)!important;color:#2a1606;box-shadow:0 0 10px var(--gold)}
+.card .st.at.boosted{filter:drop-shadow(0 0 .25em var(--gold)) drop-shadow(0 0 .15em var(--gold));color:#fff6c8}
 .trait{color:#ffb08c;font-weight:700}
 .slot.closed{border-color:transparent!important;background:repeating-linear-gradient(-45deg,#ffffff08 0 8px,transparent 8px 16px);position:relative}
 .slot.closed::after{content:"≋";position:absolute;inset:0;display:grid;place-items:center;color:#6fc3ff55;font-size:28px}
@@ -385,3 +385,44 @@ button.pill{font-family:inherit;color:inherit;cursor:pointer;border:1px solid #f
 .hero .warn:empty{display:none}
 .hero .warn.lethal{color:#fff;background:#b3243a;padding:2px 7px;border-radius:8px;animation:hint 1s ease-in-out infinite;--g:#ff4a5f}
 .hero .warn.win{color:#1a1200;background:var(--gold);padding:2px 7px;border-radius:8px}
+.pill.mute{padding:4px 9px;font-size:15px;line-height:1.2}.pill.mute.off{opacity:.75;background:#3a2233}
+/* ===== 0.16.0: nyt kortdesign (Mathias 19/11: "skab det fra bunden") =====
+   Metalramme efter sjældenhed · levested i billedfeltet · navneplade · tekstfelt · ikon-formede tal · lys-segl. */
+@font-face{font-family:"LSName";src:url(fonts/grenze-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"LSTitle";src:url(fonts/cinzel-700.woff2) format("woff2");font-weight:700;font-display:swap}
+.card{--metal:linear-gradient(150deg,#c3c9dc,#5b627c 32%,#aab1c8 52%,#3c4258 78%,#8890a8);--plate:#1d2340;
+  border:0;border-radius:7.5%/5.4%;background:var(--metal);box-shadow:0 .25em .6em #000a,inset 0 0 0 1px #ffffff30}
+.card.u{--metal:linear-gradient(150deg,#d6fff0,#3d9e78 30%,#a8f0cf 50%,#22684b 76%,#7fd6b0);--plate:#13302a}
+.card.r{--metal:linear-gradient(150deg,#fff6c8,#c98a24 30%,#ffe293 50%,#8a5410 76%,#f0c060);--plate:#33240e}
+.card.m{--metal:linear-gradient(150deg,#ffe0fb,#a45cff 22%,#7ad8ff 40%,#ffd27a 58%,#ff7ad4 76%,#b48bff);--plate:#2a1640}
+.card.r,.card.m{box-shadow:0 0 .9em color-mix(in srgb,var(--rc) 55%,transparent),0 .25em .6em #000a}
+.card .face{position:absolute;inset:3.4%;border-radius:5.5%/4%;background:linear-gradient(180deg,color-mix(in srgb,var(--el) 30%,#151a33),#0c1024 60%,color-mix(in srgb,var(--el) 18%,#0c1024));box-shadow:inset 0 0 0 1px #0009}
+.card.tw .face{background:linear-gradient(160deg,color-mix(in srgb,var(--el) 34%,#151a33),color-mix(in srgb,var(--el2) 34%,#151a33) 60%,#0c1024)}
+.card .art{left:7%;right:7%;top:6%;height:55%;border-radius:6%/7%;overflow:hidden;box-shadow:0 0 0 1px #000c,0 0 0 2px color-mix(in srgb,var(--rc) 70%,#000)}
+.card .art svg{display:block}
+.card .nm{top:55.5%;left:5%;right:5%;padding:.22em 4% .18em;font-family:"LSName",system-ui,sans-serif;font-weight:700;font-size:1.08em;letter-spacing:.02em;line-height:1.05;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--plate) 70%,#000),var(--plate));border-radius:.35em;box-shadow:0 0 0 1px color-mix(in srgb,var(--rc) 75%,#000),0 .15em .3em #000a;color:#fff6e6;text-shadow:0 1px 0 #000}
+.card .nm.l{font-size:.98em}.card .nm.xl{font-size:.86em}
+.card .kw{top:69.5%;bottom:17%;font-size:.8em;color:#eae6ff;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 0 #000}
+.card .cost{left:1.5%;top:1%;width:2.05em;height:2.05em;font-family:"LSTitle",serif;font-size:1.08em;color:#3a1600;
+  background:radial-gradient(circle at 40% 35%,#fffbe8,#ffcf6a 45%,#e58a1c 80%);box-shadow:0 0 0 .12em #3a1d06,0 0 0 .2em #e8c27a,0 .15em .35em #000c;padding-top:.08em}
+.card .sig{position:absolute;right:3%;top:2.2%;width:1.55em;height:1.55em;border-radius:50%;z-index:2;background:#0d1226 center/72% no-repeat;box-shadow:0 0 0 .1em color-mix(in srgb,var(--rc) 80%,#000),0 .1em .25em #000a}
+.card.glod .sig{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1C12 6 16 8 16 13a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 2 3s0-4 1-8z' fill='%23ff8a3d'/%3E%3Cpath d='M10 10c1 2 3 3 3 5a3 3 0 0 1-6 0c0-1 1-2 1-3 1 1 2-1 2-2z' fill='%23ffe9a8'/%3E%3C/svg%3E")}
+.card.taage .sig{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M13 2a7 7 0 1 0 5 11A6 6 0 0 1 13 2z' fill='%23bfe3ff'/%3E%3Cpath d='M1 16q3-2 6 0t6 0 6 0' stroke='%236fc3ff' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")}
+.card.rod .sig{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 17C2 9 8 3 17 3c0 9-5 14-13 14z' fill='%236fdc8c'/%3E%3Cpath d='M4 17L13 7' stroke='%230f3d22' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E")}
+.card.dyb .sig{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 18a7 7 0 1 1 7-7c0 3-2 5-5 5a3.5 3.5 0 1 1 3-5' stroke='%23f06bd0' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='15' cy='4' r='1.6' fill='%23ffb3ec'/%3E%3C/svg%3E")}
+.card.tw-all .sig,.card[data-id^="s"] .sig{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1l2.6 5.8 6.3.6-4.8 4.2 1.4 6.2L10 14.6 4.5 17.8l1.4-6.2L1.1 7.4l6.3-.6z' fill='%23fff1a8' stroke='%23b48bff' stroke-width='.8'/%3E%3C/svg%3E")}
+.card .st{bottom:1%;width:2.25em;height:2.25em;border-radius:0;background:center/contain no-repeat;font-family:"LSTitle",serif;font-size:1.08em;color:#fff;text-shadow:0 1px 1px #000,0 0 3px #000;padding-top:.1em}
+.card .at{left:1.5%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 2l15 9v12c0 8-8 13-15 15C13 36 5 31 5 23V11z' fill='%23e8c27a'/%3E%3Cpath d='M20 5l12 7.5v10.3c0 6.4-6.4 10.6-12 12.3-5.6-1.7-12-5.9-12-12.3V12.5z' fill='%23b3311d'/%3E%3Cpath d='M20 5l12 7.5v4C26 12 14 12 8 16.5v-4z' fill='%23ff7a4a' opacity='.55'/%3E%3C/svg%3E")}
+.card .hp{right:1.5%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 3C24 10 36 16 36 25a16 13 0 0 1-32 0C4 16 16 10 20 3z' fill='%23e8c27a'/%3E%3Cpath d='M20 7c3.5 6 13 11 13 18a13 10.5 0 0 1-26 0c0-7 9.5-12 13-18z' fill='%231f8a4c'/%3E%3Cpath d='M20 7c3.5 6 13 11 13 18-6-5-20-5-26 0 0-7 9.5-12 13-18z' fill='%236fdc8c' opacity='.45'/%3E%3C/svg%3E")}
+.card .hp{padding-top:.32em}
+.card .hp.hurt{color:#ffb0a8}
+.card .st.boosted{color:#fff1a8}
+.card .gem{bottom:6.5%}
+.card .badge{right:auto;left:50%;transform:translateX(-50%);top:1.5%}
+.card.tw::before{left:30%;right:30%;top:3.4%;height:3px;border-radius:2px}
+.card.m::after{border-radius:inherit;z-index:3;mix-blend-mode:screen}
+.card.ghost{border:0;outline:2px dashed #ffffff55;outline-offset:-2px}
+.card.unknown{border:2px solid var(--rc)}
+.back{border-radius:7.5%/5.4%;border:0;background:radial-gradient(circle at 50% 45%,#ffcf7a55,transparent 38%),radial-gradient(circle at 50% 45%,transparent 30%,#0b1020 31% 33%,transparent 34%),repeating-conic-gradient(from 0deg at 50% 45%,#1b2550 0 10deg,#141c3e 10deg 20deg);box-shadow:inset 0 0 0 3px #c9a86a,inset 0 0 0 5px #3a2a10,inset 0 0 0 6px #c9a86a88,0 .25em .6em #000a}
+h1,h2{font-family:"LSTitle",Georgia,serif;letter-spacing:.03em}

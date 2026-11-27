@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.17.1";
+  var VERSION = "0.17.2";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -148,7 +148,7 @@
       (o.unit && o.unit.shield ? '<div class="shield"></div>' : "") +
       (o.badge ? '<div class="badge">' + o.badge + "</div>" : "") +
       (o.unit ? "" : '<i class="gem" title="' + D.RAR[c.r] + '"></i>') +
-      (o.isNew ? '<div class="new">NEW!</div>' : "") + "</div>";
+      (o.isNew ? '<div class="new">NEW!</div>' : "") + (o.syn ? '<div class="synb">✧</div>' : "") + "</div>";
   }
   function cardInfo(id) {
     var c = D.BY[id], s = "<b>" + esc(c.n) + "</b> · " + D.lightName(c) + " · " + D.RAR[c.r] + " · costs " + c.c + " light<br>";
@@ -832,7 +832,7 @@
       el.querySelector(".lys").innerHTML = '<span class="lysn">' + p.lys + "<small>/" + Math.min(b.turn, 8) + '</small></span><span class="lysw">light<span class="dots">' + Array.from({ length: Math.min(b.turn, 8) }, function (_, i) { return '<i class="' + (i < p.lys ? "on" : "") + '"></i>'; }).join("") + "</span></span>";
       hand.innerHTML = "";
       p.hand.forEach(function (id, hi) {
-        var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (D.BY[id].c > p.lys ? "cant" : "") }));
+        var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (D.BY[id].c > p.lys ? "cant" : ""), syn: !busy && b.who === 0 && linksIfPlayed(id) }));
         c.onclick = function () {
           if (busy) return;
           sel = sel === hi ? -1 : hi; SFX.tap();
@@ -937,9 +937,19 @@
         var by = {}; parts.forEach(function (p) { by[p.k] = (by[p.k] || 0) + 1; tether(slotEl(si, p.from), slotEl(si, j), ELCOL[D.BY[side.board[p.from].id].el][0], links++ * 90); });
         floatTxt(slotEl(si, j), Object.keys(by).map(function (k) { return k + " +" + by[k]; }).join(" · "), "g syn");
       });
-      if (links && si === 0 && !S.seen.links) { S.seen.links = 1; save(); info.innerHTML = "<b style='color:#8dffb0'>✧ Your spirits power each other!</b><br><span class='trait'>Kin:</span> +1 ⚔ for each ally of the same light. <span class='trait'>Rally:</span> +1 ⚔ to its neighbours. Tap a spirit to see its sum."; info.dataset.lock = 1; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); }
+      if (links && si === 0 && !S.seen.links) { S.seen.links = 1; save(); info.innerHTML = "<b style='color:#8dffb0'>✧ Your spirits power each other!</b><br><span class='trait'>Kin:</span> +1 ⚔ for each ally of the same light. <span class='trait'>Rally:</span> +1 ⚔ to its neighbours. <b style='color:#8dffb0'>✧</b> in your hand = it would link."; info.dataset.lock = 1; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); }
       if (links) { if (si === 0 && links >= 3) { var cb = h('<div class="combo">Combo! <small>' + links + " links</small></div>"); el.appendChild(cb); setTimeout(function () { cb.remove(); }, 1300); SFX.chime(); } else SFX.link(links); }
       return links;
+    }
+    // 0.17.2: kan kortet på hånden danne en forbindelse (Kin/Rally) med dine ånder, hvis det lægges et sted?
+    function linksIfPlayed(id) {
+      var c = D.BY[id];
+      for (var k = 0; k < 4; k++) {
+        if (view.s[0].board[k] || E.closed(b, k)) continue;
+        var side = { board: view.s[0].board.slice() }; side.board[k] = { id: id, a: c.a, h: c.h, mh: c.h, el: c.el };
+        for (var j = 0; j < 4; j++) if (side.board[j] && bonusParts(side, j).some(function (q) { return j === k || q.from === k; })) return true;
+      }
+      return false;
     }
     // Tryk på din egen ånd: hvorfor har den det angreb, den har?
     function whyAtk(si, slot) {

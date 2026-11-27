@@ -494,3 +494,5 @@ body{background:radial-gradient(120% 60% at 50% 115%,#2a1f3a 0%,#121a38 45%,tran
 .lpick.chosen{transform:scale(1.08)}.lpick.gone{opacity:.15;transform:scale(.92)}
 @keyframes lpbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media (min-width:700px){.lpicks{gap:20px}.lpick .pack .lbl{font-size:16px}.lpick b{font-size:24px}.lpick small{font-size:15px}}
+.card .synb{position:absolute;top:3%;left:50%;transform:translateX(-50%);font-size:12px;line-height:17px;width:18px;height:18px;border-radius:50%;background:#0b2a18;border:1px solid #8dffb0;color:#8dffb0;text-align:center;box-shadow:0 0 8px #8dffb0aa;z-index:3;pointer-events:none;animation:synb 1.6s ease-in-out infinite}
+@keyframes synb{50%{box-shadow:0 0 14px #8dffb0}}

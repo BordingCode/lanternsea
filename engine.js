@@ -118,7 +118,7 @@
       } else damageHero(b, o, a + (me === 1 && b.trait === "dive" ? 1 : 0)); // Dive (Skerrystone): mågens ånder rammer åbne baner hårdere
     }
     P.board.forEach(function (u, i) { if (u && D.BY[u.id].kw.bloom && (u.bl || 0) < 3) { u.bl = (u.bl || 0) + 1; u.a++; u.h++; u.mh++; ev(b, { t: "grow", si: me, slot: i, bloom: 1 }); } });
-    P.board.forEach(function (u) { if (u && D.BY[u.id].kw.rod) { var n = D.BY[u.id].kw.rod; P.hp = Math.min(P.mhp, P.hp + n); ev(b, { t: "heal", si: me, n: n }); } });
+    P.board.forEach(function (u, i) { if (u && D.BY[u.id].kw.rod) { var n = D.BY[u.id].kw.rod; P.hp = Math.min(P.mhp, P.hp + n); ev(b, { t: "heal", si: me, n: n, slot: i }); } });
     // Darkness IV — Black Tide: vogterens lygte heler 1 efter dens tur.
     if (me === 1 && b.dark >= 4 && P.hp < P.mhp) { P.hp = Math.min(P.mhp, P.hp + 1); ev(b, { t: "heal", si: 1, n: 1 }); }
     if (me === 1 && b.trait === "tide" && P.hp < P.mhp) { P.hp = Math.min(P.mhp, P.hp + 2); ev(b, { t: "heal", si: 1, n: 2 }); }

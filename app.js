@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.16.5";
+  var VERSION = "0.17.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -68,6 +68,7 @@
     tap: function () { tone(660, 0.06, "triangle", 0.14); },
     deep: function () { [196, 247, 294, 392].forEach(function (f, i) { tone(f, 1.2, "sine", 0.1, f * 0.98, i * 0.22); }); noise(1.2, 0.08, 0.1); [1175, 1568].forEach(function (f, i) { tone(f, 0.6, "sine", 0.04, null, 0.9 + i * 0.2); }); },
     sail: function () { noise(0.7, 0.2); tone(170, 0.7, "sine", 0.08, 110); noise(0.55, 0.13, 0.35); },
+    link: function (n) { for (var i = 0; i < Math.min(n, 4); i++) tone(660 * Math.pow(1.26, i), 0.16, "triangle", 0.07, null, i * 0.09); },
     chime: function () { [784, 988, 1319].forEach(function (f, i) { tone(f, 0.28, "triangle", 0.11, null, i * 0.09); }); },
     tear: function () { noise(0.35, 0.35); tone(200, 0.3, "sawtooth", 0.05, 900); },
     flip: function (r) {
@@ -843,6 +844,7 @@
     // Første gang et nøgleord er på hånden: forklar det i info-feltet (dommer, nat 2: "Kin, Veil, Devour forklares ikke").
     var KWN = { gnist: "Spark", taage: "Veil", flok: "Kin", rod: "Mend", sluger: "Devour", rally: "Rally", ambush: "Ambush", bloom: "Bloom", shine: "Shine", echo: "Echo", glow: "Afterglow" };
     function teachKw() {
+      if (info.dataset.lock) { delete info.dataset.lock; return; } // synergi-lektionen står lige nu — nye ord venter til næste gang
       if (sel >= 0 || b.over || b.who !== 0) return;
       for (var i = 0; i < b.s[0].hand.length; i++) {
         var c = D.BY[b.s[0].hand[i]];
@@ -867,9 +869,9 @@
         if (E.canPlay(b, sel, i)) {
           var start = b.log.length; E.play(b, sel, i); sel = -1; info.innerHTML = "";
           animate(b.log.slice(start)).then(function () { starCheck(b.log.slice(myStart)); after(); });
-        } else if (b.s[0].board[i]) { info.innerHTML = cardInfo(b.s[0].board[i].id); }
+        } else if (b.s[0].board[i]) { info.innerHTML = cardInfo(b.s[0].board[i].id) + whyAtk(0, i); }
         else toast(E.closed(b, i) ? "This lane is closed (Gale)" : D.BY[b.s[0].hand[sel]].c > b.s[0].lys ? "Not enough light — you have " + b.s[0].lys : "You can’t play there");
-      } else if (b.s[0].board[i]) info.innerHTML = cardInfo(b.s[0].board[i].id);
+      } else if (b.s[0].board[i]) info.innerHTML = cardInfo(b.s[0].board[i].id) + whyAtk(0, i);
       else if (!b.over) info.innerHTML = "<span class='dim'>First tap a spirit in your hand — then a glowing space.</span>";
     };
     el.querySelector(".hero.foe").onclick = function () {
@@ -877,21 +879,52 @@
     };
     b1.onclick = function (ev) {
       var sl = ev.target.closest(".slot"); if (!sl) return; var u = b.s[1].board[+sl.dataset.s], g = ghostAt(+sl.dataset.s);
-      if (u) info.innerHTML = cardInfo(u.id);
+      if (u) info.innerHTML = cardInfo(u.id) + whyAtk(1, +sl.dataset.s);
       else if (g === "?") info.innerHTML = "<b>Shrouded</b> <span class='dim'>(Darkness " + ROMAN[3] + ")</span><br>Something arrives here next turn — the Dark hides what.";
       else if (g) info.innerHTML = cardInfo(g) + "<br><span style='color:#ff8a8a'>Arrives here next turn.</span>";
     };
     function slotEl(si, slot) { return (si ? b1 : b0).querySelectorAll(".slot")[slot]; }
     function floatTxt(target, txt, cls) { var f = h('<div class="float ' + (cls || "") + '">' + txt + "</div>"); target.appendChild(f); setTimeout(function () { f.remove(); }, 800); }
     // Synlig synergi: når en ånd lander, vis hvem der fik mere angreb (Kin/Rally), og hvorfor.
+    // 0.17.0 (dommer: "synergierne bliver ikke tydelige"): hver bonus får en lysende tråd fra kilden til modtageren,
+    // med nøgleordets navn. Flere tråde på én gang = "Combo!".
+    function bonusParts(side, slot) {
+      var u = side.board[slot], c = D.BY[u.id], out = [];
+      if (c.kw.flok) side.board.forEach(function (v, i) { if (v && i !== slot && D.shareLight(c, D.BY[v.id])) out.push({ k: "Kin", from: i }); });
+      [slot - 1, slot + 1].forEach(function (j) { var v = side.board[j]; if (v && D.BY[v.id].kw.rally) out.push({ k: "Rally", from: j }); });
+      return out;
+    }
+    function tether(a, b2, col, delay) {
+      if (!a || !b2) return;
+      setTimeout(function () {
+        var A = a.getBoundingClientRect(), B = b2.getBoundingClientRect(); if (!A.width || !B.width) return;
+        var x1 = A.left + A.width / 2, y1 = A.top + A.height * 0.35, x2 = B.left + B.width / 2, y2 = B.top + B.height * 0.35;
+        var lift = Math.min(70, 26 + Math.abs(x2 - x1) * 0.25), mx = (x1 + x2) / 2, my = Math.min(y1, y2) - lift;
+        var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "tether");
+        svg.innerHTML = '<path d="M' + x1 + " " + y1 + " Q" + mx + " " + my + " " + x2 + " " + y2 + '" stroke="' + col + '" style="color:' + col + '"/><circle r="5" fill="#fff"><animateMotion dur=".55s" fill="freeze" path="M' + x1 + " " + y1 + " Q" + mx + " " + my + " " + x2 + " " + y2 + '"/></circle>';
+        document.body.appendChild(svg); setTimeout(function () { svg.remove(); }, 1100);
+      }, delay || 0);
+    }
     function kinPing(si, slot) {
-      var side = view.s[si], u = side.board[slot]; if (!u) return;
-      var without = { board: side.board.map(function (v, j) { return j === slot ? null : v; }) };
+      var side = view.s[si], u = side.board[slot]; if (!u) return 0;
+      var links = 0;
       side.board.forEach(function (v, j) {
         if (!v) return;
-        var now = E.attackOf(side, j), before = j === slot ? v.a : E.attackOf(without, j);
-        if (now > before) floatTxt(slotEl(si, j), "+" + (now - before) + " ⚔", "g");
+        var parts = bonusParts(side, j).filter(function (p) { return j === slot || p.from === slot; });
+        if (!parts.length) return;
+        var by = {}; parts.forEach(function (p) { by[p.k] = (by[p.k] || 0) + 1; tether(slotEl(si, p.from), slotEl(si, j), ELCOL[D.BY[side.board[p.from].id].el][0], links++ * 90); });
+        floatTxt(slotEl(si, j), Object.keys(by).map(function (k) { return k + " +" + by[k]; }).join(" · "), "g syn");
       });
+      if (links && si === 0 && !S.seen.links) { S.seen.links = 1; save(); info.innerHTML = "<b style='color:#8dffb0'>✧ Your spirits power each other!</b><br><span class='trait'>Kin:</span> +1 ⚔ for each ally of the same light. <span class='trait'>Rally:</span> +1 ⚔ to its neighbours. Tap a spirit to see its sum."; info.dataset.lock = 1; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); }
+      if (links) { if (si === 0 && links >= 3) { var cb = h('<div class="combo">Combo! <small>' + links + " links</small></div>"); el.appendChild(cb); setTimeout(function () { cb.remove(); }, 1300); SFX.chime(); } else SFX.link(links); }
+      return links;
+    }
+    // Tryk på din egen ånd: hvorfor har den det angreb, den har?
+    function whyAtk(si, slot) {
+      var side = b.s[si], u = side.board[slot]; if (!u) return "";
+      var parts = bonusParts(side, slot); if (!parts.length) return "";
+      var by = {}; parts.forEach(function (p) { by[p.k] = (by[p.k] || 0) + 1; });
+      return "<br><span style='color:#8dffb0'>⚔ " + E.attackOf(side, slot) + " = " + u.a + " own" + Object.keys(by).map(function (k) { return " + " + by[k] + " " + k; }).join("") + "</span>";
     }
     // Afspil motorens hændelser én for én på det viste brætstade.
     function animate(evs) {
@@ -900,7 +933,7 @@
       evs.forEach(function (e) {
         p = p.then(function () {
           var V = view.s; track(e, V);
-          if (e.t === "play") { V[e.si].board[e.slot] = JSON.parse(JSON.stringify(b.s[e.si].board[e.slot] || { id: e.id, a: D.BY[e.id].a, h: D.BY[e.id].h, mh: D.BY[e.id].h, shield: !!D.BY[e.id].kw.taage, el: D.BY[e.id].el })); var u0 = V[e.si].board[e.slot]; u0.h = D.BY[e.id].h; u0.a = D.BY[e.id].a; u0.mh = u0.h; u0.shield = !!D.BY[e.id].kw.taage; drawBoards(); var c = slotEl(e.si, e.slot).querySelector(".card"); if (c) c.classList.add("drop"); SFX.play(); if (e.si === 1) mid.textContent = wild ? "A wild " + D.BY[e.id].n + " joins the fight" : isl.foe + " calls " + D.BY[e.id].n; kinPing(e.si, e.slot); return wait(380); }
+          if (e.t === "play") { V[e.si].board[e.slot] = JSON.parse(JSON.stringify(b.s[e.si].board[e.slot] || { id: e.id, a: D.BY[e.id].a, h: D.BY[e.id].h, mh: D.BY[e.id].h, shield: !!D.BY[e.id].kw.taage, el: D.BY[e.id].el })); var u0 = V[e.si].board[e.slot]; u0.h = D.BY[e.id].h; u0.a = D.BY[e.id].a; u0.mh = u0.h; u0.shield = !!D.BY[e.id].kw.taage; drawBoards(); var c = slotEl(e.si, e.slot).querySelector(".card"); if (c) c.classList.add("drop"); SFX.play(); if (e.si === 1) mid.textContent = wild ? "A wild " + D.BY[e.id].n + " joins the fight" : isl.foe + " calls " + D.BY[e.id].n; var lk = kinPing(e.si, e.slot); return wait(380 + Math.min(lk, 4) * 110); }
           if (e.t === "ambush") { var ca = slotEl(e.si, e.slot).querySelector(".card"); if (ca) { ca.classList.remove("lunge0", "lunge1"); void ca.offsetWidth; ca.classList.add("lunge" + e.si); } floatTxt(slotEl(e.si, e.slot), "Ambush!", "b"); SFX.atk(); return wait(320); }
           if (e.t === "atk") { var c2 = slotEl(e.si, e.slot).querySelector(".card"); if (c2) { c2.classList.remove("lunge0", "lunge1"); void c2.offsetWidth; c2.classList.add("lunge" + e.si); } SFX.atk(); return wait(200); }
           if (e.t === "hit") { var u = V[e.si].board[e.slot]; if (u) u.h -= e.n; drawBoards(); var se = slotEl(e.si, e.slot), c3 = se.querySelector(".card"); if (c3) c3.classList.add("hitfx"); floatTxt(se, "−" + e.n, e.n >= 4 ? "big" : ""); SFX.hit(e.n >= 4); return wait(260); }
@@ -914,7 +947,7 @@
           if (e.t === "echo") { if (e.si === 0) drawHand(); floatTxt(el.querySelector(e.si ? ".hero.foe" : ".hero.me"), "echo ↺", "b"); SFX.dodge(); return wait(280); }
           if (e.t === "glow") { floatTxt(el.querySelector(e.si ? ".hero.foe" : ".hero.me"), "afterglow", "g"); return wait(160); }
           if (e.t === "regrow") { var u5 = V[e.si].board[e.slot]; if (u5) u5.h = Math.min(u5.mh, u5.h + 1); drawBoards(); floatTxt(slotEl(e.si, e.slot), "+1", "g"); SFX.heal(); return wait(200); }
-          if (e.t === "heal") { V[e.si].hp = Math.min(V[e.si].mhp, V[e.si].hp + e.n); drawBoards(); floatTxt(el.querySelector(e.si ? ".hero.foe" : ".hero.me"), "+" + e.n, "g"); SFX.heal(); return wait(220); }
+          if (e.t === "heal") { V[e.si].hp = Math.min(V[e.si].mhp, V[e.si].hp + e.n); drawBoards(); var hh = el.querySelector(e.si ? ".hero.foe" : ".hero.me"); if (e.slot != null && V[e.si].board[e.slot]) { tether(slotEl(e.si, e.slot), hh.querySelector(".num") || hh, ELCOL.rod[0]); floatTxt(slotEl(e.si, e.slot), "Mend", "g syn"); } floatTxt(hh, "+" + e.n, "g"); SFX.heal(); return wait(e.slot != null ? 300 : 220); }
           return null;
         });
       });
@@ -1019,7 +1052,7 @@
     if (!S.voy || S.voy.to !== S.island) { var seen = S.voy && S.voy.seenEv; S.voy = VOY.placeTreasure(S, VOY.makeLeg(S.island, R), R); S.voy.seenEv = (seen || []).slice(-4); save(); }
     return S.voy;
   }
-  function nodeHTML(type, cls) { var N = VOY.NODES[type]; return '<button class="node ' + type + " " + (cls || "") + '" data-t="' + type + '"><span class="ni">' + N.i + '</span><b>' + N.n + "</b><small>" + N.t + "</small></button>"; }
+  function nodeHTML(type, cls) { var N = VOY.NODES[type], dis = /took|skip/.test(cls || ""); return '<button class="node ' + type + " " + (cls || "") + '" data-t="' + type + '"' + (dis ? " disabled" : "") + ' aria-label="' + (/open/.test(cls || "") ? "Sail to " : /ahead/.test(cls || "") ? "Later: " : "Passed: ") + N.n + '"><span class="ni">' + N.i + '</span><b>' + N.n + "</b><small>" + N.t + "</small></button>"; }
   function voyageScreen() {
     var v = ensureLeg(), to = D.ISLANDS[S.island], from = D.ISLANDS[S.island - 1];
     var rows = "";
@@ -1032,7 +1065,7 @@
     }
     var done = v.step >= 2;
     var el = h('<div class="screen voyage"><div class="hud"><div class="flames">' + flamesHTML() + '</div><span class="pill">✦ ' + S.embers + " glimmer</span></div>" +
-      '<h2 style="margin:8px 0 2px">' + (done ? "Land ho!" : "Crossing to " + esc(to.n)) + '</h2><p class="dim" style="margin:0 0 6px;font-size:14px">' + (done ? "<i>" + esc(to.lore) + "</i><br>" + esc(to.foe) + " waits on the shore." : "Choose your course. You can see what lies ahead.") + "</p>" +
+      '<h2 style="margin:14px 0 2px">' + (done ? "Land ho!" : "Crossing to " + esc(to.n)) + '</h2><p class="dim" style="margin:0 0 6px;font-size:14px">' + (done ? "<i>" + esc(to.lore) + "</i><br>" + esc(to.foe) + " waits on the shore." : "Choose your course. You can see what lies ahead.") + "</p>" +
       '<div class="route"><div class="port to">⚑ ' + esc(to.n) + "</div>" + rows + '<div class="port from' + (v.step === 0 ? " here" : "") + '">' + (v.step === 0 ? "⛵ " : "⚓ ") + esc(from.n) + "</div></div>" +
       '<div class="info" id="vinfo">' + (v.boon && VOY.boonText(v.boon) ? "<span style='color:#8dffb0'>✧ For the next warden: " + VOY.boonText(v.boon) + "</span>" : "<span class='dim'>Tap a glowing waypoint to sail there.</span>") + "</div>" +
       '<div class="bottom"><div class="row"><button class="btn sec" id="back">Chart</button>' + (done ? '<button class="btn" id="land">Land on ' + esc(to.n) + "</button>" : "") + "</div></div></div>");
@@ -1050,7 +1083,7 @@
         setTimeout(function () { boat.remove(); nodeScreen(t); }, 750);
       };
     });
-    el.querySelectorAll(".node.ahead,.node.took,.node.skip").forEach(function (nb) { nb.onclick = function () { el.querySelector("#vinfo").innerHTML = "<b>" + VOY.NODES[nb.dataset.t].i + " " + VOY.NODES[nb.dataset.t].n + "</b> — " + VOY.NODES[nb.dataset.t].t; }; });
+    el.querySelectorAll(".node.ahead").forEach(function (nb) { nb.onclick = function () { SFX.tap(); var inf = el.querySelector("#vinfo"); inf.innerHTML = "<b>" + VOY.NODES[nb.dataset.t].i + " " + VOY.NODES[nb.dataset.t].n + "</b> — " + VOY.NODES[nb.dataset.t].t + "<br><span style='color:var(--gold)'>Not yet — first sail to a glowing waypoint below.</span>"; el.querySelectorAll(".node.open").forEach(function (o) { o.classList.remove("nudge"); void o.offsetWidth; o.classList.add("nudge"); setTimeout(function () { o.classList.remove("nudge"); }, 500); }); }; });
     el.querySelector("#back").onclick = function () { SFX.tap(); home(); };
     // Forgreningslinjer mellem stoppene (tegnes efter layout, så de passer på alle skærme).
     requestAnimationFrame(function () {
@@ -1168,6 +1201,21 @@
         };
         box.firstChild.appendChild(w);
       });
+      // 0.17.0: med (næsten) fuld samling havde handleren intet at sælge og stod tom — nu sælger hun en forseglet pakke.
+      if (!stock.length) {
+        var pw = h('<div class="ware"><div class="pack mini"><div class="lbl">SEALED PACK<span>5 light-spirits</span></div></div><button class="btn buy">10 ✦</button></div>'), pbb = pw.querySelector(".buy");
+        pbb.disabled = S.embers < 10;
+        el.querySelector(".lead").innerHTML = "“You’ve caught every spirit I carry, sailor. But this one’s still sealed…”";
+        pbb.onclick = function () {
+          if (S.embers < 10) return;
+          S.embers -= 10; S.packs++; if (D.SEA.id === "deep") { S.packq = S.packq || []; S.packq.unshift("deep"); } save(); T("voyage_buy", { id: "pack", price: 10 });
+          pbb.disabled = true; pbb.textContent = "Yours"; pw.classList.add("bought"); SFX.flip("u"); particles(pw, ["#ffc861", "#fff1c9", "#ff9a3d"], 14, 90);
+          el.querySelector("#emb").textContent = "✦ " + S.embers + " glimmer";
+          el.querySelector(".result").innerHTML = "A sealed pack — open it on the chart.";
+          continueBtn(el);
+        };
+        box.firstChild.appendChild(pw);
+      }
       if (S.embers < 4) el.querySelector(".result").innerHTML = "<span class='dim'>You have " + S.embers + " ✦. Win battles and open packs to gather more.</span>";
       continueBtn(el, "Leave");
       return;

@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.16.4";
+  var VERSION = "0.16.5";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1076,7 +1076,7 @@
   // Fælles skærm for et stop på havet: ikon, titel, tekst, plads til kort og knapper.
   function stopScreen(type, title, text, icon) {
     var el = h('<div class="screen stop ' + type + '"><div class="hud"><div class="flames">' + flamesHTML() + '</div><span class="pill" id="emb">✦ ' + S.embers + " glimmer</span></div>" +
-      '<div class="grow stopbody"><div class="vista">' + battleScene(type + S.island) + '<div class="bigicon">' + (icon || VOY.NODES[type].i) + '</div></div><h2>' + esc(title) + '</h2><p class="lead">' + text + '</p><div class="stopcards"></div><p class="result"></p></div>' +
+      '<div class="grow stopbody"><div class="vista">' + battleScene(type + S.island) + (!icon && window.VISTA(type) ? '<div class="bigvista">' + window.VISTA(type) + "</div>" : '<div class="bigicon">' + (icon || VOY.NODES[type].i) + "</div>") + '</div><h2>' + esc(title) + '</h2><p class="lead">' + text + '</p><div class="stopcards"></div><p class="result"></p></div>' +
       '<div class="bottom" id="sbtns"></div></div>');
     show(el); return el;
   }

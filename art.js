@@ -231,3 +231,55 @@
     return WC[name];
   };
 })(this);
+// 0.16.5: små tegnede scener til sejladsens stop (i stedet for emoji). viewBox 0 0 120 80, gennemsigtig baggrund.
+(function (root) {
+  var INK = "#140b22";
+  function waves(y, c) { var w = " q5 -3 10 0" + new Array(32).join(" t10 0"); // bredt nok til at dække hele udsigten (vista klipper)
+    return '<path d="M-100 ' + y + w + ' L240 140 L-100 140Z" fill="' + (c || "#0d1430") + '"/><path d="M-100 ' + y + w + '" fill="none" stroke="#6fc3ff" stroke-opacity=".35" stroke-width=".8"/>'; }
+  function spirit(x, y, r, c1, c2, sleepy) {
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + (r * 2.2) + '" fill="' + c1 + '" opacity=".18"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c1 + '" stroke="' + INK + '" stroke-width="1.6"/>' +
+      '<circle cx="' + (x - r * 0.35) + '" cy="' + (y - r * 0.35) + '" r="' + (r * 0.3) + '" fill="#fff" opacity=".5"/>' +
+      (sleepy ? '<path d="M' + (x - r * 0.5) + " " + y + " h" + r * 0.3 + " M" + (x + r * 0.2) + " " + y + " h" + r * 0.3 + '" stroke="' + INK + '" stroke-width="1.2"/>'
+        : '<circle cx="' + (x - r * 0.35) + '" cy="' + y + '" r="' + (r * 0.16) + '" fill="' + INK + '"/><circle cx="' + (x + r * 0.35) + '" cy="' + y + '" r="' + (r * 0.16) + '" fill="' + INK + '"/>') +
+      '<path d="M' + (x - r * 0.6) + " " + (y + r * 0.9) + " q" + r * 0.6 + " " + r * 0.9 + " " + r * 1.2 + ' 0" stroke="' + c2 + '" stroke-width="1.4" fill="none" opacity=".7"/>';
+  }
+  var V = {
+    wreck: function () {
+      return '<g stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round">' +
+        '<path d="M22 58 L30 40 L86 34 L98 52 L92 60 Z" fill="#4a2f1c"/><path d="M30 40 L86 34 L84 40 L33 46Z" fill="#6a4426"/>' +
+        '<path d="M40 44 l3 14 M52 42 l2 16 M64 40 l1 18 M76 38 l0 20" stroke="#2a180c" stroke-width="1"/>' +
+        '<path d="M58 40 L50 8" stroke-width="2.4" stroke="#3a2414"/><path d="M50 8 L44 6" stroke="#3a2414" stroke-width="2"/>' +
+        '<path d="M53 18 Q66 22 70 34 L56 36Z" fill="#c8bfa8" opacity=".85"/><path d="M60 24 l4 4 l-3 3" stroke="#8a826e" stroke-width=".8" fill="none"/>' +
+        '<path d="M86 34 L94 24 L97 27 L90 36Z" fill="#4a2f1c"/></g>' +
+        '<path d="M44 16 l0 6" stroke="#c9a86a" stroke-width=".8"/><rect x="41.5" y="22" width="5" height="6" rx="1" fill="#3a4060" stroke="' + INK + '" stroke-width="1"/>' +
+        waves(56);
+    },
+    haven: function () {
+      return '<path d="M8 60 Q30 34 60 32 Q92 34 112 60Z" fill="#cdb57e" stroke="' + INK + '" stroke-width="1.6"/><path d="M18 58 Q36 40 60 38 Q86 40 102 58Z" fill="#4a7a44"/>' +
+        '<g stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"><path d="M70 44 L70 32 L80 26 L90 32 L90 44Z" fill="#7a5436"/><path d="M68 33 L80 24 L92 33" fill="none" stroke="#3a2414" stroke-width="2.4"/>' +
+        '<rect x="76" y="36" width="6" height="8" fill="#ffcf7a"/></g><circle cx="79" cy="40" r="10" fill="#ffcf7a" opacity=".15"/>' +
+        '<circle cx="46" cy="44" r="12" fill="#ffb347" opacity=".22"/><path d="M40 48 l12 0 M42 50 l8 -4 M42 46 l8 4" stroke="#3a2414" stroke-width="1.6"/>' +
+        '<path class="flick" d="M42 47 C41 41 45 40 46 34 C48 40 51 41 50 47Z" fill="#ff8a3d" stroke="' + INK + '" stroke-width="1"/><path class="flick" d="M44.5 47 C44 44 46 43 46.5 40 C47.5 43 48.5 44 48 47Z" fill="#ffe9a8"/>' +
+        waves(60);
+    },
+    trader: function () {
+      return '<g stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"><path d="M28 52 L92 52 L84 62 L36 62Z" fill="#3a2a1c"/><path d="M60 52 L60 20" stroke="#3a2414" stroke-width="2"/>' +
+        '<path d="M50 52 C48 36 54 28 60 28 C66 28 72 36 70 52Z" fill="#2a2440"/><path d="M53 36 C54 30 66 30 67 36 C64 33 56 33 53 36Z" fill="#1a1430"/></g>' +
+        '<circle cx="57" cy="38" r="1.6" fill="#ffd27a"/><circle cx="63" cy="38" r="1.6" fill="#ffd27a"/>' +
+        '<path d="M74 42 l0 -6" stroke="#c9a86a" stroke-width=".8"/><rect x="71" y="42" width="6" height="8" rx="1.4" fill="#ffcf7a" stroke="' + INK + '" stroke-width="1"/><circle cx="74" cy="46" r="9" fill="#ffcf7a" opacity=".2"/>' +
+        '<ellipse cx="30" cy="44" rx="22" ry="4" fill="#bfe3ff" opacity=".12"/><ellipse cx="92" cy="40" rx="20" ry="3.5" fill="#bfe3ff" opacity=".1"/>' + waves(58);
+    },
+    wild: function () {
+      return '<ellipse cx="60" cy="52" rx="50" ry="8" fill="#bfe3ff" opacity=".08"/>' + spirit(36, 40, 8, "#6fc3ff", "#bfe3ff") + spirit(84, 36, 9, "#ff8a3d", "#ffcf7a") + spirit(60, 28, 11, "#6fdc8c", "#c8f5a8") +
+        '<path d="M20 50 q10 -8 20 0 M80 48 q10 -8 20 0" stroke="#bfe3ff" stroke-width="1" fill="none" opacity=".4"/>' + waves(56);
+    },
+    treasure: function () {
+      return '<path d="M14 62 Q40 40 66 40 Q96 42 110 62Z" fill="#cdb57e" stroke="' + INK + '" stroke-width="1.6"/>' +
+        '<path d="M80 50 C82 38 84 30 90 22" stroke="#6a4a2a" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+        '<g fill="#3f7a3a" stroke="' + INK + '" stroke-width="1.2"><path d="M90 22 C84 16 76 18 72 22 C78 20 84 21 90 22Z"/><path d="M90 22 C96 14 104 16 108 20 C102 19 96 20 90 22Z"/><path d="M90 22 C88 14 92 8 96 6 C94 12 92 17 90 22Z"/><path d="M90 22 C86 26 80 30 78 34 C82 28 86 25 90 22Z"/></g>' +
+        '<path d="M46 46 l10 8 M56 46 l-10 8" stroke="#d8344a" stroke-width="3" stroke-linecap="round"/>' +
+        '<g stroke="' + INK + '" stroke-width="1.4"><rect x="24" y="44" width="14" height="9" rx="1.5" fill="#7a5436"/><path d="M24 47 h14" stroke="#c9a86a"/><rect x="29.5" y="46" width="3" height="3" fill="#ffd27a" stroke-width=".8"/></g>' + waves(62);
+    }
+  };
+  root.VISTA = function (type) { return V[type] ? '<svg viewBox="0 0 120 80" class="vistasvg">' + V[type]() + "</svg>" : ""; };
+})(this);

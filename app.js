@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.17.0";
+  var VERSION = "0.17.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -254,8 +254,28 @@
       SFX.tap();
       S = E.newSave(); STARTER.forEach(function (id) { S.coll[id] = (S.coll[id] || 0) + 1; });
       S.deck = STARTER.slice(); save(); T("progress", { step: "start" });
-      packScreen(true);
+      lightPick();
     };
+    show(el);
+  }
+  // 0.17.0 (dommer: "startdecket er bygget for én"): spillerens første valg — hvilket lys kalder på dig?
+  // Første pakke bliver det lys (med lysets Kin-ånd nr. 2), og det første deck bygges omkring det.
+  var FIRSTKIN = { glod: "g2", taage: "t3", rod: "r3" };
+  var LIGHTPICK = [["glod", "Blaze", "Hit hard. Burn them before they land."], ["taage", "Mist", "Slip past blows. Strike from the fog."], ["rod", "Root", "Hold the line. Heal your lantern."]];
+  function lightPick() {
+    var el = h('<div class="screen lightpick"><div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:10px">' +
+      '<h2 style="text-align:center;margin:0">Which light calls to you?</h2><p class="dim" style="text-align:center;margin:0">Your first pack is all that light.<br>You’ll find the others on your voyage.</p>' +
+      '<div class="lpicks">' + LIGHTPICK.map(function (L) { return '<button class="lpick" data-el="' + L[0] + '" aria-label="Choose ' + L[1] + '"><div class="pack p-' + L[0] + '"><div class="lbl">' + PACKNAME[L[0]] + "</div></div><b>" + L[1] + "</b><small>" + L[2] + "</small></button>"; }).join("") + "</div>" +
+      '<p class="dim" id="lpinfo" style="text-align:center;margin:0;min-height:2.6em"></p></div></div>');
+    el.querySelectorAll(".lpick").forEach(function (b2) {
+      b2.onclick = function () {
+        if (el.dataset.took) return; el.dataset.took = 1;
+        var L = b2.dataset.el; S.seen.firstlight = L; S.packq = S.packq || []; S.packq.unshift(L); save(); T("progress", { step: "light", el: L });
+        SFX.chime(); b2.classList.add("chosen"); el.querySelectorAll(".lpick").forEach(function (o) { if (o !== b2) o.classList.add("gone"); });
+        particles(b2.querySelector(".pack"), ELCOL[L], 18, 100);
+        setTimeout(function () { packScreen(true); }, 650);
+      };
+    });
     show(el);
   }
 
@@ -369,8 +389,9 @@
       el.querySelector(".hud .pill").textContent = "Packs: " + S.packs;
       // 0.13.0 (dommer: "vis kombinationer tidligt"): den allerførste pakke er Blaze og giver Coalcub nr. 2 — Kin kan mærkes i første kamp.
       var veryFirst = first && !S.seen.firstpack; if (veryFirst) S.seen.firstpack = 1;
-      var ids = E.openPack(R, veryFirst ? "glod" : ptype);
-      if (veryFirst) ids[0] = "g2";
+      var fl = S.seen.firstlight || "glod";
+      var ids = E.openPack(R, veryFirst ? fl : ptype);
+      if (veryFirst) ids[0] = FIRSTKIN[fl];
       ids = ids.sort(function (a, b) { return RORD[D.BY[a].r] - RORD[D.BY[b].r]; });
       var newOnes = {}, newAt = [], melted = 0, shownU = uniqueOwned(); // 0.11.2 (dommer): tælleren stiger, efterhånden som nye ånder vendes
       ids.forEach(function (id, i) {
@@ -430,7 +451,7 @@
         var nNew = Object.keys(newOnes).length;
         el.querySelector("#hint").innerHTML = (nNew ? "<b style='color:var(--gold)'>" + nNew + (nNew === 1 ? " new spirit!" : " new spirits!") + "</b> " : "") + (melted ? "Duplicates melted into <b>" + melted + " ✦ glimmer</b>." : "") + (!nNew && !melted ? "More spirits for your collection." : "");
         btns.innerHTML = "";
-        if (veryFirst) el.querySelector("#hint").innerHTML += "<br><span class='trait'>Kin:</span> +1 attack for each other spirit of yours with the same light — for Coalcub, that’s Blaze.";
+        if (veryFirst) el.querySelector("#hint").innerHTML += "<br><span class='trait'>Kin:</span> +1 attack for each other spirit of yours with the same light — for " + D.BY[FIRSTKIN[S.seen.firstlight || "glod"]].n + ", that’s " + D.lightName(D.BY[FIRSTKIN[S.seen.firstlight || "glod"]]) + ".";
         var got = claimMiles();
         if (got.length) {
           el.querySelector("#hint").innerHTML += "<br><b style='color:var(--m)'>🏆 Milestone: " + got[got.length - 1] + " spirits!</b> Bonus pack" + (got.reduce(function (a, m) { return a + mileReward(m); }, 0) > 1 ? "s" : "") + " earned.";
@@ -440,7 +461,7 @@
         next.onclick = function () {
           SFX.tap();
           if (S.packs > 0) return packScreen(first);
-          if (first) { S.deck = autoDeck(); save(); toast("I built a deck for you — change it whenever you like"); }
+          if (first) { S.deck = autoDeck(S.seen.firstlight); save(); toast("I built a " + (S.seen.firstlight ? PACKNAME[S.seen.firstlight].split(" ")[0].toLowerCase().replace(/^./, function (x) { return x.toUpperCase(); }) + " " : "") + "deck for you — change it under ‘Deck’"); }
           else if (Object.keys(newOnes).length) toast("Add new spirits to your deck under 'Deck'");
           home();
         };
@@ -470,12 +491,13 @@
   }
 
   // Automatisk deck: 15 kort, foretræk sjældne og en god kurve.
-  function autoDeck() {
+  function autoDeck(prefer) {
     var pool = [];
     D.CARDS.forEach(function (c) { for (var i = 0; i < Math.min(owned(c.id), E.deckLimit(c.id)); i++) pool.push(c.id); });
+    var pf = function (C) { return prefer && D.hasLight(C, prefer) ? 3 : 0; }; // 0.17.0: det første deck samles om det valgte lys
     pool.sort(function (a, b) {
       var A = D.BY[a], B = D.BY[b];
-      return (RORD[B.r] * 3 + B.a + B.h - B.c * 1.6) - (RORD[A.r] * 3 + A.a + A.h - A.c * 1.6);
+      return (RORD[B.r] * 3 + B.a + B.h - B.c * 1.6 + pf(B)) - (RORD[A.r] * 3 + A.a + A.h - A.c * 1.6 + pf(A));
     });
     // Kurve: maks 3 kort der koster 5+, og mindst 6 der koster ≤2 (ellers sker der intet de første ture).
     var deck = [], big = 0;

@@ -504,3 +504,5 @@ body{background:radial-gradient(120% 60% at 50% 115%,#2a1f3a 0%,#121a38 45%,tran
 .tally.bump{animation:tbump .25s ease-out}
 @keyframes tbump{0%{transform:scale(1)}40%{transform:scale(1.35);color:#fff}100%{transform:scale(1)}}
 .combo.strike{color:#ffe3a8;text-shadow:0 0 22px #ff9a3d,0 3px 6px #000}
+/* 0.18.1 (dommer: dialogen lå som en smal bjælke over vejledningen på tablet): midt på skærmen fra 700 px */
+@media (min-width:700px){#modal{align-items:center}#modal .sheet{max-width:600px;padding:24px}}

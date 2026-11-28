@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.17.2";
+  var VERSION = "0.18.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -79,6 +79,9 @@
       if (r === "r" || r === "m") { noise(0.3, 0.35, 0.02); tone(base / 2, 0.6, "sine", 0.2, base / 4); }
       if (r === "m") { tone(base * 2.5, 0.7, "sine", 0.07, null, 0.26); tone(base * 3, 0.9, "sine", 0.05, null, 0.36); }
     },
+    // 0.18.0 (forskning nat 12, Balatro): hvert slag i din tur får en tone højere (pentatonisk skala).
+    note: function (k) { var sc = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568]; var f = sc[Math.min(k, sc.length - 1)]; tone(f, 0.2, "triangle", 0.09); tone(f * 2, 0.12, "sine", 0.03, null, 0.02); },
+    strike: function (big) { tone(big ? 98 : 131, big ? 0.9 : 0.5, "sine", 0.28, big ? 41 : 65); [784, 1047, 1319].forEach(function (f, i) { tone(f, 0.3, "triangle", 0.08, null, 0.05 + i * 0.07); }); if (big) noise(0.4, 0.25, 0.02); },
     charge: function () { tone(220, 0.9, "sine", 0.06, 660); },
     play: function () { tone(330, 0.12, "triangle", 0.2, 520); },
     // 0.12.0 (dommer: "handlinger skal føles tungere"): sus før slaget, dyb bas i slaget, knas når en ånd dør.
@@ -430,20 +433,21 @@
             if (c.r === "m" || c.r === "r") { var f = h('<div class="flash"></div>'); if (c.r === "r") f.style.background = "radial-gradient(#ffc861aa,#ffc86100 60%)"; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 800); burst(sc, c.r); }
             if (navigator.vibrate && c.r !== "c") try { navigator.vibrate(c.r === "m" ? [30, 40, 60] : 25); } catch (e) {}
             left--; if (!left) done();
-            else if (left === 1 && finale) { finale.classList.add("ready"); el.querySelector("#hint").textContent = "And now… the last one"; }
+            else if (left === 1 && finale) { finale.classList.add("ready"); el.querySelector("#hint").textContent = "And now… the last one"; if (!all.disabled) all.remove(); }
           }, wait0);
         };
         if (fin) { finale = sc; rv.appendChild(h('<div class="brk"></div>')); sc.addEventListener("animationend", function (e) { if (e.animationName === "nudge") sc.classList.remove("nudge"); }); }
         rv.appendChild(sc);
       });
       var btns = el.querySelector("#btns");
-      var all = h('<button class="btn sec">Reveal all</button>');
+      // 0.18.0 (dommer: "Reveal all dræber spændingen"): vender de små hurtigt, men det store kort vender du selv.
+      var all = h('<button class="btn sec">Turn the rest</button>');
       // 0.9.6 (dommer: "6–8 sekunders venten"): vend resten hurtigt, og finalen kort efter — ca. 1,5 s i alt.
       all.onclick = function () {
         rush = true; var k = 0;
         rv.querySelectorAll(".slotc:not(.open):not(.finale)").forEach(function (s) { setTimeout(function () { s.click(); }, k++ * 90); });
-        if (finale && !finale.classList.contains("open")) setTimeout(function () { finale.click(); }, k * 90 + 250);
-        all.disabled = true; all.textContent = "Revealing…"; // 0.13.0 (dommer): knappen forsvandt uden feedback
+        all.disabled = true; all.textContent = "Turning…"; // 0.13.0 (dommer): knappen forsvandt uden feedback
+        setTimeout(function () { all.remove(); }, k * 90 + 200);
 
       };
       btns.appendChild(all);
@@ -906,6 +910,26 @@
       else if (g) info.innerHTML = cardInfo(g) + "<br><span style='color:#ff8a8a'>Arrives here next turn.</span>";
     };
     function slotEl(si, slot) { return (si ? b1 : b0).querySelectorAll(".slot")[slot]; }
+    // 0.18.0: løbende sum af din tur ("⚔ 7"), og en afslutning der vokser med summen.
+    var tally = null;
+    function tallyAdd(e) {
+      if (!tally || e.si !== 1) return;
+      tally.n += e.n; SFX.note(tally.k++);
+      mid.innerHTML = "Your spirits attack… <b class='tally'>⚔ " + tally.n + "</b>";
+      var tb = mid.querySelector(".tally"); if (tb) { tb.classList.remove("bump"); void tb.offsetWidth; tb.classList.add("bump"); }
+    }
+    function tallyEnd() {
+      var t = tally; tally = null;
+      if (!t || !t.n || b.over) return Promise.resolve();
+      var foeMax = b.s[1].mhp || 20, big = t.n >= foeMax * 0.3;
+      if (t.n < 4 && !t.links) return Promise.resolve();
+      var sz = Math.min(1.7, 0.85 + t.n / 14);
+      var cb = h('<div class="combo strike">Strike! ' + t.n + (t.links ? "<small>" + t.links + (t.links === 1 ? " link" : " links") + " powered it</small>" : "") + "</div>");
+      cb.style.fontSize = Math.round(38 * sz) + "px"; el.appendChild(cb); setTimeout(function () { cb.remove(); }, 1300);
+      SFX.strike(big);
+      if (big) { app.classList.remove("quake"); void app.offsetWidth; app.classList.add("quake"); if (navigator.vibrate) try { navigator.vibrate([20, 30, 40]); } catch (x) {} }
+      return wait(big ? 700 : 500);
+    }
     function floatTxt(target, txt, cls) { var f = h('<div class="float ' + (cls || "") + '">' + txt + "</div>"); target.appendChild(f); setTimeout(function () { f.remove(); }, 800); }
     // Synlig synergi: når en ånd lander, vis hvem der fik mere angreb (Kin/Rally), og hvorfor.
     // 0.17.0 (dommer: "synergierne bliver ikke tydelige"): hver bonus får en lysende tråd fra kilden til modtageren,
@@ -967,13 +991,24 @@
           var V = view.s; track(e, V);
           if (e.t === "play") { V[e.si].board[e.slot] = JSON.parse(JSON.stringify(b.s[e.si].board[e.slot] || { id: e.id, a: D.BY[e.id].a, h: D.BY[e.id].h, mh: D.BY[e.id].h, shield: !!D.BY[e.id].kw.taage, el: D.BY[e.id].el })); var u0 = V[e.si].board[e.slot]; u0.h = D.BY[e.id].h; u0.a = D.BY[e.id].a; u0.mh = u0.h; u0.shield = !!D.BY[e.id].kw.taage; drawBoards(); var c = slotEl(e.si, e.slot).querySelector(".card"); if (c) c.classList.add("drop"); SFX.play(); if (e.si === 1) mid.textContent = wild ? "A wild " + D.BY[e.id].n + " joins the fight" : isl.foe + " calls " + D.BY[e.id].n; var lk = kinPing(e.si, e.slot); return wait(380 + Math.min(lk, 4) * 110); }
           if (e.t === "ambush") { var ca = slotEl(e.si, e.slot).querySelector(".card"); if (ca) { ca.classList.remove("lunge0", "lunge1"); void ca.offsetWidth; ca.classList.add("lunge" + e.si); } floatTxt(slotEl(e.si, e.slot), "Ambush!", "b"); SFX.atk(); return wait(320); }
-          if (e.t === "atk") { var c2 = slotEl(e.si, e.slot).querySelector(".card"); if (c2) { c2.classList.remove("lunge0", "lunge1"); void c2.offsetWidth; c2.classList.add("lunge" + e.si); } SFX.atk(); return wait(200); }
-          if (e.t === "hit") { var u = V[e.si].board[e.slot]; if (u) u.h -= e.n; drawBoards(); var se = slotEl(e.si, e.slot), c3 = se.querySelector(".card"); if (c3) c3.classList.add("hitfx"); floatTxt(se, "−" + e.n, e.n >= 4 ? "big" : ""); SFX.hit(e.n >= 4); return wait(260); }
+          if (e.t === "atk") {
+            // 0.18.0: synergien vises, når den BETALER SIG — "2 +2 Kin" på angriberen, tråde fra kilderne, så slaget.
+            var pre = Promise.resolve(), parts0 = e.si === 0 && V[0].board[e.slot] ? bonusParts(V[0], e.slot) : [];
+            if (parts0.length) {
+              var byk = {}; parts0.forEach(function (p, i) { byk[p.k] = (byk[p.k] || 0) + 1; var src = V[0].board[p.from]; if (src) tether(slotEl(0, p.from), slotEl(0, e.slot), ELCOL[D.BY[src.id].el][0], i * 70); });
+              var u7 = V[0].board[e.slot], col = ELCOL[D.BY[u7.id].el][0];
+              floatTxt(slotEl(0, e.slot), "<span style='color:#fff'>" + u7.a + "</span>" + Object.keys(byk).map(function (k) { return " <span style='color:" + col + "'>+" + byk[k] + " " + k + "</span>"; }).join("") + " = " + (u7.a + parts0.length) + " ⚔", "g syn sum" + (e.slot === 0 ? " edgeL" : e.slot === 3 ? " edgeR" : ""));
+              if (tally) tally.links += parts0.length;
+              pre = wait(240 + Math.min(parts0.length, 4) * 60);
+            }
+            return pre.then(function () { var c2 = slotEl(e.si, e.slot).querySelector(".card"); if (c2) { c2.classList.remove("lunge0", "lunge1"); void c2.offsetWidth; c2.classList.add("lunge" + e.si); } SFX.atk(); return wait(200); });
+          }
+          if (e.t === "hit") { var u = V[e.si].board[e.slot]; if (u) u.h -= e.n; drawBoards(); var se = slotEl(e.si, e.slot), c3 = se.querySelector(".card"); if (c3) c3.classList.add("hitfx"); floatTxt(se, "−" + e.n, e.n >= 4 ? "big" : ""); SFX.hit(e.n >= 4); tallyAdd(e); return wait(260); }
           if (e.t === "dodge") { var u2 = V[e.si].board[e.slot]; if (u2) u2.shield = false; drawBoards(); floatTxt(slotEl(e.si, e.slot), "veiled!", "b"); SFX.dodge(); return wait(260); }
           if (e.t === "die") { var c4 = slotEl(e.si, e.slot).querySelector(".card"); if (c4) { c4.classList.add("die"); particles(c4, ELCOL[D.BY[e.id].el], 12, 70); } SFX.die(); return wait(330).then(function () { V[e.si].board[e.slot] = null; drawBoards(); }); }
           if (e.t === "grow") { var u3 = V[e.si].board[e.slot]; if (u3) { u3.a++; u3.h++; u3.mh++; } drawBoards(); floatTxt(slotEl(e.si, e.slot), e.bloom ? "bloom +1/+1" : "+1/+1", "g"); SFX.heal(); return wait(e.bloom ? 300 : 260); }
           if (e.t === "shine") { var u6 = V[e.si].board[e.slot]; if (u6) { u6.a += e.n; u6.h += e.n; u6.mh += e.n; } drawBoards(); var c6 = slotEl(e.si, e.slot).querySelector(".card"); if (c6) particles(c6, ["#fff1a8", "#ffffff", "#ffd27a"], 10, 50); floatTxt(slotEl(e.si, e.slot), "✧ +" + e.n + "/+" + e.n, "g"); SFX.heal(); return wait(320); }
-          if (e.t === "face") { V[e.si].hp -= e.n; drawBoards(); var he = el.querySelector(e.si ? ".hero.foe" : ".hero.me"); he.classList.remove("hit"); void he.offsetWidth; he.classList.add("hit"); floatTxt(he, "−" + e.n + (e.si === 0 && b.trait === "dive" && e.n > 1 ? " dive!" : "")); SFX.face();
+          if (e.t === "face") { V[e.si].hp -= e.n; drawBoards(); var he = el.querySelector(e.si ? ".hero.foe" : ".hero.me"); he.classList.remove("hit"); void he.offsetWidth; he.classList.add("hit"); floatTxt(he, "−" + e.n + (e.si === 0 && b.trait === "dive" && e.n > 1 ? " dive!" : "")); SFX.face(); tallyAdd(e);
             if (e.si === 0) { var vg = h('<div class="vignette"></div>'); document.body.appendChild(vg); setTimeout(function () { vg.remove(); }, 520); app.classList.remove("quake"); void app.offsetWidth; app.classList.add("quake"); }
             else particles(he, ["#ffc861", "#fff1c9", "#ff9a3d"], 10, 60); if (navigator.vibrate && e.si === 0) try { navigator.vibrate(30); } catch (x) {} return wait(300); }
           if (e.t === "echo") { if (e.si === 0) drawHand(); floatTxt(el.querySelector(e.si ? ".hero.foe" : ".hero.me"), "echo ↺", "b"); SFX.dodge(); return wait(280); }
@@ -993,8 +1028,8 @@
       if (busy || b.over) return;
       SFX.tap(); sel = -1; info.innerHTML = "";
       var start = b.log.length; E.endTurn(b);
-      mid.textContent = "Your spirits attack…";
-      animate(b.log.slice(start)).then(function () {
+      mid.textContent = "Your spirits attack…"; tally = { n: 0, k: 0, links: 0 };
+      animate(b.log.slice(start)).then(tallyEnd).then(function () {
         starCheck(b.log.slice(myStart));
         if (b.over) return finish();
         mid.textContent = wild ? "The wild spirits move…" : isl.foe + "'s turn…";

@@ -262,7 +262,7 @@ button.pill{font-family:inherit;color:inherit;cursor:pointer;border:1px solid #f
 .slotc.nudge{animation:nudge .35s!important}
 @keyframes nudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes finalein{from{opacity:0;transform:translateY(40px) scale(.8)}to{opacity:1}}
-@keyframes finalebob{50%{transform:translateY(-6px) scale(1.03)}}
+@keyframes finalebob{50%{filter:brightness(1.25) drop-shadow(0 0 10px #ffcf7a)}}
 .spot{position:fixed;inset:0;background:radial-gradient(circle at 50% 62%,transparent 18%,#000c 60%);z-index:20;pointer-events:none;animation:fadein .4s}
 .spot.off{opacity:0;transition:opacity .5s}
 /* plads-forhåndsvisning (0.8.4) */
@@ -496,3 +496,11 @@ body{background:radial-gradient(120% 60% at 50% 115%,#2a1f3a 0%,#121a38 45%,tran
 @media (min-width:700px){.lpicks{gap:20px}.lpick .pack .lbl{font-size:16px}.lpick b{font-size:24px}.lpick small{font-size:15px}}
 .card .synb{position:absolute;top:3%;left:50%;transform:translateX(-50%);font-size:12px;line-height:17px;width:18px;height:18px;border-radius:50%;background:#0b2a18;border:1px solid #8dffb0;color:#8dffb0;text-align:center;box-shadow:0 0 8px #8dffb0aa;z-index:3;pointer-events:none;animation:synb 1.6s ease-in-out infinite}
 @keyframes synb{50%{box-shadow:0 0 14px #8dffb0}}
+/* 0.18.0: slag-optælling (forskning nat 12) */
+.float.sum{font-size:14px;top:-22px;animation:floatsum .8s forwards;color:#fff1a8}
+.float.sum{--x:-50%}.float.sum.edgeL{left:0;--x:0%}.float.sum.edgeR{left:auto;right:0;--x:0%}
+@keyframes floatsum{0%{opacity:0;transform:translate(var(--x),6px) scale(.7)}15%{opacity:1;transform:translate(var(--x),0) scale(1.12)}30%{transform:translate(var(--x),0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(var(--x),-14px)}}
+.tally{color:#fff1a8;display:inline-block;margin-left:4px}
+.tally.bump{animation:tbump .25s ease-out}
+@keyframes tbump{0%{transform:scale(1)}40%{transform:scale(1.35);color:#fff}100%{transform:scale(1)}}
+.combo.strike{color:#ffe3a8;text-shadow:0 0 22px #ff9a3d,0 3px 6px #000}

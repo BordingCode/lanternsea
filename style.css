@@ -512,3 +512,5 @@ body{background:radial-gradient(120% 60% at 50% 115%,#2a1f3a 0%,#121a38 45%,tran
 .hand .card .cost{font-size:1.25em}
 @media (min-width:700px){.hand{--w:150px;min-height:218px}.hand .card .st,.slot .card .st{font-size:1.15em}}
 .midwrap.talking .mid{align-content:end;row-gap:4px} /* 0.19.1: regel + hint samles nederst, mens vogteren taler */
+.rchip{font:inherit;font-weight:700;color:#fff1a8;background:#2a2060;border:1px solid #c9a2ff66;border-radius:999px;padding:2px 9px;margin:2px 1px;cursor:pointer}
+.rchip.on{background:#fff1a8;color:#2a1a00;box-shadow:0 0 10px #fff1a8aa} /* 0.19.3: kombinations-knapper i deckbyggeren */

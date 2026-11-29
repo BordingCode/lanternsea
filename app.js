@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.19.2";
+  var VERSION = "0.19.3";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -601,6 +601,7 @@
       '<div class="bottom" style="margin-top:8px"><div class="row"><button class="btn sec" id="auto">Build for me</button><button class="btn" id="back">Done</button></div></div></div>');
     var grid = el.querySelector(".grid");
     el.querySelector("#reach").onclick = function () { SFX.tap(); if (window.STARS) starsScreen(deckScreen); };
+    var starFocus = null;
     function inDeck(id) { return S.deck.filter(function (x) { return x === id; }).length; }
     function render() {
       grid.innerHTML = "";
@@ -611,14 +612,14 @@
         if (c.set === 2 && !o && !starOpen()) return;
         if (c.set === 3 && !o && !S.seen.deep) return;
         if (["glod", "taage", "rod", "dyb"].indexOf(filter) >= 0 && !D.hasLight(c, filter)) return;
-        var wrap = h('<div style="position:relative">' + cardHTML(c.id, { cls: (o ? (d ? "" : "notin") : "unowned") + (focus && o && focus !== c.id && syn(D.BY[focus], c) ? " syn" : "") + (focus === c.id ? " focus" : ""), badge: o ? d + "/" + o : "?" }) + "</div>");
+        var wrap = h('<div style="position:relative">' + cardHTML(c.id, { cls: (o ? (d ? "" : "notin") : "unowned") + ((focus && o && focus !== c.id && syn(D.BY[focus], c)) || (starFocus && o && !focus && STARS.piece(starFocus, c)) ? " syn" : "") + (focus === c.id ? " focus" : ""), badge: o ? d + "/" + o : "?" }) + "</div>");
         if (d) {
           var minus = h('<button class="chip" style="position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);padding:0 16px;line-height:24px;font-size:18px;background:#5a1f12">−</button>');
           minus.onclick = function (ev) { ev.stopPropagation(); S.deck.splice(S.deck.indexOf(c.id), 1); save(); SFX.tap(); render(); };
           wrap.appendChild(minus);
         }
         wrap.onclick = function () {
-          focus = o ? c.id : null;
+          focus = o ? c.id : null; starFocus = null;
           el.querySelector("#dinfo").innerHTML = o ? cardInfo(c.id) + synText(c) : c.sea ? "🌊 A drifter — found only at sea, on the voyage between islands." : "You haven't caught this spirit yet.";
           if (!o) return;
           if (d >= Math.min(o, E.deckLimit(c.id))) { render(); toast(d >= E.deckLimit(c.id) ? "Max " + E.deckLimit(c.id) + " of each in a deck" : "You only own " + o); return; }
@@ -632,7 +633,17 @@
       // 0.12.0: hvilke Constellations kan decket nå? Nye (ikke opdaget) fremhæves — en grund til at bygge om.
       if (window.STARS) {
         var rc = STARS.reach(S.deck).filter(function (id) { return (!STARS.BY[id].set2 || starOpen()) && ["sweep", "strike", "lastlight"].indexOf(id) < 0; }), nw = rc.filter(function (id) { return !(S.stars || {})[id]; });
-        el.querySelector("#reach").innerHTML = "✦ " + (nw.length ? "Undiscovered in reach: " + nw.map(function (id) { return "<b>" + esc(STARS.BY[id].n) + "</b>"; }).join(", ") : "No undiscovered constellations in reach — try other spirits.");
+        // 0.19.3: hvert navn er en knap — tryk, så lyser brikkerne op, og opskriften står i infofeltet.
+        el.querySelector("#reach").innerHTML = "✦ " + (nw.length ? "Undiscovered in reach — tap one: " + nw.map(function (id) { return '<button class="rchip' + (starFocus === id ? " on" : "") + '" data-st="' + id + '">' + esc(STARS.BY[id].n) + "</button>"; }).join(" ") : "No undiscovered constellations in reach — try other spirits.");
+        el.querySelectorAll(".rchip").forEach(function (bt) {
+          bt.onclick = function (ev) {
+            ev.stopPropagation(); SFX.tap(); focus = null;
+            starFocus = starFocus === bt.dataset.st ? null : bt.dataset.st;
+            var st = starFocus && STARS.BY[starFocus];
+            el.querySelector("#dinfo").innerHTML = st ? "✦ <b>" + esc(st.n) + ":</b> " + esc(st.hint) + " <span class='dim'>Glowing spirits are the pieces.</span>" : "Tap a card to read it.";
+            render();
+          };
+        });
       }
       var ec = { glod: 0, taage: 0, rod: 0, dyb: 0 }; S.deck.forEach(function (id) { ec[D.BY[id].el]++; });
       el.querySelector("#elmix").innerHTML = "<span class='e glod'>🔥 " + ec.glod + "</span><span class='e taage'>🌫 " + ec.taage + "</span><span class='e rod'>🌱 " + ec.rod + "</span>" + (ec.dyb ? "<span class='e dyb'>🐚 " + ec.dyb + "</span>" : "");

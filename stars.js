@@ -90,6 +90,15 @@
     return out;
   }
 
-  var api = { LIST: LIST, BY: BY, check: check, boardFeats: boardFeats, reach: reach };
+  // 0.19.3 (dommer nat 12: "vis i deckbyggeren hvilke 2-3 kort der danner en kombo"): hvilke kort er brikker i et billede?
+  var PIECE = {
+    wildfire: function (c) { return !!c.kw.flok; }, warband: function (c) { return !!c.kw.rally; },
+    feast: function (c) { return !!(c.kw.gnist || c.kw.sluger); }, mistwall: function (c) { return !!c.kw.taage; },
+    deeproots: function (c) { return !!c.kw.rod; }, trap: function (c) { return !!c.kw.ambush; },
+    crown: function (c) { return !!c.kw.shine; }, bloom: function (c) { return !!c.kw.bloom; },
+    twin: function (c) { return !!(c.kw.flok && c.el2 && c.el2 !== "*"); }
+  };
+  function piece(id, c) { return !!(PIECE[id] && PIECE[id](c)); }
+  var api = { LIST: LIST, BY: BY, check: check, boardFeats: boardFeats, reach: reach, piece: piece };
   if (typeof module !== "undefined") module.exports = api; else root.STARS = api;
 })(this);

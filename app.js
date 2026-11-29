@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.19.3";
+  var VERSION = "0.19.4";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -395,7 +395,7 @@
       // 0.13.0 (dommer: "vis kombinationer tidligt"): den allerførste pakke er Blaze og giver Coalcub nr. 2 — Kin kan mærkes i første kamp.
       var veryFirst = first && !S.seen.firstpack; if (veryFirst) S.seen.firstpack = 1;
       var fl = S.seen.firstlight || "glod";
-      var ids = E.openPack(R, veryFirst ? fl : ptype);
+      var ids = E.openPack(R, veryFirst ? fl : ptype, first && ptype === fl);
       if (veryFirst) ids[0] = FIRSTKIN[fl];
       ids = ids.sort(function (a, b) { return RORD[D.BY[a].r] - RORD[D.BY[b].r]; });
       var newOnes = {}, newAt = [], melted = 0, shownU = uniqueOwned(); // 0.11.2 (dommer): tælleren stiger, efterhånden som nye ånder vendes

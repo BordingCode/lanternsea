@@ -5,7 +5,7 @@ const STARTER = ["g1","g1","g2","g3","t1","t2","t3","r1","r2","r3","n1","n1"], K
 function deckFor(L, seed, extra) {
   const r = E.rng(seed), coll = {}; const add = id => coll[id] = Math.min(E.deckLimit(id), (coll[id]||0)+1);
   STARTER.forEach(add);
-  if (L) { const p = E.openPack(r, L); p[0] = KIN[L]; p.forEach(add); E.openPack(r, L).forEach(add); } else { E.openPack(r, "glod").map((id,i)=>i?id:"g2").forEach(add); E.openPack(r).forEach(add); }
+  if (L) { const p = E.openPack(r, L, true); p[0] = KIN[L]; p.forEach(add); E.openPack(r, L, true).forEach(add); } else { E.openPack(r, "glod").map((id,i)=>i?id:"g2").forEach(add); E.openPack(r).forEach(add); }
   for (let i = 0; i < extra; i++) E.openPack(r).forEach(add);
   return E.autoDeck(coll, L);
 }

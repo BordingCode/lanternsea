@@ -181,11 +181,13 @@
   }
   // Pakker
   // el (valgfri): temapakke — almindelige og ualmindelige kommer fra det lys; den sjældne kan være hvad som helst.
-  function openPack(r, el) {
+  // pure (0.19.4): også det sjældne/mytiske kort er lysets eget — kun de to første pakker ("all that light").
+  // Ellers kommer topkortet fra alle lys: hvert lys har kun 1–2 sjældne i sæt 1, så rene pakker gav samme finale igen og igen.
+  function openPack(r, el, pure) {
     function pick(rar) {
       // "star" = Starfall-pakke (kun sæt 2); ellers aldrig sæt 2.
       // "deep" = Deep-pakke (kun sæt 3, Deepreach).
-      var pool = D.CARDS.filter(function (c) { return c.r === rar && !c.sea && (el === "star" ? c.set === 2 : el === "deep" ? c.set === 3 : !c.set && (!el || c.el === el)); });
+      var pool = D.CARDS.filter(function (c) { return c.r === rar && !c.sea && (el === "star" ? c.set === 2 : el === "deep" ? c.set === 3 : !c.set && (!el || (!pure && (rar === "r" || rar === "m")) || c.el === el)); });
       return pool[Math.floor(r() * pool.length)].id;
     }
     var top = r() < 1 / 6 ? "m" : "r";

@@ -166,4 +166,12 @@ for (let g = 0; g < 300; g++) { const isl = g % 7; const bb = E.newBattle(D.ISLA
   let n = 0; while (!bb.over && n < 200) { E.aiTurn(bb); n++; }
   ok(bb.over, "kamp slutter " + g); turns += n; if (bb.over === "win") wins++; }
 console.log("balance: snit halv-ture", (turns / 300).toFixed(1), "spiller-side vinder", wins, "/300");
+// 0.19.4: rene lys-pakker (de to første) er HELT lyset; senere lys-pakker kan have sjældne fra andre lys (variation i finalen).
+{ const r = E.rng(99); let offPure = 0, offLater = 0, tops = new Set();
+  for (let i = 0; i < 300; i++) { for (const L of ["glod", "taage", "rod"]) { E.openPack(r, L, true).forEach(id => { if (D.BY[id].el !== L) offPure++; }); const p = E.openPack(r, L); if (D.BY[p[4]].el !== L) offLater++; if (L === "glod") tops.add(p[4]); } }
+  ok(offPure === 0, "rene lys-pakker indeholdt " + offPure + " kort fra andre lys"); ok(offLater > 0 && tops.size >= 5, "senere lys-pakker: finalen varierer ikke (" + tops.size + ")"); }
+// autoDeck: maks 2 til 5+, maks 4 til 4+, mindst 7 til ≤2
+{ const coll = {}; D.CARDS.filter(c => !c.set && !c.sea).forEach(c => coll[c.id] = 2);
+  for (const L of [undefined, "glod", "taage", "rod"]) { const d = E.autoDeck(coll, L), c = d.map(id => D.BY[id].c);
+    ok(d.length === 15 && c.filter(x => x >= 5).length <= 2 && c.filter(x => x >= 4).length <= 4 && c.filter(x => x <= 2).length >= 7 && E.validDeck(d, coll), "autoDeck-kurve " + L + ": " + c.join(",")); } }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

@@ -174,4 +174,12 @@ console.log("balance: snit halv-ture", (turns / 300).toFixed(1), "spiller-side v
 { const coll = {}; D.CARDS.filter(c => !c.set && !c.sea).forEach(c => coll[c.id] = 2);
   for (const L of [undefined, "glod", "taage", "rod"]) { const d = E.autoDeck(coll, L), c = d.map(id => D.BY[id].c);
     ok(d.length === 15 && c.filter(x => x >= 5).length <= 2 && c.filter(x => x >= 4).length <= 4 && c.filter(x => x <= 2).length >= 7 && E.validDeck(d, coll), "autoDeck-kurve " + L + ": " + c.join(",")); } }
+// 0.20.0: ny hånd — én gang, tur 1, før første kort; samme antal kort i alt
+{ const deck = ["g1","g1","g2","g2","g3","g3","g6","g6","g4","g4","g5","g5","n1","n1","g8"];
+  const b = E.newBattle(deck, 0, 5); E.startTurn(b); const tot = b.s[0].hand.length + b.s[0].deck.length, n = b.s[0].hand.length;
+  ok(E.canRedraw(b), "ny hånd mulig i tur 1"); ok(E.redraw(b), "ny hånd virker");
+  ok(b.s[0].hand.length === n && b.s[0].hand.length + b.s[0].deck.length === tot, "ny hånd: samme antal kort");
+  ok(b.s[0].hand.some(id => D.BY[id].c <= 1), "ny hånd: fairHand gælder"); ok(!E.canRedraw(b) && !E.redraw(b), "kun én ny hånd");
+  const b2 = E.newBattle(deck, 0, 6); E.startTurn(b2); const hi = b2.s[0].hand.findIndex(id => D.BY[id].c <= 1); E.play(b2, hi, 0);
+  ok(!E.canRedraw(b2), "ingen ny hånd efter et udspil"); }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

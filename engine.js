@@ -48,6 +48,15 @@
     var hi = 0; p.hand.forEach(function (id, k) { if (D.BY[id].c > D.BY[p.hand[hi]].c) hi = k; });
     var t = p.hand[hi]; p.hand[hi] = p.deck[j]; p.deck[j] = t;
   }
+  // Ny hånd (0.20.0, dommer: "dyre kort hænger i hånden"): én gang pr. kamp, i tur 1, før du har lagt noget.
+  // Hele hånden blandes tilbage i decket, og lige så mange kort trækkes igen (fairHand gælder stadig).
+  function canRedraw(b) { return !b.over && b.turn === 1 && b.who === 0 && !b.redrawn && !b.log.some(function (e) { return e.t === "play" && e.si === 0; }); }
+  function redraw(b) {
+    if (!canRedraw(b)) return false;
+    var p = b.s[0], n = p.hand.length; b.redrawn = true;
+    p.deck = shuffle(p.deck.concat(p.hand), b.r); p.hand = p.deck.splice(0, n); fairHand(p);
+    ev(b, { t: "redraw", si: 0 }); return true;
+  }
   function ev(b, e) { b.log.push(e); }
   function damageUnit(b, si, slot, n) {
     var u = b.s[si].board[slot]; if (!u || n <= 0) return false;
@@ -256,6 +265,6 @@
     setSea(s.sea);
     return s;
   }
-  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
+  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, canRedraw: canRedraw, redraw: redraw, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
   if (typeof module !== "undefined") module.exports = api; else root.ENG = api;
 })(this);

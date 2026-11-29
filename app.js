@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.19.4";
+  var VERSION = "0.20.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -841,7 +841,17 @@
         hand.appendChild(c);
       });
       fanHand();
-      el.querySelector("#deckn").textContent = "Turn " + b.turn + " · " + p.deck.length + " in deck";
+      // 0.20.0: tur 1, før du lægger noget: "↻ New hand" (én gang pr. kamp) i stedet for tur-teksten.
+      var dn = el.querySelector("#deckn");
+      if (E.canRedraw(b) && !busy) {
+        dn.innerHTML = '<button class="chip redraw" aria-label="Draw a new hand">↻ New hand</button>';
+        dn.firstChild.onclick = function () {
+          if (busy || !E.redraw(b)) return;
+          SFX.flip("c"); T("redraw", { island: S.island, hand: b.s[0].hand });
+          info.innerHTML = "<b>New hand.</b> <span class='dim'>Once per fight, before you play a spirit.</span>";
+          full();
+        };
+      } else dn.textContent = "Turn " + b.turn + " · " + p.deck.length + " in deck";
       el.querySelector("#end").disabled = busy;
       var canAny = p.hand.some(function (id, hi) { for (var k = 0; k < 4; k++) if (E.canPlay(b, hi, k)) return true; return false; });
       el.querySelector("#end").classList.toggle("ready", !busy && !b.over && b.who === 0 && !canAny);

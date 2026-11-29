@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.19.1";
+  var VERSION = "0.19.2";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -386,8 +386,10 @@
       tTear = setTimeout(function () { pack.classList.remove("shake"); pack.classList.add("tear"); SFX.tear(); }, 420);
       tRev = setTimeout(function () { reveal(); }, 760);
     };
+    // 0.19.2 (dommer: "'Tap the pack' er et overlay, pakken er svær at ramme"): teksten under pakken åbner den også.
+    el.querySelector("#hint").onclick = function () { if (!revealed) zone.onclick(); };
     function reveal() {
-      if (revealed) return; revealed = true;
+      if (revealed) return; revealed = true; el.querySelector("#hint").onclick = null;
       S.packs--; if (ptype) S.packq.shift();
       el.querySelector(".hud .pill").textContent = "Packs: " + S.packs;
       // 0.13.0 (dommer: "vis kombinationer tidligt"): den allerførste pakke er Blaze og giver Coalcub nr. 2 — Kin kan mærkes i første kamp.
@@ -433,7 +435,7 @@
             if (c.r === "m" || c.r === "r") { var f = h('<div class="flash"></div>'); if (c.r === "r") f.style.background = "radial-gradient(#ffc861aa,#ffc86100 60%)"; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 800); burst(sc, c.r); }
             if (navigator.vibrate && c.r !== "c") try { navigator.vibrate(c.r === "m" ? [30, 40, 60] : 25); } catch (e) {}
             left--; if (!left) done();
-            else if (left === 1 && finale) { finale.classList.add("ready"); el.querySelector("#hint").textContent = "And now… the last one"; if (!all.disabled) all.remove(); }
+            else if (left === 1 && finale) { finale.classList.add("ready"); el.querySelector("#hint").textContent = "And now… tap the big one ↑"; el.querySelector("#hint").onclick = function () { finale.click(); }; if (!all.disabled) all.remove(); }
           }, wait0);
         };
         if (fin) { finale = sc; rv.appendChild(h('<div class="brk"></div>')); sc.addEventListener("animationend", function (e) { if (e.animationName === "nudge") sc.classList.remove("nudge"); }); }
@@ -452,6 +454,7 @@
       };
       btns.appendChild(all);
       function done() {
+        el.querySelector("#hint").onclick = null;
         var nNew = Object.keys(newOnes).length;
         el.querySelector("#hint").innerHTML = (nNew ? "<b style='color:var(--gold)'>" + nNew + (nNew === 1 ? " new spirit!" : " new spirits!") + "</b> " : "") + (melted ? "Duplicates melted into <b>" + melted + " ✦ glimmer</b>." : "") + (!nNew && !melted ? "More spirits for your collection." : "");
         btns.innerHTML = "";
@@ -698,7 +701,7 @@
     // Constellations (0.12.0): myStart = hvor din tur begyndte i loggen; boardOn/turnShown forhindrer, at det samme banner gentages.
     var myStart = b.log.length, boardOn = {}, turnShown = {};
     // 0.12.0 (dommer: "en flamme slukkes, uden at man kan se, hvordan man skulle have valgt anderledes"): hvad ramte dig?
-    var hurt = { lanes: [0, 0, 0, 0], by: {}, spark: 0, deck: 0, dealt: 0 }, lastSrc = null;
+    var hurt = { lanes: [0, 0, 0, 0], by: {}, spark: 0, deck: 0, dealt: 0, stuck: {} }, lastSrc = null;
     function track(e, V) {
       if (e.t === "play") lastSrc = { k: "play", si: e.si, id: e.id };
       else if (e.t === "atk") lastSrc = { k: "atk", si: e.si, slot: e.slot, id: V[e.si].board[e.slot] && V[e.si].board[e.slot].id };
@@ -714,7 +717,10 @@
       var lanes = hurt.lanes.reduce(function (a, x) { return a + x; }, 0), tot = lanes + hurt.spark + hurt.deck; if (!tot) return "";
       var worst = Object.keys(hurt.by).sort(function (x, y) { return hurt.by[y] - hurt.by[x]; })[0], mhp = b.s[1].mhp;
       var parts = []; if (lanes) parts.push("<b>" + lanes + "</b> through open lanes"); if (hurt.spark) parts.push("<b>" + hurt.spark + "</b> from Spark"); if (hurt.deck) parts.push("<b>" + hurt.deck + "</b> from an empty deck");
-      var adv = hurt.deck >= 3 ? "Your deck ran dry — a few more cards would help." : (lanes >= tot * 0.6 && hurt.dealt >= mhp * 0.5) || lanes >= tot * 0.8 ? "Most of it came through lanes you left open" + (b.trait === "dive" ? " — that’s where the gulls dive" : "") + ". Put a spirit where the faded cards land." :
+      var stuckId = Object.keys(hurt.stuck).sort(function (x, y) { return hurt.stuck[y] - hurt.stuck[x]; })[0];
+      var adv = (hurt.idle || 0) >= 2 && lanes >= tot * 0.5 ? "You ended " + hurt.idle + " turns with light to spend and lanes open. Even a small spirit blocks a dive — fill the lanes the faded cards point at." :
+        stuckId && hurt.stuck[stuckId] >= 2 && lanes >= tot * 0.5 ? "Lanes stood open while <b>" + esc(D.BY[stuckId].n) + "</b> (costs " + D.BY[stuckId].c + ") waited in your hand for " + hurt.stuck[stuckId] + " turns. Cheaper spirits fill lanes sooner — swap big ones out under ‘Deck’." :
+        hurt.deck >= 3 ? "Your deck ran dry — a few more cards would help." : (lanes >= tot * 0.6 && hurt.dealt >= mhp * 0.5) || lanes >= tot * 0.8 ? "Most of it came through lanes you left open" + (b.trait === "dive" ? " — that’s where the gulls dive" : "") + ". Put a spirit where the faded cards land." :
         hurt.dealt < mhp * 0.5 ? "They outlasted you. Build more attack — Kin, Rally, Spark — and aim for empty lanes." : "It was close. Cheaper spirits early can buy you the turn you needed.";
       return "<div class='recap'><div>💔 You took " + tot + ": " + parts.join(", ") + ".</div>" + (worst ? "<div>Hardest hitter: <b>" + esc(D.BY[worst].n) + "</b> (" + hurt.by[worst] + ")</div>" : "") +
         "<div>⚔ You hit their lantern for <b>" + hurt.dealt + "</b> of " + mhp + ".</div><div class='adv'>→ " + adv + "</div></div>";
@@ -1005,6 +1011,12 @@
     el.querySelector("#end").onclick = function () {
       if (busy || b.over) return;
       SFX.tap(); sel = -1; info.innerHTML = "";
+      // 0.19.2 (dommer: "dyre kort hænger i hånden", "svært at gennemskue hvorfor jeg tabte"): tæl ture, hvor en bane stod åben,
+      // mens et dyrt kort (4+) ventede på hånden — så nederlags-rådet kan pege på decket.
+      var p0 = b.s[0], openL = 0; for (var ol = 0; ol < 4; ol++) if (!p0.board[ol] && !E.closed(b, ol)) openL++;
+      var couldPlay = p0.hand.some(function (id, hi) { for (var k = 0; k < 4; k++) if (E.canPlay(b, hi, k)) return true; return false; });
+      if (openL && couldPlay) hurt.idle = (hurt.idle || 0) + 1;
+      else if (openL) p0.hand.forEach(function (id) { if (id != null && D.BY[id].c >= 4 && D.BY[id].c > p0.lys) hurt.stuck[id] = (hurt.stuck[id] || 0) + 1; });
       var start = b.log.length; E.endTurn(b);
       mid.textContent = "Your spirits attack…"; tally = { n: 0, k: 0, links: 0 };
       animate(b.log.slice(start)).then(tallyEnd).then(function () {

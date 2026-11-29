@@ -506,3 +506,9 @@ body{background:radial-gradient(120% 60% at 50% 115%,#2a1f3a 0%,#121a38 45%,tran
 .combo.strike{color:#ffe3a8;text-shadow:0 0 22px #ff9a3d,0 3px 6px #000}
 /* 0.18.1 (dommer: dialogen lå som en smal bjælke over vejledningen på tablet): midt på skærmen fra 700 px */
 @media (min-width:700px){#modal{align-items:center}#modal .sheet{max-width:600px;padding:24px}}
+/* 0.19.1 (dommer nat 12: "tung at læse på telefon, små tal"; "tablet: meget tomt rum"): større hånd og tydeligere tal i kamp */
+.hand{--w:88px;min-height:134px}
+.hand .card .st,.slot .card .st{font-size:1.3em}
+.hand .card .cost{font-size:1.25em}
+@media (min-width:700px){.hand{--w:150px;min-height:218px}.hand .card .st,.slot .card .st{font-size:1.15em}}
+.midwrap.talking .mid{align-content:end;row-gap:4px} /* 0.19.1: regel + hint samles nederst, mens vogteren taler */

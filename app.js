@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.18.1";
+  var VERSION = "0.19.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -267,13 +267,13 @@
   var LIGHTPICK = [["glod", "Blaze", "Hit hard. Burn them before they land."], ["taage", "Mist", "Slip past blows. Strike from the fog."], ["rod", "Root", "Hold the line. Heal your lantern."]];
   function lightPick() {
     var el = h('<div class="screen lightpick"><div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:10px">' +
-      '<h2 style="text-align:center;margin:0">Which light calls to you?</h2><p class="dim" style="text-align:center;margin:0">Your first pack is all that light.<br>You’ll find the others on your voyage.</p>' +
+      '<h2 style="text-align:center;margin:0">Which light calls to you?</h2><p class="dim" style="text-align:center;margin:0">Your first two packs are all that light.<br>You’ll find the others on your voyage.</p>' +
       '<div class="lpicks">' + LIGHTPICK.map(function (L) { return '<button class="lpick" data-el="' + L[0] + '" aria-label="Choose ' + L[1] + '"><div class="pack p-' + L[0] + '"><div class="lbl">' + PACKNAME[L[0]] + "</div></div><b>" + L[1] + "</b><small>" + L[2] + "</small></button>"; }).join("") + "</div>" +
       '<p class="dim" id="lpinfo" style="text-align:center;margin:0;min-height:2.6em"></p></div></div>');
     el.querySelectorAll(".lpick").forEach(function (b2) {
       b2.onclick = function () {
         if (el.dataset.took) return; el.dataset.took = 1;
-        var L = b2.dataset.el; S.seen.firstlight = L; S.packq = S.packq || []; S.packq.unshift(L); save(); T("progress", { step: "light", el: L });
+        var L = b2.dataset.el; S.seen.firstlight = L; S.packq = S.packq || []; S.packq.unshift(L, L); save(); T("progress", { step: "light", el: L });
         SFX.chime(); b2.classList.add("chosen"); el.querySelectorAll(".lpick").forEach(function (o) { if (o !== b2) o.classList.add("gone"); });
         particles(b2.querySelector(".pack"), ELCOL[L], 18, 100);
         setTimeout(function () { packScreen(true); }, 650);
@@ -494,30 +494,8 @@
     app.classList.remove("quake"); void app.offsetWidth; app.classList.add("quake");
   }
 
-  // Automatisk deck: 15 kort, foretræk sjældne og en god kurve.
-  function autoDeck(prefer) {
-    var pool = [];
-    D.CARDS.forEach(function (c) { for (var i = 0; i < Math.min(owned(c.id), E.deckLimit(c.id)); i++) pool.push(c.id); });
-    var pf = function (C) { return prefer && D.hasLight(C, prefer) ? 3 : 0; }; // 0.17.0: det første deck samles om det valgte lys
-    pool.sort(function (a, b) {
-      var A = D.BY[a], B = D.BY[b];
-      return (RORD[B.r] * 3 + B.a + B.h - B.c * 1.6 + pf(B)) - (RORD[A.r] * 3 + A.a + A.h - A.c * 1.6 + pf(A));
-    });
-    // Kurve: maks 3 kort der koster 5+, og mindst 6 der koster ≤2 (ellers sker der intet de første ture).
-    var deck = [], big = 0;
-    pool.forEach(function (id) { if (deck.length >= 15) return; if (D.BY[id].c >= 5) { if (big >= 3) return; big++; } deck.push(id); });
-    var cheapN = function () { return deck.filter(function (id) { return D.BY[id].c <= 2; }).length; };
-    var rest = pool.filter(function (id) { return D.BY[id].c <= 2; });
-    deck.forEach(function (id) { var k = rest.indexOf(id); if (k >= 0) rest.splice(k, 1); });
-    for (var i = deck.length - 1; i >= 0 && cheapN() < 6 && rest.length; i--) { if (D.BY[deck[i]].c >= 4) deck[i] = rest.shift(); }
-    while (deck.length < 15 && rest.length) deck.push(rest.shift());
-    // 0.9.6: mindst 2 kort til 1 lys, hvis man har dem — så tur 1 aldrig er tom.
-    var ones = pool.filter(function (id) { return D.BY[id].c <= 1; });
-    deck.forEach(function (id) { var k = ones.indexOf(id); if (k >= 0) ones.splice(k, 1); });
-    var oneN = function () { return deck.filter(function (id) { return D.BY[id].c <= 1; }).length; };
-    for (var j = deck.length - 1; j >= 0 && oneN() < 2 && ones.length; j--) { if (D.BY[deck[j]].c >= 3) deck[j] = ones.shift(); }
-    return deck;
-  }
+  // Automatisk deck: ligger i engine.js (0.19.0), så balancetests bruger præcis samme kode.
+  function autoDeck(prefer) { return E.autoDeck(S.coll, prefer); }
 
   // Et konkret råd efter et nederlag, så tabet peger fremad (kort: maks ~12 ord).
   var TRAITTIP = {
@@ -662,7 +640,7 @@
     el.querySelectorAll(".chip[data-f]").forEach(function (b) {
       b.onclick = function () { el.querySelectorAll(".chip[data-f]").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on"); filter = b.dataset.f; SFX.tap(); render(); };
     });
-    el.querySelector("#auto").onclick = function () { S.deck = autoDeck(); save(); SFX.play(); render(); toast("Deck built"); };
+    el.querySelector("#auto").onclick = function () { var ec = {}; S.deck.forEach(function (id) { var L = D.BY[id].el; ec[L] = (ec[L] || 0) + 1; }); var top = Object.keys(ec).sort(function (a, b) { return ec[b] - ec[a]; })[0]; S.deck = autoDeck(top); save(); SFX.play(); render(); toast("Deck built"); };
     el.querySelector("#back").onclick = function () {
       if (S.deck.length < 12) { toast("At least 12 cards in your deck"); return; }
       SFX.tap(); home();

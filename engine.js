@@ -185,12 +185,39 @@
     function pick(rar) {
       // "star" = Starfall-pakke (kun sæt 2); ellers aldrig sæt 2.
       // "deep" = Deep-pakke (kun sæt 3, Deepreach).
-      var pool = D.CARDS.filter(function (c) { return c.r === rar && !c.sea && (el === "star" ? c.set === 2 : el === "deep" ? c.set === 3 : !c.set && (!el || rar === "r" || rar === "m" || c.el === el)); });
+      var pool = D.CARDS.filter(function (c) { return c.r === rar && !c.sea && (el === "star" ? c.set === 2 : el === "deep" ? c.set === 3 : !c.set && (!el || c.el === el)); });
       return pool[Math.floor(r() * pool.length)].id;
     }
     var top = r() < 1 / 6 ? "m" : "r";
     var ids = [pick("c"), pick("c"), pick("c"), pick("u"), pick(top)];
     return ids;
+  }
+  // Automatisk deck (0.19.0, flyttet fra app.js så tests bruger præcis samme kode). coll = {id: antal}.
+  // prefer = et lys: dets ånder kommer først (dommer nat 12: "Blaze-decket" var halvt Root/Mist).
+  // Kurve: maks 2 kort der koster 5+, maks 4 der koster 4+, mindst 7 der koster ≤2, mindst 2 der koster 1.
+  function autoDeck(coll, prefer, size) {
+    size = size || 15;
+    var RO = { c: 0, u: 1, r: 2, m: 3 }, pool = [];
+    D.CARDS.forEach(function (c) { for (var i = 0; i < Math.min(coll[c.id] || 0, deckLimit(c.id)); i++) pool.push(c.id); });
+    var score = function (C) { return RO[C.r] * 3 + C.a + C.h - C.c * 1.6 + (prefer && D.hasLight(C, prefer) ? 12 : 0); };
+    pool.sort(function (a, b) { return score(D.BY[b]) - score(D.BY[a]); });
+    var deck = [], big = 0, heavy = 0;
+    pool.forEach(function (id) {
+      if (deck.length >= size) return; var c = D.BY[id].c;
+      if (c >= 5) { if (big >= 2 || heavy >= 4) return; big++; heavy++; }
+      else if (c >= 4) { if (heavy >= 4) return; heavy++; }
+      deck.push(id);
+    });
+    var left = pool.slice(); deck.forEach(function (id) { var k = left.indexOf(id); if (k >= 0) left.splice(k, 1); });
+    var cnt = function (f) { return deck.filter(function (id) { return f(D.BY[id].c); }).length; };
+    var fix = function (want, n, worse) {
+      var rest = left.filter(function (id) { return want(D.BY[id].c); });
+      for (var i = deck.length - 1; i >= 0 && cnt(want) < n && rest.length; i--) if (worse(D.BY[deck[i]].c)) { var nw = rest.shift(); left.splice(left.indexOf(nw), 1); left.push(deck[i]); deck[i] = nw; }
+    };
+    fix(function (c) { return c <= 2; }, 7, function (c) { return c >= 4; });
+    fix(function (c) { return c <= 1; }, 2, function (c) { return c >= 3; });
+    while (deck.length < size && left.length) { var k = left.findIndex(function (id) { return D.BY[id].c < 4; }); deck.push(left.splice(k < 0 ? 0 : k, 1)[0]); }
+    return deck;
   }
   function deckLimit(id) { return D.BY[id].r === "m" ? 1 : 2; }
   function validDeck(deck, coll) {
@@ -227,6 +254,6 @@
     setSea(s.sea);
     return s;
   }
-  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
+  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
   if (typeof module !== "undefined") module.exports = api; else root.ENG = api;
 })(this);

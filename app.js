@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.20.1";
+  var VERSION = "0.20.2";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1039,7 +1039,7 @@
       var p0 = b.s[0], openL = 0; for (var ol = 0; ol < 4; ol++) if (!p0.board[ol] && !E.closed(b, ol)) openL++;
       var couldPlay = p0.hand.some(function (id, hi) { for (var k = 0; k < 4; k++) if (E.canPlay(b, hi, k)) return true; return false; });
       if (openL && couldPlay) hurt.idle = (hurt.idle || 0) + 1;
-      else if (openL) p0.hand.forEach(function (id) { if (id != null && D.BY[id].c >= 4 && D.BY[id].c > p0.lys) hurt.stuck[id] = (hurt.stuck[id] || 0) + 1; });
+      else if (openL) p0.hand.forEach // 0.20.2: kun kort der var for dyre for HELE turens lys (ikke bare det, der var tilbage)(function (id) { if (id != null && D.BY[id].c >= 4 && D.BY[id].c > Math.min(b.turn, 8)) hurt.stuck[id] = (hurt.stuck[id] || 0) + 1; });
       var start = b.log.length; E.endTurn(b);
       mid.textContent = "Your spirits attack…"; tally = { n: 0, k: 0, links: 0 };
       animate(b.log.slice(start)).then(tallyEnd).then(function () {

@@ -1,5 +1,5 @@
-const CACHE = "lanternsea-0.20.0";
-const FILES = ["./", "index.html", "style.css?v=0.20.0", "telemetri.js?v=0.20.0", "cards.js?v=0.20.0", "engine.js?v=0.20.0", "art.js?v=0.20.0", "voyage.js?v=0.20.0", "stars.js?v=0.20.0", "app.js?v=0.20.0", "fonts/grenze-700.woff2", "fonts/cinzel-700.woff2", "icon.svg", "icon-192.png", "manifest.webmanifest"];
+const CACHE = "lanternsea-0.20.1";
+const FILES = ["./", "index.html", "style.css?v=0.20.1", "telemetri.js?v=0.20.1", "cards.js?v=0.20.1", "engine.js?v=0.20.1", "art.js?v=0.20.1", "voyage.js?v=0.20.1", "stars.js?v=0.20.1", "app.js?v=0.20.1", "fonts/grenze-700.woff2", "fonts/cinzel-700.woff2", "icon.svg", "icon-192.png", "manifest.webmanifest"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

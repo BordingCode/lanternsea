@@ -1,6 +1,10 @@
 const E = require("../engine.js"), D = require("../cards.js"), fs = require("fs"), path = require("path");
 for (const f of ["app.js","engine.js","cards.js","sw.js","art.js","voyage.js"]) { try { require("child_process").execFileSync(process.execPath, ["--check", require("path").join(__dirname, "..", f)]); } catch (e) { console.log("FEJL: syntaks i " + f + "\n" + e.stderr); process.exit(1); } }
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("FEJL:", m); } };
+// 0.20.3: en kommentar indsat MIDT i en linje slugte koden efter den (0.20.2 "sad fast"-rådet talte aldrig). Find kode efter //.
+for (const f of ["app.js","engine.js","cards.js","art.js","voyage.js","stars.js"]) fs.readFileSync(path.join(__dirname, "..", f), "utf8").split("\n").forEach((l, i) => {
+  const m = l.match(/(?<![:"'\/\\])\/\/(.*)$/); if (m && /function\s*\(|\}\);|\)\s*\{\s*(if|return|var)\b/.test(m[1])) ok(false, "kode efter // i " + f + ":" + (i + 1) + ": " + l.trim().slice(0, 90));
+});
 // regler
 let b = E.newBattle(["g1","g1","g1","g1","g1","g1","g1","g1","g1","g1","g1","g1"], 0, 42);
 E.startTurn(b); ok(b.s[0].lys === 1, "lys tur 1");

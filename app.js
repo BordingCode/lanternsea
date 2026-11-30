@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.20.2";
+  var VERSION = "0.20.3";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -437,7 +437,11 @@
             if (c.r === "m" || c.r === "r") { var f = h('<div class="flash"></div>'); if (c.r === "r") f.style.background = "radial-gradient(#ffc861aa,#ffc86100 60%)"; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 800); burst(sc, c.r); }
             if (navigator.vibrate && c.r !== "c") try { navigator.vibrate(c.r === "m" ? [30, 40, 60] : 25); } catch (e) {}
             left--; if (!left) done();
-            else if (left === 1 && finale) { finale.classList.add("ready"); el.querySelector("#hint").textContent = "And now… tap the big one ↑"; el.querySelector("#hint").onclick = function () { finale.click(); }; if (!all.disabled) all.remove(); }
+            else if (left === 1 && finale) {
+              finale.classList.add("ready"); el.querySelector("#hint").textContent = "And now… tap the big one ↑"; el.querySelector("#hint").onclick = function () { finale.click(); }; if (!all.disabled) all.remove();
+              // 0.20.3 (dommer: "det store kort kan kun åbnes ved at ramme et bestemt lag"): til sidst vender et tryk HVOR SOM HELST udenfor de vendte kort finalen.
+              zone.onclick = function (e) { if (!e.target.closest(".slotc")) finale.click(); };
+            }
           }, wait0);
         };
         if (fin) { finale = sc; rv.appendChild(h('<div class="brk"></div>')); sc.addEventListener("animationend", function (e) { if (e.animationName === "nudge") sc.classList.remove("nudge"); }); }
@@ -457,6 +461,7 @@
       btns.appendChild(all);
       function done() {
         el.querySelector("#hint").onclick = null;
+        zone.onclick = null;
         var nNew = Object.keys(newOnes).length;
         el.querySelector("#hint").innerHTML = (nNew ? "<b style='color:var(--gold)'>" + nNew + (nNew === 1 ? " new spirit!" : " new spirits!") + "</b> " : "") + (melted ? "Duplicates melted into <b>" + melted + " ✦ glimmer</b>." : "") + (!nNew && !melted ? "More spirits for your collection." : "");
         btns.innerHTML = "";
@@ -1039,7 +1044,8 @@
       var p0 = b.s[0], openL = 0; for (var ol = 0; ol < 4; ol++) if (!p0.board[ol] && !E.closed(b, ol)) openL++;
       var couldPlay = p0.hand.some(function (id, hi) { for (var k = 0; k < 4; k++) if (E.canPlay(b, hi, k)) return true; return false; });
       if (openL && couldPlay) hurt.idle = (hurt.idle || 0) + 1;
-      else if (openL) p0.hand.forEach // 0.20.2: kun kort der var for dyre for HELE turens lys (ikke bare det, der var tilbage)(function (id) { if (id != null && D.BY[id].c >= 4 && D.BY[id].c > Math.min(b.turn, 8)) hurt.stuck[id] = (hurt.stuck[id] || 0) + 1; });
+      // 0.20.2: kun kort der var for dyre for HELE turens lys (ikke bare det, der var tilbage). 0.20.3: kommentaren stod før midt i linjen og slog tællingen fra.
+      else if (openL) p0.hand.forEach(function (id) { if (id != null && D.BY[id].c >= 4 && D.BY[id].c > Math.min(b.turn, 8)) hurt.stuck[id] = (hurt.stuck[id] || 0) + 1; });
       var start = b.log.length; E.endTurn(b);
       mid.textContent = "Your spirits attack…"; tally = { n: 0, k: 0, links: 0 };
       animate(b.log.slice(start)).then(tallyEnd).then(function () {

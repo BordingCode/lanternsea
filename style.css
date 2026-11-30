@@ -79,6 +79,7 @@ h2{margin:4px 0 8px;font-size:20px}
 .slotc .flip>*{backface-visibility:hidden}
 .slotc .flip .card{position:absolute;inset:0;transform:rotateY(180deg)}
 .slotc.open .flip{transform:rotateY(180deg)}
+.slotc:not(.open) .flip .card{visibility:hidden} /* 0.20.3: den skjulte forside må ikke fange tryk */
 .slotc.charge .back{animation:charge 1s infinite}
 .slotc.charge.u .back{--g:var(--u)}.slotc.charge.r .back{--g:var(--r)}.slotc.charge.m .back{--g:var(--m)}
 @keyframes charge{0%,100%{box-shadow:0 0 6px var(--g)}50%{box-shadow:0 0 30px 6px var(--g)}}

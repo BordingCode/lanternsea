@@ -518,3 +518,8 @@ body{background:radial-gradient(120% 60% at 50% 115%,#2a1f3a 0%,#121a38 45%,tran
 .rchip{font:inherit;font-weight:700;color:#fff1a8;background:#2a2060;border:1px solid #c9a2ff66;border-radius:999px;padding:2px 9px;margin:2px 1px;cursor:pointer}
 .rchip.on{background:#fff1a8;color:#2a1a00;box-shadow:0 0 10px #fff1a8aa} /* 0.19.3: kombinations-knapper i deckbyggeren */
 .chip.redraw{font-size:13px;padding:5px 12px;background:#2a3256;border:1px solid #ffc86166;color:#fff1c9;margin-bottom:2px} /* 0.20.0 */
+/* 0.20.5 (eget tryk-tjek, nat 14): små knapper får en usynlig, større trykflade (::after) eller mere højde */
+.rchip{padding:7px 11px;margin:3px 2px}
+.chip.redraw{padding:9px 14px}
+button.chip{position:relative}
+button.chip::after{content:"";position:absolute;inset:-7px -6px}

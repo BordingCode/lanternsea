@@ -10,7 +10,7 @@
     { id: "g6", n: "The Cinder King", el: "glod", r: "r", c: 5, a: 4, h: 4, kw: { flok: 1, sluger: 1 }, t: "All fire bows to him." },
     { id: "g7", n: "Sunheart", el: "glod", r: "m", c: 7, a: 6, h: 6, kw: { gnist: 4 }, t: "A shard of the old sun." },
     // Mist — trickery
-    { id: "t1", n: "Dewveil", el: "taage", r: "c", c: 1, a: 1, h: 1, kw: { taage: 1 }, t: "Hard to hit." },
+    { id: "t1", n: "Dewveil", el: "taage", r: "c", c: 1, a: 1, h: 1, kw: { taage: 1, kindle: 1 }, t: "Hard to hit." },
     { id: "t2", n: "Mist Eel", el: "taage", r: "c", c: 2, a: 2, h: 1, kw: { taage: 1 }, t: "Slips off every blow." },
     { id: "t3", n: "Mirror Gull", el: "taage", r: "c", c: 3, a: 2, h: 3, kw: { flok: 1 }, t: "Where one flies, more follow." },
     { id: "t4", n: "Dusk Ray", el: "taage", r: "u", c: 3, a: 3, h: 2, kw: { taage: 1, flok: 1 }, t: "Swims in shoals through the mist." },
@@ -18,7 +18,7 @@
     { id: "t6", n: "Lady of Night", el: "taage", r: "r", c: 5, a: 4, h: 3, kw: { taage: 1, sluger: 1 }, t: "She takes them, one by one." },
     { id: "t7", n: "Memory of the Sea", el: "taage", r: "m", c: 6, a: 5, h: 5, kw: { taage: 1, flok: 1 }, t: "All the sea has swallowed, she remembers." },
     // Root — life
-    { id: "r1", n: "Mossprout", el: "rod", r: "c", c: 1, a: 0, h: 3, kw: { rod: 1 }, t: "Patient. Healing." },
+    { id: "r1", n: "Mossprout", el: "rod", r: "c", c: 1, a: 0, h: 3, kw: { rod: 1, kindle: 1 }, t: "Patient. Healing." },
     { id: "r2", n: "Barkbeetle", el: "rod", r: "c", c: 2, a: 1, h: 4, kw: { ambush: 1 }, t: "A shield with legs — and jaws." },
     { id: "r3", n: "Rootsnake", el: "rod", r: "c", c: 3, a: 2, h: 4, kw: { flok: 1 }, t: "Roots find each other." },
     { id: "r4", n: "Wellspring", el: "rod", r: "u", c: 3, a: 2, h: 3, kw: { rod: 2 }, t: "Where it stands, water rises." },
@@ -33,7 +33,7 @@
     { id: "r8", n: "Hedge Warden", el: "rod", r: "c", c: 2, a: 1, h: 3, kw: { rally: 1 }, t: "Keeps the line tight." },
     { id: "r9", n: "Elder Willow", el: "rod", r: "u", c: 4, a: 2, h: 5, kw: { rally: 1, rod: 1 }, t: "Its branches shelter its neighbours." },
     // Wanderers
-    { id: "n1", n: "Lantern Moth", el: "glod", r: "c", c: 1, a: 1, h: 2, kw: {}, t: "Drawn to every light." },
+    { id: "n1", n: "Lantern Moth", el: "glod", r: "c", c: 1, a: 1, h: 2, kw: { kindle: 1 }, t: "Drawn to every light." },
     { id: "n2", n: "Lampkeeper", el: "rod", r: "u", c: 2, a: 1, h: 2, kw: { gnist: 1, rod: 1 }, t: "Keeps the flame alive." },
     { id: "n3", n: "Darkfisher", el: "taage", r: "r", c: 4, a: 4, h: 2, kw: { ambush: 2, taage: 1 }, t: "Its lure waits for whatever swims close." },
     // Drifters (0.8.0): found only at sea, on the voyage between islands — never in packs, can't be lured.
@@ -96,12 +96,13 @@
     shine: "Shine N: when played, the spirits beside it get +N/+N.",
     echo: "Echo: the first time it dies in a battle, it returns to your hand.",
     glow: "Afterglow N: when it dies, it deals N damage to the enemy lantern.",
+    kindle: "Kindle: when you play another spirit of its light, it grows +1/+1 — up to 3 times.",
   };
   var TWIN = "Twin light: it counts as both lights — for its own Kin, and for its allies’ Kin.";
   // The islands: wardens with fixed decks
   var ISLANDS = [
     { n: "Skerrystone", lore: "A bare rock where gulls fight over washed-up lights.", foe: "The Hungry Gull", say: "Mine! Every light on this rock is MINE!", beaten: "Fine… keep your little lamp. Skraak.", hp: 10, trait: "dive", deck: ["n1","n1","g1","g1","t1","t1","r2","r2","t1","t2","n1","g2"] },
-    { n: "Kelpwood", lore: "A forest that grows out of the sea. Its roots drink the dark.", foe: "The Root Witch", say: "Roots remember, little light. They will hold you here forever.", beaten: "Then grow, little light. Grow far from my wood.", hp: 19, trait: "regrow", deck: ["r1","r2","r2","r3","r3","r3","r4","r4","r5","r5","g2","g3","r2","n1"] }, // 0.18.1 (nat 12): 16→19 liv + mere Root-Kin — tilfældigt spil 61→52 %, tænker 98 %
+    { n: "Kelpwood", lore: "A forest that grows out of the sea. Its roots drink the dark.", foe: "The Root Witch", say: "Roots remember, little light. They will hold you here forever.", beaten: "Then grow, little light. Grow far from my wood.", hp: 19, trait: "regrow", deck: ["r1","r2","r2","r3","r3","r3","r4","r4","r5","r5","g2","g3","r1","n1"] }, // 0.21.0: r2→r1 (Kindle) · 0.18.1 (nat 12): 16→19 liv + mere Root-Kin — tilfældigt spil 61→52 %, tænker 98 %
     { n: "Ash Holm", lore: "An island of cinders. The ground is still warm.", foe: "The Coal Reeve", say: "Burn bright, and ash is all that’s left. Let me show you.", beaten: "Hm. You burn hotter than I ever did.", hp: 12, trait: "embers", deck: ["r2","n1","g2","g2","g3","g3","g4","g4","g5","n1","g2","g6"] },
     { n: "Storm Skerry", lore: "Two peaks, one storm. The lightning never stops.", foe: "The Twins", say: "One of us strikes. The other one laughs.", beaten: "We’ll argue later about whose fault this was.", hp: 30, trait: "gale", deck: ["g2","g2","t3","t3","g4","t4","g5","t5","n3","g6","g4","t4","g3","t2"] },
     { n: "Mist Sound", lore: "Fog so thick that sailors steer by sound alone.", foe: "The Blind Pilot", say: "I cannot see you. I do not need to.", beaten: "So that is what light looks like. I had forgotten.", hp: 15, trait: "fog", deck: ["t1","t1","t2","t2","t3","t3","t4","n1","t5","n1","t6","t3"] },

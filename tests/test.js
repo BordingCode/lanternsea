@@ -22,6 +22,16 @@ ok(b.s[1].board[0] && !b.s[1].board[0].shield, "tåge tog første slag");
 b = E.newBattle(Array(12).fill("g1"), 0, 5); E.startTurn(b); b.s[1].board[2] = {id:"r2",a:1,h:4,mh:4,shield:false,el:"rod"};
 b.s[0].hand = ["g3","t1"]; b.s[0].lys = 5; E.play(b, 0, 2); ok(!b.s[0].board[2], "ambush dræber Ashrunner (1 liv) der lander overfor");
 E.play(b, 0, 2); ok(b.s[0].board[2] && !b.s[0].board[2].shield, "Veil tager ambush-skaden");
+// Kindle (0.21.0): vokser +1/+1 når en anden ånd med samme lys lægges, højst 3 gange; andre lys tæller ikke
+b = E.newBattle(Array(12).fill("g1"), 0, 9); E.startTurn(b); b.s[1].board = [null,null,null,null];
+b.s[0].hand = ["n1","g3","t2","g2","g1","g3"]; b.s[0].lys = 20; E.play(b, 0, 0);
+ok(b.s[0].board[0].a === 1 && !b.s[0].board[0].kd, "Kindle: lagt uden vækst");
+E.play(b, 0, 1); ok(b.s[0].board[0].a === 2 && b.s[0].board[0].h === 3 && b.s[0].board[0].kd === 1, "Kindle: Blaze → +1/+1");
+E.play(b, 0, 2); ok(b.s[0].board[0].a === 2, "Kindle: Mist tæller ikke for Lantern Moth");
+b.s[0].board[1] = null; b.s[0].board[2] = null; E.play(b, 0, 1); E.play(b, 0, 2); b.s[0].board[1] = null; E.play(b, 0, 1);
+ok(b.s[0].board[0].a === 4 && b.s[0].board[0].kd === 3, "Kindle: højst 3 gange");
+ok(b.log.filter(e => e.t === "kindle").length === 3, "Kindle: 3 hændelser");
+{ const bb = E.newBattle(Array(12).fill("g1"), 0, 9); E.startTurn(bb); bb.s[1].hand = ["g3","n1"]; const mv = E.chooseMoves(bb, 1, 3); ok(mv[0] && mv[0].id === "n1", "AI lægger Kindle-ånden først"); }
 // vogter-evner
 const isl = n => D.ISLANDS.findIndex(i => i.trait === n);
 b = E.newBattle(Array(12).fill("g1"), isl("gale"), 3); E.startTurn(b); ok(!E.canPlay(b, 0, 0) && E.canPlay(b, 0, 1), "gale lukker bane 1");

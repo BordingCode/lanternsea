@@ -523,3 +523,9 @@ body{background:radial-gradient(120% 60% at 50% 115%,#2a1f3a 0%,#121a38 45%,tran
 .chip.redraw{padding:9px 14px}
 button.chip{position:relative}
 button.chip::after{content:"";position:absolute;inset:-7px -6px}
+/* 0.21.0 Kindle: tre små flammer viser, hvor mange gange ånden er vokset; den blusser op når den vokser */
+.card .kpips{position:absolute;left:50%;top:4%;transform:translateX(-50%);display:flex;gap:2px;z-index:3;pointer-events:none}
+.card .kpips i{width:max(6px,7cqw);height:max(8px,9cqw);border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:#3a2a1a;border:1px solid #ffd27a88}
+.card .kpips i.on{background:radial-gradient(circle at 50% 70%,#fff6c9,#ffb347 60%,#ff7a1a);border-color:#ffe3a1;box-shadow:0 0 6px #ffb347}
+.card.kindled{animation:kindled .5s ease-out}
+@keyframes kindled{0%{filter:brightness(1)}35%{filter:brightness(1.7) drop-shadow(0 0 10px #ffd27a)}100%{filter:brightness(1)}}

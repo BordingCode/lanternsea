@@ -42,7 +42,7 @@ function allMoveSets(b, cap) {
   })(p.hand.slice(), p.lys, p.board.map(u => !!u), []);
   return out;
 }
-function applySet(b, set) { set.forEach(m => { const hi = b.s[0].hand.indexOf(m.id); if (hi >= 0) E.play(b, hi, m.slot); }); }
+function applySet(b, set) { set = set.filter(m => D.BY[m.id].kw.kindle).concat(set.filter(m => !D.BY[m.id].kw.kindle)); set.forEach(m => { const hi = b.s[0].hand.indexOf(m.id); if (hi >= 0) E.play(b, hi, m.slot); }); }
 function boardVal(side) { return side.board.reduce((t, u) => t + (u ? u.a * 1.2 + u.h * 0.8 + (u.shield ? 1 : 0) : 0), 0); }
 function evalState(b) {
   if (b.over === "win") return 1e6; if (b.over === "lose") return -1e6;

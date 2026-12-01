@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.20.5";
+  var VERSION = "0.21.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -137,6 +137,7 @@
     if (k.gnist) out.push("Spark " + k.gnist); if (k.taage) out.push("Veil"); if (k.flok) out.push("Kin");
     if (k.rod) out.push("Mend " + k.rod); if (k.sluger) out.push("Devour"); if (k.rally) out.push("Rally"); if (k.ambush) out.push("Ambush " + k.ambush);
     if (k.bloom) out.push("Bloom"); if (k.shine) out.push("Shine " + k.shine); if (k.echo) out.push("Echo"); if (k.glow) out.push("Afterglow " + k.glow);
+    if (k.kindle) out.push("Kindle");
     return out.join(" · ");
   }
   function cardHTML(id, o) {
@@ -149,6 +150,7 @@
       '<div class="kw">' + kwText(c) + "</div>" +
       '<div class="st at' + (o.bonus > 0 ? " boosted" : "") + '">' + a + '</div><div class="st hp' + (o.unit && hp < o.unit.mh ? " hurt" : "") + '">' + hp + "</div>" +
       (o.unit && o.unit.shield ? '<div class="shield"></div>' : "") +
+      (o.unit && c.kw.kindle ? '<div class="kpips">' + [0, 1, 2].map(function (k) { return "<i" + (k < (o.unit.kd || 0) ? ' class="on"' : "") + "></i>"; }).join("") + "</div>" : "") +
       (o.badge ? '<div class="badge">' + o.badge + "</div>" : "") +
       (o.unit ? "" : '<i class="gem" title="' + D.RAR[c.r] + '"></i>') +
       (o.isNew ? '<div class="new">NEW!</div>' : "") + (o.syn ? '<div class="synb">✧</div>' : "") + "</div>";
@@ -597,6 +599,7 @@
     if (c.kw.rally || c.kw.shine) out.push("Place it between your strongest spirits.");
     if (c.kw.bloom) out.push(c.kw.taage ? "Its Veil keeps it alive while it grows." : "Put it where nothing attacks it — then watch it grow.");
     if (c.kw.ambush) out.push("Place it where the warden’s faded cards will land.");
+    if (c.kw.kindle) out.push("Play it first: it grows each time you play another " + D.lightName(c) + " spirit (<b>" + O.filter(function (o) { return D.shareLight(c, o); }).length + "</b> in your deck). Keep it alive!");
     return out.length ? "<br><span style='color:#8dffb0'>✦ " + out.join("<br>✦ ") + "</span><br><span class='dim' style='font-size:12px'>Glowing cards work well with it.</span>" : "";
   }
   function deckScreen() {
@@ -778,7 +781,8 @@
       var a = E.attackOf(side, slot), up = a > c.a, foe = view.s[1].board[slot], amb = foe && E.kwOf(b, 1, foe.id, "ambush");
       var boost = 0; side.board.forEach(function (v, j) { if (v && j !== slot) boost += E.attackOf(side, j) - E.attackOf(view.s[0], j); });
       var nb = c.kw.shine ? [slot - 1, slot + 1].filter(function (j) { return view.s[0].board[j]; }).length : 0;
-      var line = amb && !c.kw.taage && amb >= c.h ? "<span style='color:#ff8a8a'>ambush kills it</span>" : nb ? "<span style='color:var(--gold)'>✧ +" + c.kw.shine + "/+" + c.kw.shine + " to " + nb + "</span>" : boost > 0 ? "<span style='color:var(--gold)'>+" + boost + " ⚔ to allies</span>" : "";
+      var kd = kindleTargets(id, slot).length;
+      var line = amb && !c.kw.taage && amb >= c.h ? "<span style='color:#ff8a8a'>ambush kills it</span>" : kd ? "<span style='color:var(--gold)'>✧ Kindle +1/+1" + (kd > 1 ? " ×" + kd : "") + "</span>" : nb ? "<span style='color:var(--gold)'>✧ +" + c.kw.shine + "/+" + c.kw.shine + " to " + nb + "</span>" : boost > 0 ? "<span style='color:var(--gold)'>+" + boost + " ⚔ to allies</span>" : "";
       return '<div class="pv"><b class="' + (up ? "up" : "") + '">⚔ ' + a + "</b>" + line + "</div>";
     }
     function drawBoards() {
@@ -880,7 +884,7 @@
     window.addEventListener("resize", fanHand);
     function full() { snap(); drawBoards(); drawHand(); teachKw(); }
     // Første gang et nøgleord er på hånden: forklar det i info-feltet (dommer, nat 2: "Kin, Veil, Devour forklares ikke").
-    var KWN = { gnist: "Spark", taage: "Veil", flok: "Kin", rod: "Mend", sluger: "Devour", rally: "Rally", ambush: "Ambush", bloom: "Bloom", shine: "Shine", echo: "Echo", glow: "Afterglow" };
+    var KWN = { gnist: "Spark", taage: "Veil", flok: "Kin", rod: "Mend", sluger: "Devour", rally: "Rally", ambush: "Ambush", bloom: "Bloom", shine: "Shine", echo: "Echo", glow: "Afterglow", kindle: "Kindle" };
     function teachKw() {
       if (info.dataset.lock) { delete info.dataset.lock; return; } // synergi-lektionen står lige nu — nye ord venter til næste gang
       if (sel >= 0 || b.over || b.who !== 0) return;
@@ -977,9 +981,16 @@
       if (links) { if (si === 0 && links >= 3) { var cb = h('<div class="combo">Combo! <small>' + links + " links</small></div>"); el.appendChild(cb); setTimeout(function () { cb.remove(); }, 1300); SFX.chime(); } else SFX.link(links); }
       return links;
     }
+    // 0.21.0: hvilke af dine Kindle-ånder vokser, hvis kortet lægges (samme regel som motoren).
+    function kindleTargets(id, slot) {
+      var c = D.BY[id], out = [];
+      view.s[0].board.forEach(function (v, j) { if (v && j !== slot && D.BY[v.id].kw.kindle && (v.kd || 0) < 3 && D.shareLight(D.BY[v.id], c)) out.push(j); });
+      return out;
+    }
     // 0.17.2: kan kortet på hånden danne en forbindelse (Kin/Rally) med dine ånder, hvis det lægges et sted?
     function linksIfPlayed(id) {
       var c = D.BY[id];
+      if (kindleTargets(id, -1).length) return true;
       for (var k = 0; k < 4; k++) {
         if (view.s[0].board[k] || E.closed(b, k)) continue;
         var side = { board: view.s[0].board.slice() }; side.board[k] = { id: id, a: c.a, h: c.h, mh: c.h, el: c.el };
@@ -1019,6 +1030,12 @@
           if (e.t === "dodge") { var u2 = V[e.si].board[e.slot]; if (u2) u2.shield = false; drawBoards(); floatTxt(slotEl(e.si, e.slot), "veiled!", "b"); SFX.dodge(); return wait(260); }
           if (e.t === "die") { var c4 = slotEl(e.si, e.slot).querySelector(".card"); if (c4) { c4.classList.add("die"); particles(c4, ELCOL[D.BY[e.id].el], 12, 70); } SFX.die(); return wait(330).then(function () { V[e.si].board[e.slot] = null; drawBoards(); }); }
           if (e.t === "grow") { var u3 = V[e.si].board[e.slot]; if (u3) { u3.a++; u3.h++; u3.mh++; } drawBoards(); floatTxt(slotEl(e.si, e.slot), e.bloom ? "bloom +1/+1" : "+1/+1", "g"); SFX.heal(); return wait(e.bloom ? 300 : 260); }
+          if (e.t === "kindle") { var uk = V[e.si].board[e.slot]; if (uk) { uk.a++; uk.h++; uk.mh++; uk.kd = (uk.kd || 0) + 1; } drawBoards(); var ck = slotEl(e.si, e.slot).querySelector(".card"), kc = ELCOL[D.BY[(uk || { id: "n1" }).id].el];
+            tether(slotEl(e.si, e.from), slotEl(e.si, e.slot), kc[0]); if (ck) { ck.classList.remove("kindled"); void ck.offsetWidth; ck.classList.add("kindled"); particles(ck, kc, 10, 50); }
+            floatTxt(slotEl(e.si, e.slot), "Kindle +1/+1" + (uk && uk.kd >= 3 ? " · full!" : ""), "g syn"); SFX.note(2 + (uk ? uk.kd : 1) * 2);
+            if (e.si === 0 && uk && !S.seen.kindled) { S.seen.kindled = 1; S.seen.kw_kindle = 1; save(); var kmsg = "<b style='color:#8dffb0'>✧ Kindle!</b> " + esc(D.BY[uk.id].n) + " grew, because you played another " + D.lightName(D.BY[uk.id]) + " spirit." + "<br><span class='dim'>Play Kindle spirits first — and keep them alive. It grows 3 times.</span>";
+              info.innerHTML = info.dataset.lock ? info.innerHTML + "<br>" + kmsg : kmsg; info.dataset.lock = 1; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); }
+            return wait(360); }
           if (e.t === "shine") { var u6 = V[e.si].board[e.slot]; if (u6) { u6.a += e.n; u6.h += e.n; u6.mh += e.n; } drawBoards(); var c6 = slotEl(e.si, e.slot).querySelector(".card"); if (c6) particles(c6, ["#fff1a8", "#ffffff", "#ffd27a"], 10, 50); floatTxt(slotEl(e.si, e.slot), "✧ +" + e.n + "/+" + e.n, "g"); SFX.heal(); return wait(320); }
           if (e.t === "face") { V[e.si].hp -= e.n; drawBoards(); var he = el.querySelector(e.si ? ".hero.foe" : ".hero.me"); he.classList.remove("hit"); void he.offsetWidth; he.classList.add("hit"); floatTxt(he, "−" + e.n + (e.si === 0 && b.trait === "dive" && e.n > 1 ? " dive!" : "")); SFX.face(); tallyAdd(e);
             if (e.si === 0) { var vg = h('<div class="vignette"></div>'); document.body.appendChild(vg); setTimeout(function () { vg.remove(); }, 520); app.classList.remove("quake"); void app.offsetWidth; app.classList.add("quake"); }

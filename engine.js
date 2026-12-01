@@ -95,6 +95,9 @@
     // Ambush: en ånd overfor rammer den, der lander (svaret på vogterens synlige plan).
     var opp = b.s[1 - b.who].board[slot], amb = opp && kwOf(b, 1 - b.who, opp.id, "ambush");
     if (amb) { ev(b, { t: "ambush", si: 1 - b.who, slot: slot }); if (damageUnit(b, b.who, slot, amb)) return true; }
+    // Kindle (0.21.0, nat 15): dine Kindle-ånder med samme lys vokser +1/+1, når du lægger en ny ånd — højst 3 gange.
+    // Et aktivt valg: læg Kindle-ånden først, beskyt den, og spil flere billige kort af dets lys.
+    p.board.forEach(function (v, j) { if (v && j !== slot && D.BY[v.id].kw.kindle && (v.kd || 0) < 3 && D.shareLight(D.BY[v.id], c)) { v.kd = (v.kd || 0) + 1; v.a++; v.h++; v.mh++; ev(b, { t: "kindle", si: b.who, slot: j, from: slot }); } });
     // Shine (Starfall): naboerne i din egen række får +N/+N.
     if (c.kw.shine) [slot - 1, slot + 1].forEach(function (j) { var v = p.board[j]; if (v) { v.a += c.kw.shine; v.h += c.kw.shine; v.mh += c.kw.shine; ev(b, { t: "shine", si: b.who, slot: j, n: c.kw.shine }); } });
     var spark = (c.kw.gnist || 0) + (b.who === 1 && b.trait === "embers" && D.hasLight(c, "glod") ? 1 : 0);
@@ -158,7 +161,8 @@
       var id = hand.splice(best, 1)[0]; lys -= D.BY[id].c; taken[bestSlot] = true;
       out.push({ id: id, slot: bestSlot });
     }
-    return out;
+    // Kindle-ånder lægges først, så de når at vokse af resten af turens kort.
+    return out.filter(function (m) { return D.BY[m.id].kw.kindle; }).concat(out.filter(function (m) { return !D.BY[m.id].kw.kindle; }));
   }
   // Vogterens hensigt: hvad den lægger og hvor i sin NÆSTE tur. Vises for spilleren og følges ærligt.
   function planFoe(b) { b.plan = b.over ? [] : chooseMoves(b, 1, Math.min(b.turn, MAXLYS)); }

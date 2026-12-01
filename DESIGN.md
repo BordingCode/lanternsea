@@ -164,3 +164,11 @@ Telemetri: Mathias spillede fra 06:34 til 19:19 på tablet, tændte Den Sorte Fy
 Balance: `node tests/dybet.js 400` (færdigt Mørkhavs-deck mod Deepreach, D0): 79/79/61/46/51 % — som Mørkhavet på Darkness I–II.
 Kortrate (`tests/kortrate.js`): Echo-kort var svage (−3 til −6) → +1 liv/angreb; nu alle Deep-kort mellem −4 og +3.
 Botten bruger ikke vogterens plan, og Glow Lure (Ambush på alle vogterens ånder) kræver, at man læser brættet.
+
+## Kindle (0.21.0, nat 15) — en kombination man selv skaber
+Plateau: "kombinationer" 5–6 i alle 14 domme, fordi Kin/Rally er passive (auto-decket laver dem for dig).
+**Kindle:** når du lægger en anden ånd af samme lys, vokser Kindle-ånden +1/+1 (højst 3 gange). Givet til de tre
+1-lys-almindelige (Lantern Moth, Dewveil, Mossprout) — de er næsten altid på starthånden (fairHand).
+Valgene: læg den først, beskyt den (vogteren jager den), spil flere billige kort af samme lys frem for ét dyrt.
+Vogtere har den også (mågens møl/Dewveil vokser) → et mål at slå ned. Kelpwood: r2→r1.
+Målt (`beslutninger.js 300 --decks=startdecks-nu.json`), ø 1: tilfældig 91→83 %, grådig 94→89 %, tænker 99 %.

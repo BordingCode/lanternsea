@@ -172,3 +172,8 @@ Plateau: "kombinationer" 5–6 i alle 14 domme, fordi Kin/Rally er passive (auto
 Valgene: læg den først, beskyt den (vogteren jager den), spil flere billige kort af samme lys frem for ét dyrt.
 Vogtere har den også (mågens møl/Dewveil vokser) → et mål at slå ned. Kelpwood: r2→r1.
 Målt (`beslutninger.js 300 --decks=startdecks-nu.json`), ø 1: tilfældig 91→83 %, grådig 94→89 %, tænker 99 %.
+
+## Byt ind fra pakken (0.22.0, nat 15)
+Efter en pakke (ikke de to første) lyser de kort, der kan komme i decket. Tryk et → arket viser kortets kombinationer med
+decket (synText) og tre forslag til, hvad der skal ud (`E.swapOut`: svageste først, kort med samme lys holdes). Et deckvalg
+med konsekvens i dommerens første minutter, i stedet for at nye kort bare ligger i samlingen.

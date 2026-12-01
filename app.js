@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.21.0";
+  var VERSION = "0.22.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -371,6 +371,26 @@
   // ---------- pakke-ritualet ----------
   var RORD = { c: 0, u: 1, r: 2, m: 3 };
   var PACKNAME = { glod: "BLAZE TIDE", taage: "MIST TIDE", rod: "ROOT TIDE", star: "STARFALL", deep: "THE DEEP" };
+  // 0.22.0: kan kortet komme (mere) i decket? (ejet, under deck-grænsen)
+  function swapable(id) { var d = S.deck.filter(function (x) { return x === id; }).length; return d < Math.min(owned(id), E.deckLimit(id)); }
+  function swapSheet(id, sc) {
+    if (!swapable(id)) { toast(D.BY[id].n + " is already in your deck"); return; }
+    var outs = E.swapOut(S.deck, id, 3), c = D.BY[id];
+    var m = document.getElementById("modal");
+    m.innerHTML = '<div class="sheet swapsheet"><div class="swaphead">' + cardHTML(id, {}) + '<div><b>Put ' + esc(c.n) + ' in your deck?</b><div class="dim" style="font-size:13px;margin-top:4px">' + (kwText(c) ? esc(kwText(c)) + " · " : "") + D.lightName(c) + "</div>" + synText(c) + "</div></div>" +
+      '<div class="dim" style="font-size:14px">Choose a spirit to take out:</div><div class="swapouts">' +
+      outs.map(function (i) { return '<button class="swapout" data-i="' + i + '" aria-label="Swap out ' + esc(D.BY[S.deck[i]].n) + '">' + cardHTML(S.deck[i], {}) + "<span>Take out</span></button>"; }).join("") +
+      '</div><div class="row" style="width:100%"><button class="btn sec" id="swapno" style="flex:1">Not now</button></div></div>';
+    m.classList.remove("hidden");
+    m.querySelector("#swapno").onclick = function () { SFX.tap(); m.classList.add("hidden"); };
+    m.querySelectorAll(".swapout").forEach(function (bt) {
+      bt.onclick = function () {
+        var i = +bt.dataset.i, old = S.deck[i]; S.deck[i] = id; save(); SFX.chime(); m.classList.add("hidden");
+        T("swap", { inn: id, out: old }); toast(c.n + " joins your deck · " + D.BY[old].n + " rests in your binder");
+        if (sc) { sc.classList.add("swapped"); sc.classList.toggle("canswap", swapable(id)); var bd = h('<div class="indeck">IN DECK</div>'); sc.appendChild(bd); }
+      };
+    });
+  }
   function packScreen(first) {
     if (S.packs < 1) return home();
     var ptype = S.packq && S.packq.length ? S.packq[0] : null;
@@ -415,7 +435,7 @@
       var rv = zone.querySelector(".reveal"), left = ids.length;
       el.querySelector("#hint").textContent = "Tap the cards to turn them over";
       // Finalen (0.8.2): det sidste, sjældne kort ligger stort for sig selv og kan først vendes til sidst.
-      var finale = null, rush = false;
+      var finale = null, rush = false, canSwap = false;
       ids.forEach(function (id, i) {
         var c = D.BY[id], fin = i === ids.length - 1;
         var sc = h('<div class="slotc ' + c.r + (fin ? " finale" : "") + '"><div class="flip"><div class="back"></div>' + cardHTML(id, { isNew: newAt[i] }) + "</div></div>");
@@ -424,7 +444,7 @@
         sc.style.animation = (fin ? "finalein .6s " : "fadein .3s ") + i * 0.08 + "s both";
         var busy = false;
         sc.onclick = function () {
-          if (busy || sc.classList.contains("open")) { if (sc.classList.contains("open")) toast(D.BY[id].n + " — " + D.BY[id].t); return; }
+          if (busy || sc.classList.contains("open")) { if (sc.classList.contains("open")) { if (canSwap) swapSheet(id, sc); else toast(D.BY[id].n + " — " + D.BY[id].t); } return; }
           if (fin && left > 1) { el.querySelector("#hint").textContent = "Save the best for last — turn the others first"; sc.classList.remove("nudge"); void sc.offsetWidth; sc.classList.add("nudge"); return; }
           busy = true;
           var wait0 = fin ? { c: 200, u: 350, r: 650, m: 1000 }[c.r] : { c: 0, u: 150, r: 450, m: 800 }[c.r]; // 0.15.1 (dommer: "lange glowing-pauser")
@@ -467,6 +487,12 @@
         var nNew = Object.keys(newOnes).length;
         el.querySelector("#hint").innerHTML = (nNew ? "<b style='color:var(--gold)'>" + nNew + (nNew === 1 ? " new spirit!" : " new spirits!") + "</b> " : "") + (melted ? "Duplicates melted into <b>" + melted + " ✦ glimmer</b>." : "") + (!nNew && !melted ? "More spirits for your collection." : "");
         btns.innerHTML = "";
+        // 0.22.0 (nat 15, plateau "beslutninger"): efter en pakke må du sætte ét kort ind i decket — du vælger hvad der ryger ud.
+        if (!first && S.deck.length >= 12 && ids.some(swapable)) {
+          canSwap = true; rv.classList.add("swapping");
+          rv.querySelectorAll(".slotc").forEach(function (s2, k) { s2.classList.toggle("canswap", swapable(ids[k])); });
+          el.querySelector("#hint").innerHTML = "<b style='color:#8dffb0'>✧ Tap a glowing spirit to put it in your deck</b><br>" + el.querySelector("#hint").innerHTML;
+        }
         if (veryFirst) el.querySelector("#hint").innerHTML += "<br><span class='trait'>Kin:</span> +1 attack for each other spirit of yours with the same light — for " + D.BY[FIRSTKIN[S.seen.firstlight || "glod"]].n + ", that’s " + D.lightName(D.BY[FIRSTKIN[S.seen.firstlight || "glod"]]) + ".";
         var got = claimMiles();
         if (got.length) {

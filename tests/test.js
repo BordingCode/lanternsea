@@ -32,6 +32,10 @@ b.s[0].board[1] = null; b.s[0].board[2] = null; E.play(b, 0, 1); E.play(b, 0, 2)
 ok(b.s[0].board[0].a === 4 && b.s[0].board[0].kd === 3, "Kindle: højst 3 gange");
 ok(b.log.filter(e => e.t === "kindle").length === 3, "Kindle: 3 hændelser");
 { const bb = E.newBattle(Array(12).fill("g1"), 0, 9); E.startTurn(bb); bb.s[1].hand = ["g3","n1"]; const mv = E.chooseMoves(bb, 1, 3); ok(mv[0] && mv[0].id === "n1", "AI lægger Kindle-ånden først"); }
+// Byt ind (0.22.0): svageste først, aldrig samme kort, unikke, holder kort med samme lys som det nye
+{ const dk = ["g1","g1","g2","g2","g3","g3","n1","n1","g8","t1","t2","r2","r5","g6","g5"]; const o = E.swapOut(dk, "g4", 3);
+  ok(o.length === 3 && new Set(o.map(i => dk[i])).size === 3, "swapOut: 3 forskellige"); ok(!o.some(i => dk[i] === "g4"), "swapOut: ikke sig selv");
+  ok(o.every(i => !D.hasLight(D.BY[dk[i]], "glod")), "swapOut: Blaze-kort holdes, når Blaze kommer ind: " + o.map(i => dk[i])); }
 // vogter-evner
 const isl = n => D.ISLANDS.findIndex(i => i.trait === n);
 b = E.newBattle(Array(12).fill("g1"), isl("gale"), 3); E.startTurn(b); ok(!E.canPlay(b, 0, 0) && E.canPlay(b, 0, 1), "gale lukker bane 1");

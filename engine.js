@@ -234,6 +234,18 @@
     while (deck.length < size && left.length) { var k = left.findIndex(function (id) { return D.BY[id].c < 4; }); deck.push(left.splice(k < 0 ? 0 : k, 1)[0]); }
     return deck;
   }
+  // Byt ind (0.22.0, nat 15): hvilke kort i decket er de bedste at bytte ud for `id`? De svageste først — kort uden
+  // samme lys som det nye straffes ikke, men kort MED samme lys holdes (de giver Kin/Kindle). Returnerer op til n indeks.
+  function swapOut(deck, id, n) {
+    var RO = { c: 0, u: 1, r: 2, m: 3 }, C = D.BY[id], seen = {}, out = [];
+    var cnt = {}; deck.forEach(function (x) { D.lights(D.BY[x]).forEach(function (e) { cnt[e] = (cnt[e] || 0) + 1; }); });
+    var main = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
+    var sc = function (x) { var c = D.BY[x]; return RO[c.r] * 3 + c.a + c.h - c.c * 1.6 + (D.shareLight(c, C) ? 6 : 0) + (main && D.hasLight(c, main) ? 4 : 0) + (c.kw.kindle || c.kw.flok ? 1 : 0); };
+    deck.map(function (x, i) { return [sc(x), i, x]; }).sort(function (a, b) { return a[0] - b[0]; }).forEach(function (t) {
+      if (out.length >= (n || 3) || t[2] === id || seen[t[2]]) return; seen[t[2]] = 1; out.push(t[1]);
+    });
+    return out;
+  }
   function deckLimit(id) { return D.BY[id].r === "m" ? 1 : 2; }
   function validDeck(deck, coll) {
     if (deck.length < 12 || deck.length > 20) return false;
@@ -269,6 +281,6 @@
     setSea(s.sea);
     return s;
   }
-  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, canRedraw: canRedraw, redraw: redraw, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
+  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
   if (typeof module !== "undefined") module.exports = api; else root.ENG = api;
 })(this);

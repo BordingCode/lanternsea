@@ -529,3 +529,12 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .card .kpips i.on{background:radial-gradient(circle at 50% 70%,#fff6c9,#ffb347 60%,#ff7a1a);border-color:#ffe3a1;box-shadow:0 0 6px #ffb347}
 .card.kindled{animation:kindled .5s ease-out}
 @keyframes kindled{0%{filter:brightness(1)}35%{filter:brightness(1.7) drop-shadow(0 0 10px #ffd27a)}100%{filter:brightness(1)}}
+/* 0.22.0: byt et kort fra pakken ind i decket */
+.reveal.swapping .slotc.canswap .card{box-shadow:0 0 0 2px #8dffb0,0 0 14px #8dffb088}
+.slotc{position:relative}
+.slotc .indeck{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);background:#14402a;color:#8dffb0;border:1px solid #8dffb0;border-radius:8px;font-size:11px;font-weight:800;padding:1px 7px;white-space:nowrap;z-index:4;pointer-events:none}
+.swapsheet .swaphead{display:flex;gap:12px;align-items:center;width:100%;--w:96px;text-align:left;font-size:15px}
+.swapouts{display:flex;gap:10px;justify-content:center;--w:92px;flex-wrap:wrap}
+.swapout{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#ffb0a0;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.swapout span{background:#5a1f12;border-radius:8px;padding:6px 10px;min-height:32px;display:flex;align-items:center}
+@media (min-width:700px){.swapsheet .swaphead{--w:130px}.swapouts{--w:120px}}

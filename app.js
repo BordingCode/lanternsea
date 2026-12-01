@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.22.0";
+  var VERSION = "0.22.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -868,7 +868,8 @@
       el.querySelector(".lys").innerHTML = '<span class="lysn">' + p.lys + "<small>/" + Math.min(b.turn, 8) + '</small></span><span class="lysw">light<span class="dots">' + Array.from({ length: Math.min(b.turn, 8) }, function (_, i) { return '<i class="' + (i < p.lys ? "on" : "") + '"></i>'; }).join("") + "</span></span>";
       hand.innerHTML = "";
       p.hand.forEach(function (id, hi) {
-        var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (D.BY[id].c > p.lys ? "cant" : ""), syn: !busy && b.who === 0 && linksIfPlayed(id) }));
+        var cc = D.BY[id].c, later = cc > Math.min(b.turn, 8); // 0.22.1 (dommer): vis tydeligt, hvornår et dyrt kort kan betales
+        var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (cc > p.lys ? "cant" : "") + (later ? " later" : ""), badge: later ? "turn " + cc : null, syn: !busy && b.who === 0 && !later && linksIfPlayed(id) }));
         c.onclick = function () {
           if (busy) return;
           sel = sel === hi ? -1 : hi; SFX.tap();

@@ -542,3 +542,7 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .hand .card.cant{filter:grayscale(.55) brightness(.5)}
 .hand .card.cant .cost{background:radial-gradient(circle at 35% 30%,#ff9a8a,#8a2414);color:#fff;box-shadow:0 0 0 2px #ff8a8a}
 .hand .card.later .badge{background:#5a1f12;color:#ffd0c4;border-color:#ff8a8a}
+/* 0.23.0: "End turn" med lys tilbage — kortene, du kan lægge, blinker op, og knappen viser, at næste tryk slutter turen */
+.hand .card.nudge{animation:hnudge .7s ease-in-out 2}
+@keyframes hnudge{50%{box-shadow:0 0 0 3px var(--gold),0 0 22px #ffc861cc;filter:brightness(1.25)}}
+.endbtn.armed{outline:2px dashed #ffc861;outline-offset:3px}

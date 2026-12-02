@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.22.1";
+  var VERSION = "0.23.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -435,24 +435,27 @@
       var rv = zone.querySelector(".reveal"), left = ids.length;
       el.querySelector("#hint").textContent = "Tap the cards to turn them over";
       // Finalen (0.8.2): det sidste, sjældne kort ligger stort for sig selv og kan først vendes til sidst.
-      var finale = null, rush = false, canSwap = false;
+      var finale = null, rush = false, canSwap = false, finWanted = false;
       ids.forEach(function (id, i) {
         var c = D.BY[id], fin = i === ids.length - 1;
         var sc = h('<div class="slotc ' + c.r + (fin ? " finale" : "") + '"><div class="flip"><div class="back"></div>' + cardHTML(id, { isNew: newAt[i] }) + "</div></div>");
         if (fin) sc.style.setProperty("--w", "calc(var(--wr) * 1.45)");
         sc.style.width = "var(--w)"; sc.querySelector(".flip").style.aspectRatio = "5/7";
         sc.style.animation = (fin ? "finalein .6s " : "fadein .3s ") + i * 0.08 + "s both";
-        var busy = false;
+        var busy = false, tOpen = null, openNow = null;
         sc.onclick = function () {
+          // 0.23.0 (dommer: "klik for tidligt ramte tit ikke noget"): et ekstra tryk, mens kortet lader op, vender det med det samme.
+          if (busy && openNow && !sc.classList.contains("open")) { clearTimeout(tOpen); var f0 = openNow; openNow = null; f0(); return; }
           if (busy || sc.classList.contains("open")) { if (sc.classList.contains("open")) { if (canSwap) swapSheet(id, sc); else toast(D.BY[id].n + " — " + D.BY[id].t); } return; }
-          if (fin && left > 1) { el.querySelector("#hint").textContent = "Save the best for last — turn the others first"; sc.classList.remove("nudge"); void sc.offsetWidth; sc.classList.add("nudge"); return; }
+          // 0.23.0: tryk på det store kort før de andre → de andre vendes hurtigt, og det store vendes bagefter (før: kun en afvisning).
+          if (fin && left > 1) { finWanted = true; el.querySelector("#hint").textContent = "Turning the others first — then the big one…"; sc.classList.remove("nudge"); void sc.offsetWidth; sc.classList.add("nudge"); if (!rush && all.parentNode && !all.disabled) all.onclick(); return; }
           busy = true;
           var wait0 = fin ? { c: 200, u: 350, r: 650, m: 1000 }[c.r] : { c: 0, u: 150, r: 450, m: 800 }[c.r]; // 0.15.1 (dommer: "lange glowing-pauser")
           if (rush) wait0 = Math.min(wait0, fin ? 700 : 0);
           var spot = null;
           if (fin) { var rc = sc.getBoundingClientRect(); spot = h('<div class="spot"></div>'); spot.style.background = "radial-gradient(circle at " + (rc.left + rc.width / 2) + "px " + (rc.top + rc.height / 2) + "px," + "transparent " + (rc.height * 0.62) + "px,#000c " + (rc.height * 1.4) + "px)"; document.body.appendChild(spot); }
           if (wait0) { sc.classList.add("charge"); SFX.charge(); if (fin) el.querySelector("#hint").textContent = { c: "…", u: "Something stirs…", r: "It’s glowing…", m: "The whole pack is shaking…" }[c.r]; }
-          setTimeout(function () {
+          openNow = function () {
             if (spot) { spot.classList.add("off"); setTimeout(function () { spot.remove(); }, 600); }
             sc.classList.remove("charge"); sc.classList.add("open"); SFX.flip(c.r);
             if (newAt[i]) { var uc = el.querySelector("#ucount"); uc.textContent = ++shownU + "/" + D.CARDS.length + " spirits"; uc.classList.remove("bump"); void uc.offsetWidth; uc.classList.add("bump"); }
@@ -463,8 +466,10 @@
               finale.classList.add("ready"); el.querySelector("#hint").textContent = "And now… tap the big one ↑"; el.querySelector("#hint").onclick = function () { finale.click(); }; if (!all.disabled) all.remove();
               // 0.20.3 (dommer: "det store kort kan kun åbnes ved at ramme et bestemt lag"): til sidst vender et tryk HVOR SOM HELST udenfor de vendte kort finalen.
               zone.onclick = function (e) { if (!e.target.closest(".slotc")) finale.click(); };
+              if (finWanted) setTimeout(function () { if (!finale.classList.contains("open")) finale.click(); }, 350);
             }
-          }, wait0);
+          };
+          tOpen = setTimeout(function () { var f1 = openNow; openNow = null; if (f1) f1(); }, wait0);
         };
         if (fin) { finale = sc; rv.appendChild(h('<div class="brk"></div>')); sc.addEventListener("animationend", function (e) { if (e.animationName === "nudge") sc.classList.remove("nudge"); }); }
         rv.appendChild(sc);
@@ -503,7 +508,7 @@
         next.onclick = function () {
           SFX.tap();
           if (S.packs > 0) return packScreen(first);
-          if (first) { S.deck = autoDeck(S.seen.firstlight); save(); toast("I built a " + (S.seen.firstlight ? PACKNAME[S.seen.firstlight].split(" ")[0].toLowerCase().replace(/^./, function (x) { return x.toUpperCase(); }) + " " : "") + "deck for you — change it under ‘Deck’"); }
+          if (first) { S.deck = autoDeck(S.seen.firstlight); save(); toast("I built a deck " + (S.seen.firstlight ? "around " + PACKNAME[S.seen.firstlight].split(" ")[0].toLowerCase().replace(/^./, function (x) { return x.toUpperCase(); }) + " " : "") + "for you — change it under ‘Deck’"); }
           else if (Object.keys(newOnes).length) toast("Add new spirits to your deck under 'Deck'");
           home();
         };
@@ -745,6 +750,9 @@
     var b = E.newBattle(S.deck, isl, (R() * 1e9) >>> 0, opt);
     E.startTurn(b);
     var sel = -1, busy = false;
+    // 0.23.0 (nat 16, dommeren tabte 2 nætter i træk "med lys tilbage"): mens DIT kort lander (playing), bliver tryk ikke
+    // længere slugt — et kort kan vælges, og et tryk på en plads/"End turn" sættes i kø og udføres, når animationen er færdig.
+    var playing = false, queued = null, endArmed = false;
     // Constellations (0.12.0): myStart = hvor din tur begyndte i loggen; boardOn/turnShown forhindrer, at det samme banner gentages.
     var myStart = b.log.length, boardOn = {}, turnShown = {};
     // 0.12.0 (dommer: "en flamme slukkes, uden at man kan se, hvordan man skulle have valgt anderledes"): hvad ramte dig?
@@ -808,7 +816,7 @@
       var boost = 0; side.board.forEach(function (v, j) { if (v && j !== slot) boost += E.attackOf(side, j) - E.attackOf(view.s[0], j); });
       var nb = c.kw.shine ? [slot - 1, slot + 1].filter(function (j) { return view.s[0].board[j]; }).length : 0;
       var kd = kindleTargets(id, slot).length;
-      var line = amb && !c.kw.taage && amb >= c.h ? "<span style='color:#ff8a8a'>ambush kills it</span>" : kd ? "<span style='color:var(--gold)'>✧ Kindle +1/+1" + (kd > 1 ? " ×" + kd : "") + "</span>" : nb ? "<span style='color:var(--gold)'>✧ +" + c.kw.shine + "/+" + c.kw.shine + " to " + nb + "</span>" : boost > 0 ? "<span style='color:var(--gold)'>+" + boost + " ⚔ to allies</span>" : "";
+      var line = amb && !c.kw.taage && amb >= c.h ? "<span style='color:#ff8a8a'>ambush kills it</span>" : kd ? "<span style='color:var(--gold)'>✧ Kindle +1/+1" + (kd > 1 ? " ×" + kd : "") + "</span>" : nb ? "<span style='color:var(--gold)'>✧ +" + c.kw.shine + "/+" + c.kw.shine + " to " + nb + "</span>" : boost > 0 ? "<span style='color:var(--gold)'>+" + boost + " ⚔ to allies</span>" : (foe || ghostAt(slot)) ? "<span style='color:#8dffb0'>🛡 blocks</span>" : "";
       return '<div class="pv"><b class="' + (up ? "up" : "") + '">⚔ ' + a + "</b>" + line + "</div>";
     }
     function drawBoards() {
@@ -871,8 +879,8 @@
         var cc = D.BY[id].c, later = cc > Math.min(b.turn, 8); // 0.22.1 (dommer): vis tydeligt, hvornår et dyrt kort kan betales
         var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (cc > p.lys ? "cant" : "") + (later ? " later" : ""), badge: later ? "turn " + cc : null, syn: !busy && b.who === 0 && !later && linksIfPlayed(id) }));
         c.onclick = function () {
-          if (busy) return;
-          sel = sel === hi ? -1 : hi; SFX.tap();
+          if (busy && !playing) return;
+          sel = sel === hi ? -1 : hi; SFX.tap(); queued = null; endArmed = false;
           info.innerHTML = sel >= 0 ? cardInfo(id) + (D.BY[id].c > p.lys ? "<br><span style='color:#ff8a8a'>Not enough light yet.</span>" : "<br><span style='color:var(--gold)'>Tap an empty space.</span>") : "";
           drawHand(); drawBoards();
         };
@@ -890,7 +898,7 @@
           full();
         };
       } else dn.textContent = "Turn " + b.turn + " · " + p.deck.length + " in deck";
-      el.querySelector("#end").disabled = busy;
+      el.querySelector("#end").disabled = busy && !playing; el.querySelector("#end").classList.toggle("armed", endArmed);
       var canAny = p.hand.some(function (id, hi) { for (var k = 0; k < 4; k++) if (E.canPlay(b, hi, k)) return true; return false; });
       el.querySelector("#end").classList.toggle("ready", !busy && !b.over && b.who === 0 && !canAny);
     }
@@ -931,13 +939,30 @@
         }
       }
     }
+    function playAt(i) {
+      var start = b.log.length; E.play(b, sel, i); sel = -1; info.innerHTML = ""; endArmed = false; playing = true;
+      animate(b.log.slice(start)).then(function () {
+        playing = false; starCheck(b.log.slice(myStart)); after();
+        var q = queued; queued = null;
+        if (q && !b.over && !busy) { if (q.end) el.querySelector("#end").onclick(); else if (sel >= 0) slotTap(q.si, q.slot); }
+      });
+    }
+    // 0.23.0: et tryk på fjendens række (fx det falmede kort, man vil blokere) lægger kortet i DIN bane lige overfor.
+    function slotTap(si, i) {
+      if (sel < 0) return false;
+      if (E.canPlay(b, sel, i)) { playAt(i); return true; }
+      if (si === 1) return false;
+      if (b.s[0].board[i]) info.innerHTML = cardInfo(b.s[0].board[i].id) + whyAtk(0, i);
+      else toast(E.closed(b, i) ? "This lane is closed (Gale)" : D.BY[b.s[0].hand[sel]].c > b.s[0].lys ? "Not enough light — you have " + b.s[0].lys : "You can’t play there");
+      return true;
+    }
     b0.onclick = function (ev) {
-      var sl = ev.target.closest(".slot"); if (!sl || busy) return;
+      var sl = ev.target.closest(".slot"); if (!sl) return;
       var i = +sl.dataset.s;
+      if (busy) { if (playing && sel >= 0) { queued = { si: 0, slot: i }; SFX.tap(); } return; }
       if (sel >= 0) {
         if (E.canPlay(b, sel, i)) {
-          var start = b.log.length; E.play(b, sel, i); sel = -1; info.innerHTML = "";
-          animate(b.log.slice(start)).then(function () { starCheck(b.log.slice(myStart)); after(); });
+          playAt(i);
         } else if (b.s[0].board[i]) { info.innerHTML = cardInfo(b.s[0].board[i].id) + whyAtk(0, i); }
         else toast(E.closed(b, i) ? "This lane is closed (Gale)" : D.BY[b.s[0].hand[sel]].c > b.s[0].lys ? "Not enough light — you have " + b.s[0].lys : "You can’t play there");
       } else if (b.s[0].board[i]) info.innerHTML = cardInfo(b.s[0].board[i].id) + whyAtk(0, i);
@@ -947,11 +972,21 @@
       info.innerHTML = "<b>" + esc(isl.foe) + "</b> · " + isl.hp + " life" + (b.trait ? "<br><span class='trait'>⚑ " + D.TRAITS[b.trait].n + ":</span> " + esc(D.TRAITS[b.trait].t) : "") + (b.dark ? "<br><span class='darkpill'>Darkness " + ROMAN[b.dark] + "</span> " + darkRules(b.dark) : "");
     };
     b1.onclick = function (ev) {
-      var sl = ev.target.closest(".slot"); if (!sl) return; var u = b.s[1].board[+sl.dataset.s], g = ghostAt(+sl.dataset.s);
+      var sl = ev.target.closest(".slot"); if (!sl) return;
+      if (busy) { if (playing && sel >= 0) { queued = { si: 1, slot: +sl.dataset.s }; SFX.tap(); } return; }
+      if (!b.over && b.who === 0 && sel >= 0 && slotTap(1, +sl.dataset.s)) return;
+      var u = b.s[1].board[+sl.dataset.s], g = ghostAt(+sl.dataset.s);
       if (u) info.innerHTML = cardInfo(u.id) + whyAtk(1, +sl.dataset.s);
       else if (g === "?") info.innerHTML = "<b>Shrouded</b> <span class='dim'>(Darkness " + ROMAN[3] + ")</span><br>Something arrives here next turn — the Dark hides what.";
       else if (g) info.innerHTML = cardInfo(g) + "<br><span style='color:#ff8a8a'>Arrives here next turn.</span>";
     };
+    // Kan du stadig lægge en ånd i en åben bane? → tekst til advarslen, ellers null. Nævner en truet bane, hvis der er en.
+    function idleHint() {
+      var p0 = b.s[0], best = null;
+      p0.hand.forEach(function (id, hi) { for (var k = 0; k < 4; k++) if (E.canPlay(b, hi, k)) { var thr = !!(b.s[1].board[k] || ghostAt(k)); if (!best || (thr && !best.thr)) best = { id: id, k: k, thr: thr }; } });
+      if (!best) return null;
+      return "<b style='color:var(--gold)'>You still have " + p0.lys + " light.</b> " + esc(D.BY[best.id].n) + (best.thr ? " can block " + (function (f) { return f && f !== "?" ? "the " + esc(D.BY[f].n) : "that lane"; })(b.s[1].board[best.k] ? b.s[1].board[best.k].id : ghostAt(best.k)) + " — tap it, then the space in front of it." : " can still join the fight.") + "<br><span class='dim'>Tap <b>End turn</b> again to end anyway.</span>";
+    }
     function slotEl(si, slot) { return (si ? b1 : b0).querySelectorAll(".slot")[slot]; }
     // 0.18.0: løbende sum af din tur ("⚔ 7"), og en afslutning der vokser med summen.
     var tally = null;
@@ -1081,7 +1116,13 @@
       full();
     }
     el.querySelector("#end").onclick = function () {
-      if (busy || b.over) return;
+      if (b.over) return;
+      if (busy) { if (playing) { queued = { end: 1 }; SFX.tap(); } return; }
+      // 0.23.0 (nat 16): i de første kampe advarer første tryk, hvis du kan lægge en ånd i en åben bane — andet tryk slutter turen.
+      // Som "ubrugte enheder"-advarslen i taktikspil: et nederlag skal være dit valg, ikke en glemt tur.
+      var warnIdle = (S.wins || 0) < 3 && !endArmed && idleHint();
+      if (warnIdle) { endArmed = true; SFX.tap(); info.innerHTML = warnIdle; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); el.querySelector("#end").classList.add("armed"); hand.querySelectorAll(".card:not(.cant)").forEach(function (c) { c.classList.remove("nudge"); void c.offsetWidth; c.classList.add("nudge"); }); return; }
+      endArmed = false; el.querySelector("#end").classList.remove("armed");
       SFX.tap(); sel = -1; info.innerHTML = "";
       // 0.19.2 (dommer: "dyre kort hænger i hånden", "svært at gennemskue hvorfor jeg tabte"): tæl ture, hvor en bane stod åben,
       // mens et dyrt kort (4+) ventede på hånden — så nederlags-rådet kan pege på decket.

@@ -200,4 +200,8 @@ console.log("balance: snit halv-ture", (turns / 300).toFixed(1), "spiller-side v
   ok(b.s[0].hand.some(id => D.BY[id].c <= 1), "ny hånd: fairHand gælder"); ok(!E.canRedraw(b) && !E.redraw(b), "kun én ny hånd");
   const b2 = E.newBattle(deck, 0, 6); E.startTurn(b2); const hi = b2.s[0].hand.findIndex(id => D.BY[id].c <= 1); E.play(b2, hi, 0);
   ok(!E.canRedraw(b2), "ingen ny hånd efter et udspil"); }
+// 0.24.0: fangede ånder — hver ø i hvert hav har en præmie, der findes, er sjælden/mytisk og ikke gentages i samme hav
+D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
+  ok(is.prize && D.BY[is.prize] && /[rm]/.test(D.BY[is.prize].r), "præmie på " + is.n); ok(!seen.has(is.prize), "præmie gentaget: " + is.n); seen.add(is.prize); }); });
+{ const s = E.migrate({ coll: { g1: 1 }, deck: ["g1"] }); ok(s.prizes && typeof s.prizes === "object", "migrate giver prizes {}"); }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

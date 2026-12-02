@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.23.0";
+  var VERSION = "0.24.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -221,10 +221,41 @@
         '<text x="' + p[0] + '" y="' + (p[1] + 11) + '" text-anchor="middle" font-size="3.4" fill="' + (st === "lock" ? "#5a6388" : "#dfe3ff") + '" font-weight="700">' + (st === "lock" && i !== LAST && i > S.island + 1 && i > (S.best || 0) ? "?" : esc(is.n)) + "</text>" +
         // 0.20.1 (dommer: mål 6): det endelige mål står altid på kortet — navn + "★ your goal".
         (i === LAST && st !== "done" ? '<text x="' + p[0] + '" y="' + (p[1] + 14.6) + '" text-anchor="middle" font-size="2.9" fill="#ffd27a" font-weight="700" letter-spacing=".2">★ YOUR GOAL ★</text>' : "") +
+        prizeMark(i, p) +
         (st === "cur" ? '<g class="boat"><path d="M' + (p[0] + 7) + " " + (p[1] + 2) + " l6 0 l-1.2 2 l-3.6 0z" + '" fill="#c9a86a"/><path d="M' + (p[0] + 10) + " " + (p[1] + 2) + " l0 -6 l3 5z" + '" fill="#eef0ff"/><circle cx="' + (p[0] + 9) + '" cy="' + (p[1] + 0.6) + '" r=".9" fill="#ffd27a"/></g>' : "") +
         "</g>";
     });
     return W + "</svg>";
+  }
+
+  // ---------- Fangede ånder (0.24.0, nat 16; dommer: "øerne er '?' og giver intet stærkt træk fremad") ----------
+  // Hver vogter holder en sjælden ånd fanget. Den ses på søkortet (navn + kort, når øen er kendt; ellers kun sjældenheden),
+  // og den første sejr over vogteren i hvert hav befrier den. Ét konkret "det vil jeg have" pr. ø.
+  function prizeKey(i) { return (D.SEA.id || "dark") + ":" + i; }
+  function prizeOf(i) { var is = D.ISLANDS[i]; return is && is.prize && D.BY[is.prize] && !(S.prizes || {})[prizeKey(i)] ? is.prize : null; }
+  function freePrize(i) {
+    var id = prizeOf(i); if (!id) return null;
+    S.prizes = S.prizes || {}; S.prizes[prizeKey(i)] = 1;
+    var had = owned(id), melt = 0;
+    if (had >= E.deckLimit(id)) { melt = { c: 1, u: 2, r: 4, m: 8 }[D.BY[id].r]; S.embers += melt; } else S.coll[id] = had + 1;
+    T("prize", { id: id, island: i, sea: S.sea || 0, melt: melt });
+    return { id: id, isNew: !had, melt: melt };
+  }
+  function freedHTML(f) {
+    var c = D.BY[f.id];
+    return "<div class='freed'><div class='freedcard'>" + cardHTML(f.id, { isNew: f.isNew }) + "</div><div><b style='color:var(--" + c.r + ")'>Freed: " + esc(c.n) + "!</b><br><span class='dim' style='font-size:13px'>" +
+      (f.melt ? "You already had all you can use — it melted into " + f.melt + " ✦." : f.isNew ? "The warden’s captive light is yours. Put it in your deck." : "A second copy joins your collection.") + "</span></div></div>";
+  }
+  function prizeHTML(i, known) {
+    var id = prizeOf(i); if (!id) return (D.ISLANDS[i] && D.ISLANDS[i].prize && (S.prizes || {})[prizeKey(i)]) ? "<br><span class='dim' style='font-size:13px'>✓ You freed " + esc(D.BY[D.ISLANDS[i].prize].n) + " here.</span>" : "";
+    var c = D.BY[id], R = { r: "rare", m: "mythic" }[c.r] || "";
+    if (!known) return "<div class='captive unknown'><span class='cq'>?</span><span>Its warden holds a captive <b style='color:var(--" + c.r + ")'>" + R + "</b> spirit.</span></div>";
+    return "<div class='captive'><div class='capcard'>" + cardHTML(id, {}) + "</div><span><span class='dim'>Captive of " + esc(D.ISLANDS[i].foe) + ":</span><br><b style='color:var(--" + c.r + ")'>" + esc(c.n) + "</b> <span class='dim'>· " + R + " · " + D.lightName(c) + "</span><br><span style='color:var(--gold);font-size:13px'>Win here to free it.</span></span></div>";
+  }
+  function prizeMark(i, p) {
+    var id = prizeOf(i); if (!id) return "";
+    var col = D.BY[id].r === "m" ? "#ff8ad8" : "#ffd27a", x = p[0] - 12.5, y = p[1] - 9;
+    return '<g class="capmark"><rect x="' + x + '" y="' + y + '" width="5" height="7" rx=".8" fill="#141a33" stroke="' + col + '" stroke-width=".6"/><text x="' + (x + 2.5) + '" y="' + (y + 5) + '" font-size="4" text-anchor="middle" fill="' + col + '" font-weight="700">?</text></g>';
   }
 
   // Kampens baggrund: horisont, bølger og vogterens ø med et slukket fyrtårn. Tændes ved sejr.
@@ -302,7 +333,7 @@
           (S.dark >= 1 && D.STARLIT[i] ? "<br><span style='color:#fff1a8'>★ Starlit:</span> <span class='dim'>also calls " + D.STARLIT[i][0].map(function (id) { return esc(D.BY[id].n); }).join(" & ") + "</span>" : "") +
           (S.dark >= 2 ? "<br><span class='dim' style='font-size:13px'>Darkness " + ROMAN[S.dark] + ": " + darkRules(S.dark).replace("<b>Starlit</b> · ", "") + "</span>" : "") : "<span class='dim'>Beyond the dark. Unknown.</span>") +
         (i === S.island && S.voy && S.voy.to === i && S.voy.boon && VOY.boonText(S.voy.boon) ? "<br><span style='color:#8dffb0'>✧ Voyage: " + VOY.boonText(S.voy.boon) + "</span>" : "") +
-        (S.quest && S.quest.to === i ? "<br><span style='color:var(--gold)'>🗺️ Your torn map marks treasure on the way here.</span>" : "");
+        (S.quest && S.quest.to === i ? "<br><span style='color:var(--gold)'>🗺️ Your torn map marks treasure on the way here.</span>" : "") + prizeHTML(i, known);
       map.querySelectorAll(".mi").forEach(function (g) { g.classList.toggle("picked", +g.dataset.i === i); });
     }
     map.onclick = function (ev) { var g = ev.target.closest(".mi"); if (g) { SFX.tap(); showIsl(+g.dataset.i); } };
@@ -1159,6 +1190,7 @@
       T("battle_end", { won: won, fled: !!fled, island: S.island, sea: S.sea || 0, turns: b.turn, deck: S.deck, hp: b.s[0].hp, wild: wild ? enc.el : undefined });
       if (wild) return finishWild(won, enc, won || fled ? "" : recapHTML());
       var msg;
+      var freed = won ? freePrize(S.island) : null;
       if (won) {
         S.wins++; S.packs++; S.island++; S.best = Math.max(S.best, S.island); S.voy = null;
         var dg = 3 * (S.dark || 0); S.embers += dg; // dybere mørke → rigere belønning
@@ -1188,6 +1220,7 @@
           msg = "<h1 style='color:#b46bff'>Defeat</h1><p style='text-align:center'>" + esc(isl.foe) + " put out one of your flames.<br>" + S.flames + " flame" + (S.flames === 1 ? "" : "s") + " left.</p>" + (fled ? "" : recapHTML()) + tipHTML(isl);
         }
       }
+      if (freed) msg += freedHTML(freed);
       save();
       setTimeout(function () {
         if (won && S.island > 0) {

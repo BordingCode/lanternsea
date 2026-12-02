@@ -556,3 +556,8 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .freed{display:flex;gap:12px;align-items:center;margin:10px auto 0;max-width:330px;padding:8px;border-radius:12px;background:#ffd27a14;border:1px solid #ffd27a66}
 .freed .freedcard{--w:78px;width:78px;flex:none;animation:freedin .8s .3s both}
 @keyframes freedin{0%{transform:scale(.4) rotate(-8deg);opacity:0;filter:brightness(3)}60%{transform:scale(1.08);opacity:1}100%{transform:none;filter:none}}
+/* 0.24.1: første kamp — kortene du kan lægge, og pladsen der blokerer, lyser (lys, ikke bevægelse: robot og finger rammer stadig) */
+.hand .card.guide{animation:hnudge 1.6s ease-in-out infinite}
+.slot.target.guide{animation:sguide 1.2s ease-in-out infinite;border-color:#8dffb0;background:#8dffb01c}
+@keyframes sguide{50%{box-shadow:0 0 0 2px #8dffb0,0 0 18px #8dffb099}}
+#btns{flex-wrap:wrap}.freedbtn{flex:1 1 100%}

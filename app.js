@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.24.0";
+  var VERSION = "0.24.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -239,6 +239,7 @@
     var had = owned(id), melt = 0;
     if (had >= E.deckLimit(id)) { melt = { c: 1, u: 2, r: 4, m: 8 }[D.BY[id].r]; S.embers += melt; } else S.coll[id] = had + 1;
     T("prize", { id: id, island: i, sea: S.sea || 0, melt: melt });
+    if (!melt) S.freedNew = id; // pakkeskærmen efter sejren tilbyder at sætte den ind i decket
     return { id: id, isNew: !had, melt: melt };
   }
   function freedHTML(f) {
@@ -543,6 +544,13 @@
           else if (Object.keys(newOnes).length) toast("Add new spirits to your deck under 'Deck'");
           home();
         };
+        // 0.24.1: den ånd, du lige har befriet, kan sættes ind i decket med det samme (samme byt-ark som pakkens kort).
+        var fz = S.freedNew; S.freedNew = null; save();
+        if (fz && D.BY[fz] && S.deck.length >= 12 && swapable(fz)) {
+          var fb = h('<button class="btn sec freedbtn" aria-label="Put ' + esc(D.BY[fz].n) + ' in your deck">⛓ Put ' + esc(D.BY[fz].n) + " in your deck</button>");
+          fb.onclick = function () { SFX.tap(); swapSheet(fz, null); var t0 = setInterval(function () { if (!document.body.contains(fb)) return clearInterval(t0); if (!swapable(fz)) { fb.disabled = true; fb.textContent = "✓ " + D.BY[fz].n + " is in your deck"; clearInterval(t0); } }, 300); };
+          btns.appendChild(fb);
+        }
         btns.appendChild(next);
       }
     }
@@ -860,6 +868,7 @@
           sl.innerHTML = u ? cardHTML(u.id, { unit: u, bonus: bonus }) : g === "?" ? '<div class="card ghost shroud"><div class="q">?</div><div class="badge">next</div></div>' : g ? cardHTML(g, { cls: "ghost", badge: "next" }) : "";
           var tgt = si === 0 && sel >= 0 && !u && !busy && E.canPlay(b, sel, i);
           sl.classList.toggle("target", tgt);
+          sl.classList.toggle("guide", tgt && guiding() && !!(b.s[1].board[i] || ghostAt(i)));
           if (tgt) sl.innerHTML = previewHTML(b.s[0].hand[sel], i);
           sl.classList.toggle("closed", E.closed(b, i));
         });
@@ -908,7 +917,7 @@
       hand.innerHTML = "";
       p.hand.forEach(function (id, hi) {
         var cc = D.BY[id].c, later = cc > Math.min(b.turn, 8); // 0.22.1 (dommer): vis tydeligt, hvornår et dyrt kort kan betales
-        var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (cc > p.lys ? "cant" : "") + (later ? " later" : ""), badge: later ? "turn " + cc : null, syn: !busy && b.who === 0 && !later && linksIfPlayed(id) }));
+        var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (cc > p.lys ? "cant" : "") + (later ? " later" : "") + (guiding() && sel < 0 && cc <= p.lys ? " guide" : ""), badge: later ? "turn " + cc : null, syn: !busy && b.who === 0 && !later && linksIfPlayed(id) }));
         c.onclick = function () {
           if (busy && !playing) return;
           sel = sel === hi ? -1 : hi; SFX.tap(); queued = null; endArmed = false;
@@ -1018,6 +1027,8 @@
       if (!best) return null;
       return "<b style='color:var(--gold)'>You still have " + p0.lys + " light.</b> " + esc(D.BY[best.id].n) + (best.thr ? " can block " + (function (f) { return f && f !== "?" ? "the " + esc(D.BY[f].n) : "that lane"; })(b.s[1].board[best.k] ? b.s[1].board[best.k].id : ghostAt(best.k)) + " — tap it, then the space in front of it." : " can still join the fight.") + "<br><span class='dim'>Tap <b>End turn</b> again to end anyway.</span>";
     }
+    // 0.24.1 (dommer: "lad tutorialen guide den første placering"): allerførste kamp, før du har lagt et kort.
+    function guiding() { return !wild && !S.wins && !S.losses && !busy && b.who === 0 && !b.over && b.s[0].board.every(function (u) { return !u; }) && b.turn <= 2; }
     function slotEl(si, slot) { return (si ? b1 : b0).querySelectorAll(".slot")[slot]; }
     // 0.18.0: løbende sum af din tur ("⚔ 7"), og en afslutning der vokser med summen.
     var tally = null;

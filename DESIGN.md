@@ -177,3 +177,13 @@ Målt (`beslutninger.js 300 --decks=startdecks-nu.json`), ø 1: tilfældig 91→
 Efter en pakke (ikke de to første) lyser de kort, der kan komme i decket. Tryk et → arket viser kortets kombinationer med
 decket (synText) og tre forslag til, hvad der skal ud (`E.swapOut`: svageste først, kort med samme lys holdes). Et deckvalg
 med konsekvens i dommerens første minutter, i stedet for at nye kort bare ligger i samlingen.
+
+## Nat 16 (0.23.0 → 0.24.1) — tryk der ikke slugs, fangede ånder
+- **Tryk i kø:** mens dit kort lander, kan du vælge det næste og trykke på en plads/"End turn" — det udføres bagefter.
+  Tryk på fjendens række med et valgt kort lægger det i din bane overfor. Pakker: et ekstra tryk vender et kort, der lader op;
+  det store kort først → de andre vendes, så det store.
+- **"End turn" med lys tilbage** (de første 3 sejre): første tryk siger, hvilket kort der kan blokere; andet tryk slutter turen.
+  Allerførste tur: kortene du kan lægge og pladsen der blokerer lyser.
+- **Fangede ånder:** hver vogter holder en sjælden/mytisk ånd (`prize` i cards.js; Dark Sea: Darkfisher, Mother Oak, The Cinder King,
+  Lady of Night, Memory of the Sea, Seed of the First Tree, Sunheart; Deepreach: Leviathan Calf, The Pale Choir, Whalesong, Coral Matron,
+  The Sleeper Below). Første sejr pr. hav (`S.prizes["dark:0"]`) befrier den; vist på søkortet og i sejrsboksen.

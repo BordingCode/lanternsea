@@ -26,6 +26,7 @@
     var isl = typeof island === "number" ? D.ISLANDS[island] : island;
     var b = { r: r, turn: 1, who: 0, over: null, log: [], plan: null, trait: isl.trait || null, dark: isl.dark || 0,
       s: [side(playerDeck, Math.max(1, 15 + (opt.hp || 0)), r), side(isl.deck, isl.hp, r)] };
+    if (opt.lesson) { lessonOrder(b.s[0]); b.lesson = 1; b.trait = null; } // første kamp: vogterens evne kommer først næste gang (ét begreb ad gangen)
     for (var k = 0; k < (opt.draw || 0) && b.s[0].deck.length; k++) b.s[0].hand.push(b.s[0].deck.shift());
     fairHand(b.s[0]);
     // Darkness V — Deep Night: vogteren starter med 2 ekstra kort på hånden.
@@ -48,6 +49,28 @@
     var hi = 0; p.hand.forEach(function (id, k) { if (D.BY[id].c > D.BY[p.hand[hi]].c) hi = k; });
     var t = p.hand[hi]; p.hand[hi] = p.deck[j]; p.deck[j] = t;
   }
+  // Første kamp (0.25.0, nat 17 — forskning: viden/foerste-kamp.md). Som Hearthstones tutorial er trækket ikke tilfældigt:
+  // starthånden får en kurve (1 + 2 + 2 + ≤3 lys, gerne samme lys, så Kin/Kindle ses), og de første 6 kort i decket
+  // stiger i pris én tur ad gangen. Kort til 5+ lys lægges nederst — de sidder ikke fast i hånden i din første kamp.
+  function lessonOrder(p) {
+    var all = p.hand.concat(p.deck), r = function (id) { return D.BY[id].c; }, out = [];
+    var cnt = {}; all.forEach(function (id) { D.lights(D.BY[id]).forEach(function (e) { cnt[e] = (cnt[e] || 0) + 1; }); });
+    var main = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
+    function take(f, f2) {
+      var n0 = out.length; pick(f); if (out.length === n0 && f2) pick(f2);
+    }
+    function pick(f) {
+      var best = -1, sc = function (id) { return (D.hasLight(D.BY[id], main) ? 10 : 0) + (out.length === 3 ? r(id) : 0); }; // samme lys først; 4. kort på hånden: det dyreste der passer
+      all.forEach(function (id, k) { if (f(r(id)) && (best < 0 || sc(id) > sc(all[best]))) best = k; });
+      if (best >= 0) out.push(all.splice(best, 1)[0]);
+    }
+    var eq = function (n) { return function (c) { return c === n; }; }, le = function (n) { return function (c) { return c <= n; }; };
+    [[le(1)], [eq(2), le(2)], [eq(2), le(2)], [eq(3), le(3)], [le(2)], [le(3)], [le(2)], [le(3)]].forEach(function (t) { take(t[0], t[1]); });
+    var big = all.filter(function (id) { return r(id) >= 5; }), mid = all.filter(function (id) { return r(id) < 5; });
+    var seq = out.concat(mid, big);
+    p.hand = seq.slice(0, p.hand.length); p.deck = seq.slice(p.hand.length);
+  }
+  function firstFight() { return { lesson: 1 }; }
   // Ny hånd (0.20.0, dommer: "dyre kort hænger i hånden"): én gang pr. kamp, i tur 1, før du har lagt noget.
   // Hele hånden blandes tilbage i decket, og lige så mange kort trækkes igen (fairHand gælder stadig).
   function canRedraw(b) { return !b.over && b.turn === 1 && b.who === 0 && !b.redrawn && !b.log.some(function (e) { return e.t === "play" && e.si === 0; }); }
@@ -281,6 +304,6 @@
     setSea(s.sea);
     return s;
   }
-  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
+  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, firstFight: firstFight, lessonOrder: lessonOrder, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
   if (typeof module !== "undefined") module.exports = api; else root.ENG = api;
 })(this);

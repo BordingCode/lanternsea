@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.24.1";
+  var VERSION = "0.25.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -330,7 +330,7 @@
     function showIsl(i) {
       var is = D.ISLANDS[i], known = i <= Math.max(S.island, S.best || 0);
       islInfo.innerHTML = "<b>" + (i + 1) + ". " + esc(is.n) + "</b>" + (i < S.island ? " <span style='color:var(--gold)'>· lit ✦</span>" : i === S.island ? " <span style='color:var(--gold)'>· next</span>" : "") + "<br>" +
-        (known ? "<i class='dim'>" + esc(is.lore) + "</i><br><span class='dim'>Warden: " + esc(is.foe) + " · " + E.warden(i, S.dark).hp + " life</span>" + (is.trait ? "<br><span class='trait'>⚑ " + D.TRAITS[is.trait].n + ":</span> " + D.TRAITS[is.trait].t : "") +
+        (known ? "<i class='dim'>" + esc(is.lore) + "</i><br><span class='dim'>Warden: " + esc(is.foe) + " · " + E.warden(i, S.dark).hp + " life</span>" + (is.trait ? "<br><span class='trait'>⚑ " + D.TRAITS[is.trait].n + ":</span> " + D.TRAITS[is.trait].t + (i === 0 && !S.wins && !S.sea && !S.dark ? " <i class='dim'>(not in your first fight)</i>" : "") : "") +
           (S.dark >= 1 && D.STARLIT[i] ? "<br><span style='color:#fff1a8'>★ Starlit:</span> <span class='dim'>also calls " + D.STARLIT[i][0].map(function (id) { return esc(D.BY[id].n); }).join(" & ") + "</span>" : "") +
           (S.dark >= 2 ? "<br><span class='dim' style='font-size:13px'>Darkness " + ROMAN[S.dark] + ": " + darkRules(S.dark).replace("<b>Starlit</b> · ", "") + "</span>" : "") : "<span class='dim'>Beyond the dark. Unknown.</span>") +
         (i === S.island && S.voy && S.voy.to === i && S.voy.boon && VOY.boonText(S.voy.boon) ? "<br><span style='color:#8dffb0'>✧ Voyage: " + VOY.boonText(S.voy.boon) + "</span>" : "") +
@@ -786,6 +786,10 @@
     var glass = (S.ship && S.ship.glass) || 0; // Lantern Glass (skibet): +1 lygteliv pr. niveau i alle kampe
     var boonOpt = opt;
     if (glass) { var o2 = {}; for (var ok in (opt || {})) o2[ok] = opt[ok]; o2.hp = (o2.hp || 0) + glass; opt = o2; }
+    // 0.25.0 (nat 17, forskning: første kamp): før din allerførste sejr er vogteren på ø 1 en lektion — ordnet starthånd,
+    // ingen vogter-evne endnu, og "Not yet!" hvis du vil slutte turen med en ånd, du kunne have lagt (viden/foerste-kamp.md).
+    var lesson = !wild && !S.wins && S.island === 0 && !S.sea && !S.dark;
+    if (lesson) { var o3 = {}; for (var ok3 in (opt || {})) o3[ok3] = opt[ok3]; o3.lesson = 1; opt = o3; }
     var b = E.newBattle(S.deck, isl, (R() * 1e9) >>> 0, opt);
     E.startTurn(b);
     var sel = -1, busy = false;
@@ -1025,7 +1029,7 @@
       var p0 = b.s[0], best = null;
       p0.hand.forEach(function (id, hi) { for (var k = 0; k < 4; k++) if (E.canPlay(b, hi, k)) { var thr = !!(b.s[1].board[k] || ghostAt(k)); if (!best || (thr && !best.thr)) best = { id: id, k: k, thr: thr }; } });
       if (!best) return null;
-      return "<b style='color:var(--gold)'>You still have " + p0.lys + " light.</b> " + esc(D.BY[best.id].n) + (best.thr ? " can block " + (function (f) { return f && f !== "?" ? "the " + esc(D.BY[f].n) : "that lane"; })(b.s[1].board[best.k] ? b.s[1].board[best.k].id : ghostAt(best.k)) + " — tap it, then the space in front of it." : " can still join the fight.") + "<br><span class='dim'>Tap <b>End turn</b> again to end anyway.</span>";
+      return (b.lesson ? "<b style='color:var(--gold)'>Not yet! You still have " + p0.lys + " light.</b> " : "<b style='color:var(--gold)'>You still have " + p0.lys + " light.</b> ") + esc(D.BY[best.id].n) + (best.thr ? " can block " + (function (f) { return f && f !== "?" ? "the " + esc(D.BY[f].n) : "that lane"; })(b.s[1].board[best.k] ? b.s[1].board[best.k].id : ghostAt(best.k)) + " — tap it, then the space in front of it." : " can still join the fight.") + (b.lesson ? "<br><span class='dim'>In your first fight, play every spirit you can.</span>" : "<br><span class='dim'>Tap <b>End turn</b> again to end anyway.</span>");
     }
     // 0.24.1 (dommer: "lad tutorialen guide den første placering"): allerførste kamp, før du har lagt et kort.
     function guiding() { return !wild && !S.wins && !S.losses && !busy && b.who === 0 && !b.over && b.s[0].board.every(function (u) { return !u; }) && b.turn <= 2; }
@@ -1163,7 +1167,7 @@
       // 0.23.0 (nat 16): i de første kampe advarer første tryk, hvis du kan lægge en ånd i en åben bane — andet tryk slutter turen.
       // Som "ubrugte enheder"-advarslen i taktikspil: et nederlag skal være dit valg, ikke en glemt tur.
       var warnIdle = (S.wins || 0) < 3 && !endArmed && idleHint();
-      if (warnIdle) { endArmed = true; SFX.tap(); info.innerHTML = warnIdle; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); el.querySelector("#end").classList.add("armed"); hand.querySelectorAll(".card:not(.cant)").forEach(function (c) { c.classList.remove("nudge"); void c.offsetWidth; c.classList.add("nudge"); }); return; }
+      if (warnIdle) { endArmed = !b.lesson; SFX.tap(); info.innerHTML = warnIdle; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); el.querySelector("#end").classList.toggle("armed", endArmed); hand.querySelectorAll(".card:not(.cant)").forEach(function (c) { c.classList.remove("nudge"); void c.offsetWidth; c.classList.add("nudge"); }); return; }
       endArmed = false; el.querySelector("#end").classList.remove("armed");
       SFX.tap(); sel = -1; info.innerHTML = "";
       // 0.19.2 (dommer: "dyre kort hænger i hånden", "svært at gennemskue hvorfor jeg tabte"): tæl ture, hvor en bane stod åben,
@@ -1251,6 +1255,7 @@
     if (!wild && isl.say) { var sp = h('<div class="speech"><b>' + esc(isl.foe) + ':</b> “' + esc(isl.say) + '”</div>'); var mw = el.querySelector(".midwrap"); mw.appendChild(sp); mw.classList.add("talking"); setTimeout(function () { sp.classList.add("gone"); }, 4200); setTimeout(function () { sp.remove(); mw.classList.remove("talking"); }, 4800); }
     if (wild) mid.innerHTML = "<div>Win, and one of them joins you.</div>";
     else if (b.trait || b.dark >= 2) { mid.innerHTML = (b.trait ? "<div><span class='trait'>⚑ " + D.TRAITS[b.trait].n + ":</span> " + esc(D.TRAITS[b.trait].t) + "</div>" : "") + (b.trait === "dive" && !S.wins ? "<div class='dim' style='font-size:12px;margin-top:2px'>Put spirits in front of its faded cards.</div>" : "") + (b.dark >= 2 ? "<div class='dim' style='font-size:12px;margin-top:2px'>Darkness " + ROMAN[b.dark] + ": " + darkRules(b.dark) + "</div>" : ""); }
+    else if (b.lesson) mid.innerHTML = "<div><b>First fight.</b> Spend all your light each turn.</div><div class='dim' style='font-size:12px;margin-top:2px'>Put spirits in front of its faded cards — an open lane lets them hit your lantern.</div>";
     else mid.textContent = "Pick a card and place it on an empty space";
     if (!S.seen.battlehint) {
       S.seen.battlehint = 1; save();

@@ -204,4 +204,13 @@ console.log("balance: snit halv-ture", (turns / 300).toFixed(1), "spiller-side v
 D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
   ok(is.prize && D.BY[is.prize] && /[rm]/.test(D.BY[is.prize].r), "præmie på " + is.n); ok(!seen.has(is.prize), "præmie gentaget: " + is.n); seen.add(is.prize); }); });
 { const s = E.migrate({ coll: { g1: 1 }, deck: ["g1"] }); ok(s.prizes && typeof s.prizes === "object", "migrate giver prizes {}"); }
+// 0.25.0: første kamp (lektion) — ordnet starthånd 1+2+2+≤3, 5+ nederst, samme kort i alt, ingen vogter-evne
+{ const deck = ["g7","g6","g9","g5","n1","n1","g2","g2","g3","g3","g1","g1","g8","g8","r2"];
+  for (let seed = 1; seed < 40; seed++) { const b = E.newBattle(deck, 0, seed, E.firstFight()), p = b.s[0], all = p.hand.concat(p.deck);
+    const hc = p.hand.map(id => D.BY[id].c).sort((a, b) => a - b);
+    ok(hc[0] <= 1 && hc[1] === 2 && hc[2] === 2 && hc[3] <= 3, "lektion: starthånd " + hc);
+    ok(all.slice().sort().join() === deck.slice().sort().join(), "lektion: samme kort");
+    ok(p.deck.slice(0, 6).every(id => D.BY[id].c < 5), "lektion: ingen 5+ i de første træk");
+    ok(b.lesson === 1 && b.trait === null, "lektion: ingen Dive"); }
+  const n = E.newBattle(deck, 0, 3); ok(n.trait === "dive" && !n.lesson, "uden lektion: Dive som før"); }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

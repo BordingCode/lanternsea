@@ -1,0 +1,29 @@
+// Nybegynder-måler (nat 17, forskningsnat): hvordan klarer en SJUSKET ny spiller den første kamp?
+// Mine andre bots lægger altid alt, de har råd til. Dommeren (en ny spiller) tabte ø 1 tre nætter i træk,
+// mens "tilfældig" vandt 83 %. Denne måler giver tre nybegyndere:
+//   tilfældig — alt den har råd til, tilfældige pladser (som i beslutninger.js)
+//   én-kort   — ét tilfældigt kort pr. tur, tilfældig plads (lægger ikke alt)
+//   dyr-først — ét kort pr. tur, altid det dyreste den har råd til, tilfældig plads
+// Brug: node tests/nybegynder.js [N] [--forste]  (--forste: med E.firstFight-reglerne, som spillet bruger før første sejr)
+const E = require("../engine.js"), D = require("../cards.js");
+const N = +process.argv[2] || 3000, FIRST = process.argv.includes("--forste");
+const DOMMER = ["g7","g6","g9","g5","n1","n1","g2","g2","g3","g3","g1","g1","g8","g8","r2"]; // dommerens deck 3/12 (telemetri)
+const DECKS = [DOMMER].concat(JSON.parse(require("fs").readFileSync(__dirname + "/startdecks-nu.json")));
+function opts(b, p) { const o = []; p.hand.forEach((id, hi) => { for (let s = 0; s < E.SLOTS; s++) if (E.canPlay(b, hi, s)) o.push([hi, s]); }); return o; }
+const BOTS = {
+  "tilfældig": b => { const p = b.s[0]; for (let g = 0; g < 8; g++) { const o = opts(b, p); if (!o.length) break; const x = o[Math.floor(b.r() * o.length)]; E.play(b, x[0], x[1]); if (b.over) return; } },
+  "én-kort": b => { const p = b.s[0], o = opts(b, p); if (o.length) { const x = o[Math.floor(b.r() * o.length)]; E.play(b, x[0], x[1]); } },
+  // "Not yet!" (0.25.0): i første kamp kan turen ikke sluttes, mens et kort kan lægges — dyr-først må fortsætte.
+  "dyr+NotYet": b => { for (let g = 0; g < 8 && !b.over; g++) { const n = b.s[0].hand.length; BOTS["dyr-først"](b); if (b.s[0].hand.length === n) break; } },
+  "dyr-først": b => { const p = b.s[0], o = opts(b, p); if (!o.length) return; let m = 0; o.forEach(x => { if (D.BY[p.hand[x[0]]].c > m) m = D.BY[p.hand[x[0]]].c; }); const c = o.filter(x => D.BY[p.hand[x[0]]].c === m); const x = c[Math.floor(b.r() * c.length)]; E.play(b, x[0], x[1]); },
+};
+function run(deck, bot, seed) {
+  const b = E.newBattle(deck, 0, seed, FIRST ? E.firstFight() : undefined);
+  for (let t = 0; t < 60 && !b.over; t++) { if (b.who === 0) { BOTS[bot](b); if (!b.over) E.endTurn(b); } else E.aiTurn(b); }
+  return b.over === "win";
+}
+console.log("Ø 1 (" + D.ISLANDS[0].foe + ")" + (FIRST ? " — med første-kamp-reglerne" : "") + ", " + N + " kampe pr. felt");
+Object.keys(BOTS).forEach(bot => {
+  let w = 0, wd = 0; for (let i = 0; i < N; i++) { if (run(DECKS[i % DECKS.length], bot, 1000 + i)) w++; if (run(DOMMER, bot, 5000 + i)) wd++; }
+  console.log(bot.padEnd(10), "alle decks " + (100 * w / N).toFixed(0).padStart(3) + " %", " dommerens deck " + (100 * wd / N).toFixed(0).padStart(3) + " %");
+});

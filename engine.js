@@ -103,8 +103,21 @@
   function startTurn(b) {
     var p = b.s[b.who];
     p.lys = Math.min(b.turn, MAXLYS);
+    p.board.forEach(function (u) { if (u) delete u.dr; });
     var draws = b.who === 1 && b.trait === "night" ? 2 : 1;
     if (!(b.turn === 1 && b.who === 0)) for (var k = 0; k < draws; k++) { if (p.deck.length) p.hand.push(p.deck.shift()); else damageHero(b, b.who, 1); }
+  }
+  // Drift (0.26.0, nat 18 — plateau-reglen: en mekanik med et valg): for 1 lys glider en af dine ånder til en tom nabo-plads,
+  // én gang pr. ånd pr. tur. Svaret på vogterens synlige plan: flyt en blokker foran det, der kommer, eller væk fra et for stort slag,
+  // eller ind ved siden af en Rally-ånd. Ingen Ambush ved drift (den rammer kun ånder, der lander). Slås til med b.drift.
+  function canDrift(b, from, to) {
+    var p = b.s[b.who], u = p.board[from];
+    return !!b.drift && !b.over && b.who === 0 && !!u && !u.dr && Math.abs(from - to) === 1 && to >= 0 && to < SLOTS && !p.board[to] && !closed(b, to) && p.lys >= 1;
+  }
+  function drift(b, from, to) {
+    if (!canDrift(b, from, to)) return false;
+    var p = b.s[b.who], u = p.board[from]; p.board[from] = null; p.board[to] = u; u.dr = 1; p.lys -= 1;
+    ev(b, { t: "drift", si: b.who, from: from, to: to }); return true;
   }
   function closed(b, slot) { return b.trait === "gale" && slot === 0; }
   function canPlay(b, hi, slot) {
@@ -188,7 +201,9 @@
     return out.filter(function (m) { return D.BY[m.id].kw.kindle; }).concat(out.filter(function (m) { return !D.BY[m.id].kw.kindle; }));
   }
   // Vogterens hensigt: hvad den lægger og hvor i sin NÆSTE tur. Vises for spilleren og følges ærligt.
-  function planFoe(b) { b.plan = b.over ? [] : chooseMoves(b, 1, Math.min(b.turn, MAXLYS)); }
+  // 0.26.0 (nat 18, dommeren: "første kamp nåede næsten at tabe, 2/15 liv"): i lektionen lægger vogteren én ånd pr. tur.
+  // tests/nybegynder.js --forste: én-kort-nybegynder 36 → 76 %, med dommerens deck 9 → 44 %.
+  function planFoe(b) { b.plan = b.over ? [] : chooseMoves(b, 1, Math.min(b.turn, MAXLYS)); if (b.lesson) b.plan = b.plan.slice(0, 1); }
   function aiTurn(b) {
     var si = b.who, p = b.s[si];
     var moves = si === 1 && b.plan ? b.plan : chooseMoves(b, si, p.lys);
@@ -304,6 +319,6 @@
     setSea(s.sea);
     return s;
   }
-  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, firstFight: firstFight, lessonOrder: lessonOrder, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
+  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, canDrift: canDrift, drift: drift, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, firstFight: firstFight, lessonOrder: lessonOrder, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
   if (typeof module !== "undefined") module.exports = api; else root.ENG = api;
 })(this);

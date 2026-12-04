@@ -561,3 +561,7 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .slot.target.guide{animation:sguide 1.2s ease-in-out infinite;border-color:#8dffb0;background:#8dffb01c}
 @keyframes sguide{50%{box-shadow:0 0 0 2px #8dffb0,0 0 18px #8dffb099}}
 #btns{flex-wrap:wrap}.freedbtn{flex:1 1 100%}
+
+/* 0.26.0: et lagt kort efterlader et hul i hånden resten af turen (stabile trykpositioner) */
+.hand .card.hole{visibility:hidden;pointer-events:none}
+.info .helpplay{min-height:40px;margin-top:6px;background:linear-gradient(#ffd27a,#e0a53c);color:#2a1a05;font-weight:700;border:0}

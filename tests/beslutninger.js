@@ -70,6 +70,20 @@ function thinkerTurn(b, rec) {
   }
   applySet(b, best); if (!b.over) E.endTurn(b);
 }
+// --drift (nat 18): Drift er slået til; "drift-tænker" prøver også at flytte én ånd (1 lys) før sine kort.
+const DRIFT = process.argv.includes("--drift");
+function driftThinkerTurn(b) {
+  const opts = [null];
+  for (let f = 0; f < E.SLOTS; f++) for (const t of [f - 1, f + 1]) if (E.canDrift(b, f, t)) opts.push([f, t]);
+  let best = null, bestSc = -Infinity;
+  opts.forEach(o => {
+    const c = clone(b); if (o) E.drift(c, o[0], o[1]);
+    allMoveSets(c, o ? 800 : 4000).forEach(set => { const sc = scoreSet(c, set); if (sc > bestSc) { bestSc = sc; best = { o, set }; } });
+  });
+  if (best.o) { E.drift(b, best.o[0], best.o[1]); stats.drifts = (stats.drifts || 0) + 1; }
+  stats.dturns = (stats.dturns || 0) + 1;
+  applySet(b, best.set); if (!b.over) E.endTurn(b);
+}
 function greedyTurn(b) { E.aiTurn(b); }
 function randomTurn(b) {
   const p = b.s[0];
@@ -106,11 +120,12 @@ function run(kind, N, islands) {
   islands.forEach(i => {
     let w = 0;
     for (let g = 0; g < N; g++) {
-      const deck = DECKS ? DECKS[g % DECKS.length] : deckAfter(2 + i, g * 31 + i), b = E.newBattle(deck, i, g + 1000 * i + 1); E.startTurn(b);
+      const deck = DECKS ? DECKS[g % DECKS.length] : deckAfter(2 + i, g * 31 + i), b = E.newBattle(deck, i, g + 1000 * i + 1); b.drift = DRIFT; E.startTurn(b);
       let n = 0;
       while (!b.over && n < 200) {
         if (b.who === 1) E.aiTurn(b);
         else if (kind === "tænker") thinkerTurn(b, true);
+        else if (kind === "drift-tænker") driftThinkerTurn(b);
         else if (kind === "grådig") greedyTurn(b);
         else if (kind === "venstre") leftTurn(b);
         else if (kind === "rådet") adviceTurn(b);
@@ -130,6 +145,8 @@ if (arg) { if (!RULES[arg]) { console.log("ukendt regel", arg, Object.keys(RULES
 const N = +process.argv[2] || 60, ISL = (process.argv.find(a => a.startsWith("--oer=")) || "--oer=0,1,2,3,4").slice(6).split(",").map(Number);
 const t0 = Date.now();
 const lft = run("venstre", N, ISL), adv = run("rådet", N, ISL), rnd = run("tilfældig", N, ISL), gr = run("grådig", N, ISL), th = run("tænker", N, ISL);
+const dth = DRIFT ? run("drift-tænker", N, ISL) : null;
+if (dth) { console.log("drift-tænker" + dth.map(x => (x + "%").padStart(5)).join("").slice(3)); console.log(`drift brugt i ${(100 * stats.drifts / stats.dturns).toFixed(0)}% af ture`); }
 console.log("ø        " + ISL.map(i => ("ø" + (i + 1)).padStart(5)).join(""));
 console.log("venstre  " + lft.map(x => (x + "%").padStart(5)).join(""));
 console.log("tilfældig" + rnd.map(x => (x + "%").padStart(5)).join(""));

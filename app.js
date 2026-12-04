@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.25.0";
+  var VERSION = "0.26.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -796,6 +796,10 @@
     // 0.23.0 (nat 16, dommeren tabte 2 nætter i træk "med lys tilbage"): mens DIT kort lander (playing), bliver tryk ikke
     // længere slugt — et kort kan vælges, og et tryk på en plads/"End turn" sættes i kø og udføres, når animationen er færdig.
     var playing = false, queued = null, endArmed = false;
+    // 0.26.0 (dommer: "håndens layout flytter sig, når kort spilles — let at ramme forkert kort"): et lagt kort efterlader et
+    // tomt hul i hånden resten af turen, så de andre kort bliver, hvor de var. holes = visningspladser; nulstilles ved ny tur.
+    var holes = [], holesTurn = -1;
+    function handPos(hi) { var d = 0, k = 0; for (;; d++) { if (holes.indexOf(d) >= 0) continue; if (k === hi) return d; k++; } }
     // Constellations (0.12.0): myStart = hvor din tur begyndte i loggen; boardOn/turnShown forhindrer, at det samme banner gentages.
     var myStart = b.log.length, boardOn = {}, turnShown = {};
     // 0.12.0 (dommer: "en flamme slukkes, uden at man kan se, hvordan man skulle have valgt anderledes"): hvad ramte dig?
@@ -919,7 +923,10 @@
       // Lys (mana) som et stort tal + prikker — før 0.8.0 lignede lygtens livsbar lyset (dommer, nat 2).
       el.querySelector(".lys").innerHTML = '<span class="lysn">' + p.lys + "<small>/" + Math.min(b.turn, 8) + '</small></span><span class="lysw">light<span class="dots">' + Array.from({ length: Math.min(b.turn, 8) }, function (_, i) { return '<i class="' + (i < p.lys ? "on" : "") + '"></i>'; }).join("") + "</span></span>";
       hand.innerHTML = "";
+      if (holesTurn !== b.turn || b.who !== 0) { holes = []; holesTurn = b.turn; }
+      var addHoles = function (upto) { while (holes.indexOf(hand.children.length) >= 0 && (upto == null || hand.children.length <= upto)) hand.appendChild(h('<div class="card hole" aria-hidden="true"></div>')); };
       p.hand.forEach(function (id, hi) {
+        addHoles();
         var cc = D.BY[id].c, later = cc > Math.min(b.turn, 8); // 0.22.1 (dommer): vis tydeligt, hvornår et dyrt kort kan betales
         var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (cc > p.lys ? "cant" : "") + (later ? " later" : "") + (guiding() && sel < 0 && cc <= p.lys ? " guide" : ""), badge: later ? "turn " + cc : null, syn: !busy && b.who === 0 && !later && linksIfPlayed(id) }));
         c.onclick = function () {
@@ -930,6 +937,7 @@
         };
         hand.appendChild(c);
       });
+      if (p.hand.length) addHoles(); else holes = [];
       fanHand();
       // 0.20.0: tur 1, før du lægger noget: "↻ New hand" (én gang pr. kamp) i stedet for tur-teksten.
       var dn = el.querySelector("#deckn");
@@ -937,6 +945,7 @@
         dn.innerHTML = '<button class="chip redraw" aria-label="Draw a new hand">↻ New hand</button>';
         dn.firstChild.onclick = function () {
           if (busy || !E.redraw(b)) return;
+          holes = [];
           SFX.flip("c"); T("redraw", { island: S.island, hand: b.s[0].hand });
           info.innerHTML = "<b>New hand.</b> <span class='dim'>Once per fight, before you play a spirit.</span>";
           full();
@@ -984,7 +993,10 @@
       }
     }
     function playAt(i) {
-      var start = b.log.length; E.play(b, sel, i); sel = -1; info.innerHTML = ""; endArmed = false; playing = true;
+      var hp0 = handPos(sel), hn = b.s[0].hand.length;
+      var start = b.log.length; E.play(b, sel, i);
+      if (b.s[0].hand.length === hn - 1) { holes.push(hp0); holesTurn = b.turn; } else holes = []; // trak kortet noget nyt med sig, så pak hånden
+      sel = -1; info.innerHTML = ""; endArmed = false; playing = true;
       animate(b.log.slice(start)).then(function () {
         playing = false; starCheck(b.log.slice(myStart)); after();
         var q = queued; queued = null;
@@ -1025,11 +1037,15 @@
       else if (g) info.innerHTML = cardInfo(g) + "<br><span style='color:#ff8a8a'>Arrives here next turn.</span>";
     };
     // Kan du stadig lægge en ånd i en åben bane? → tekst til advarslen, ellers null. Nævner en truet bane, hvis der er en.
-    function idleHint() {
+    function idleBest() {
       var p0 = b.s[0], best = null;
-      p0.hand.forEach(function (id, hi) { for (var k = 0; k < 4; k++) if (E.canPlay(b, hi, k)) { var thr = !!(b.s[1].board[k] || ghostAt(k)); if (!best || (thr && !best.thr)) best = { id: id, k: k, thr: thr }; } });
+      p0.hand.forEach(function (id, hi) { for (var k = 0; k < 4; k++) if (E.canPlay(b, hi, k)) { var thr = !!(b.s[1].board[k] || ghostAt(k)); if (!best || (thr && !best.thr)) best = { id: id, hi: hi, k: k, thr: thr }; } });
+      return best;
+    }
+    function idleHint() {
+      var p0 = b.s[0], best = idleBest();
       if (!best) return null;
-      return (b.lesson ? "<b style='color:var(--gold)'>Not yet! You still have " + p0.lys + " light.</b> " : "<b style='color:var(--gold)'>You still have " + p0.lys + " light.</b> ") + esc(D.BY[best.id].n) + (best.thr ? " can block " + (function (f) { return f && f !== "?" ? "the " + esc(D.BY[f].n) : "that lane"; })(b.s[1].board[best.k] ? b.s[1].board[best.k].id : ghostAt(best.k)) + " — tap it, then the space in front of it." : " can still join the fight.") + (b.lesson ? "<br><span class='dim'>In your first fight, play every spirit you can.</span>" : "<br><span class='dim'>Tap <b>End turn</b> again to end anyway.</span>");
+      return (b.lesson ? "<b style='color:var(--gold)'>Not yet! You still have " + p0.lys + " light.</b> " : "<b style='color:var(--gold)'>You still have " + p0.lys + " light.</b> ") + esc(D.BY[best.id].n) + (best.thr ? " can block " + (function (f) { return f && f !== "?" ? "the " + esc(D.BY[f].n) : "that lane"; })(b.s[1].board[best.k] ? b.s[1].board[best.k].id : ghostAt(best.k)) + " — tap it, then the space in front of it." : " can still join the fight.") + "<br><button class='chip helpplay' aria-label='Play the suggested spirit'>▶ Play it for me</button> <span class='dim'>or tap <b>End turn</b> again to end anyway.</span>";
     }
     // 0.24.1 (dommer: "lad tutorialen guide den første placering"): allerførste kamp, før du har lagt et kort.
     function guiding() { return !wild && !S.wins && !S.losses && !busy && b.who === 0 && !b.over && b.s[0].board.every(function (u) { return !u; }) && b.turn <= 2; }
@@ -1167,7 +1183,9 @@
       // 0.23.0 (nat 16): i de første kampe advarer første tryk, hvis du kan lægge en ånd i en åben bane — andet tryk slutter turen.
       // Som "ubrugte enheder"-advarslen i taktikspil: et nederlag skal være dit valg, ikke en glemt tur.
       var warnIdle = (S.wins || 0) < 3 && !endArmed && idleHint();
-      if (warnIdle) { endArmed = !b.lesson; SFX.tap(); info.innerHTML = warnIdle; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); el.querySelector("#end").classList.toggle("armed", endArmed); hand.querySelectorAll(".card:not(.cant)").forEach(function (c) { c.classList.remove("nudge"); void c.offsetWidth; c.classList.add("nudge"); }); return; }
+      if (warnIdle) { endArmed = true; SFX.tap(); info.innerHTML = warnIdle;
+        // 0.26.0 (dommer: "Not yet! spærrer End turn gentagne gange"): andet tryk slutter altid turen, og "▶ Play it for me" lægger forslaget.
+        var hb = info.querySelector(".helpplay"); if (hb) hb.onclick = function () { var bb = idleBest(); if (busy || !bb) return; endArmed = false; sel = bb.hi; playAt(bb.k); }; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); el.querySelector("#end").classList.toggle("armed", endArmed); hand.querySelectorAll(".card:not(.cant)").forEach(function (c) { c.classList.remove("nudge"); void c.offsetWidth; c.classList.add("nudge"); }); return; }
       endArmed = false; el.querySelector("#end").classList.remove("armed");
       SFX.tap(); sel = -1; info.innerHTML = "";
       // 0.19.2 (dommer: "dyre kort hænger i hånden", "svært at gennemskue hvorfor jeg tabte"): tæl ture, hvor en bane stod åben,

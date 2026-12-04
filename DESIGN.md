@@ -187,3 +187,16 @@ med konsekvens i dommerens første minutter, i stedet for at nye kort bare ligge
 - **Fangede ånder:** hver vogter holder en sjælden/mytisk ånd (`prize` i cards.js; Dark Sea: Darkfisher, Mother Oak, The Cinder King,
   Lady of Night, Memory of the Sea, Seed of the First Tree, Sunheart; Deepreach: Leviathan Calf, The Pale Choir, Whalesong, Coral Matron,
   The Sleeper Below). Første sejr pr. hav (`S.prizes["dark:0"]`) befrier den; vist på søkortet og i sejrsboksen.
+
+## Nat 18 (0.26.0 → 0.27.0) — stabil hånd, en hjælpende lektion, og Drift
+- **Hånden står stille:** et lagt kort efterlader et usynligt hul resten af turen (dommer: "trykpositioner ændrer sig").
+  Hullerne forsvinder ved ny tur, ny hånd, eller hvis et træk ændrer håndens størrelse.
+- **"Not yet!" hjælper i stedet for at spærre:** advarslen har "▶ Play it for me" (lægger forslaget), og andet tryk på
+  End turn slutter altid turen — også i første kamp.
+- **Lektionen:** i første kamp lægger vogteren højst én ånd pr. tur (`planFoe`, `b.lesson`).
+  tests/nybegynder.js --forste: én-kort-nybegynder 36 → 76 %, dommerens deck 9 → 44 %.
+- **Drift** (plateau-reglen: en mekanik med et valg; dommer: "kampen er svær at styre"): for 1 lys glider en af dine ånder
+  til en tom nabo-plads, én gang pr. ånd pr. tur. Ikke i første kamp. Ingen Ambush ved drift. Vogteren bruger den ikke
+  (dens plan skal forblive ærlig). Lært første gang, en drift kan sætte en ånd foran noget, der kommer.
+  Måling (beslutninger.js --drift, startdecks): tænker med drift +1–3 point, drift brugt i ~10 % af ture — et
+  situationsbestemt valg, ikke en ny pligt. Kan kombineres med Rally (stå ved siden af) og med vogterens synlige plan.

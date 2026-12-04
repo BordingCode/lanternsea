@@ -4,6 +4,7 @@
 //   tilfældig — alt den har råd til, tilfældige pladser (som i beslutninger.js)
 //   én-kort   — ét tilfældigt kort pr. tur, tilfældig plads (lægger ikke alt)
 //   dyr-først — ét kort pr. tur, altid det dyreste den har råd til, tilfældig plads
+//   (dyr+NotYet: fra 0.26.0 kan "Not yet!" trykkes forbi — botten svarer nu til en spiller, der følger rådet)
 // Brug: node tests/nybegynder.js [N] [--forste]  (--forste: med E.firstFight-reglerne, som spillet bruger før første sejr)
 const E = require("../engine.js"), D = require("../cards.js");
 const N = +process.argv[2] || 3000, FIRST = process.argv.includes("--forste");

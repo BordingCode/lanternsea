@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.26.0";
+  var VERSION = "0.27.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -791,6 +791,7 @@
     var lesson = !wild && !S.wins && S.island === 0 && !S.sea && !S.dark;
     if (lesson) { var o3 = {}; for (var ok3 in (opt || {})) o3[ok3] = opt[ok3]; o3.lesson = 1; opt = o3; }
     var b = E.newBattle(S.deck, isl, (R() * 1e9) >>> 0, opt);
+    b.drift = !b.lesson; // 0.27.0 Drift: ikke i den allerførste kamp (ét begreb ad gangen)
     E.startTurn(b);
     var sel = -1, busy = false;
     // 0.23.0 (nat 16, dommeren tabte 2 nætter i træk "med lys tilbage"): mens DIT kort lander (playing), bliver tryk ikke
@@ -799,6 +800,18 @@
     // 0.26.0 (dommer: "håndens layout flytter sig, når kort spilles — let at ramme forkert kort"): et lagt kort efterlader et
     // tomt hul i hånden resten af turen, så de andre kort bliver, hvor de var. holes = visningspladser; nulstilles ved ny tur.
     var holes = [], holesTurn = -1;
+    // 0.27.0 Drift (nat 18, plateau-reglen → en mekanik med et valg; dommer: "kampen er svær at styre"): tryk på din ånd,
+    // så på en lysende nabo-plads — den glider derhen for 1 lys. dsel = den valgte ånds plads.
+    var dsel = -1;
+    function driftsFrom(i) { return [i - 1, i + 1].filter(function (t) { return E.canDrift(b, i, t); }); }
+    function doDrift(from, to) {
+      if (!E.drift(b, from, to)) return;
+      dsel = -1; sel = -1; endArmed = false; SFX.dodge(); T("drift", { island: S.island, turn: b.turn, id: b.s[0].board[to].id });
+      info.innerHTML = "<b>" + esc(D.BY[b.s[0].board[to].id].n) + "</b> drifts " + (to > from ? "right" : "left") + ". <span class='dim'>−1 light</span>";
+      info.dataset.lock = 1; full();
+      var c = slotEl(0, to).querySelector(".card"), w = slotEl(0, to).getBoundingClientRect().width + 6;
+      if (c) { c.style.transition = "none"; c.style.transform = "translateX(" + ((from - to) * w) + "px)"; void c.offsetWidth; c.style.transition = "transform .28s cubic-bezier(.3,1.4,.5,1)"; c.style.transform = ""; floatTxt(slotEl(0, to), "drift", "b"); }
+    }
     function handPos(hi) { var d = 0, k = 0; for (;; d++) { if (holes.indexOf(d) >= 0) continue; if (k === hi) return d; k++; } }
     // Constellations (0.12.0): myStart = hvor din tur begyndte i loggen; boardOn/turnShown forhindrer, at det samme banner gentages.
     var myStart = b.log.length, boardOn = {}, turnShown = {};
@@ -867,6 +880,7 @@
       return '<div class="pv"><b class="' + (up ? "up" : "") + '">⚔ ' + a + "</b>" + line + "</div>";
     }
     function drawBoards() {
+      if (dsel >= 0 && (busy || !b.s[0].board[dsel] || !driftsFrom(dsel).length)) dsel = -1;
       [b0, b1].forEach(function (bd, si) {
         var side = view.s[si];
         bd.querySelectorAll(".slot").forEach(function (sl, i) {
@@ -879,6 +893,7 @@
           sl.classList.toggle("guide", tgt && guiding() && !!(b.s[1].board[i] || ghostAt(i)));
           if (tgt) sl.innerHTML = previewHTML(b.s[0].hand[sel], i);
           sl.classList.toggle("closed", E.closed(b, i));
+          if (si === 0) { sl.classList.toggle("dsel", dsel === i && !!u); sl.classList.toggle("drifto", dsel >= 0 && !busy && E.canDrift(b, dsel, i)); }
         });
       });
       // Forhåndsvisning pr. bane: hvad sker der, når du trykker "Slut tur"?
@@ -931,7 +946,7 @@
         var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (cc > p.lys ? "cant" : "") + (later ? " later" : "") + (guiding() && sel < 0 && cc <= p.lys ? " guide" : ""), badge: later ? "turn " + cc : null, syn: !busy && b.who === 0 && !later && linksIfPlayed(id) }));
         c.onclick = function () {
           if (busy && !playing) return;
-          sel = sel === hi ? -1 : hi; SFX.tap(); queued = null; endArmed = false;
+          sel = sel === hi ? -1 : hi; SFX.tap(); queued = null; endArmed = false; dsel = -1;
           info.innerHTML = sel >= 0 ? cardInfo(id) + (D.BY[id].c > p.lys ? "<br><span style='color:#ff8a8a'>Not enough light yet.</span>" : "<br><span style='color:var(--gold)'>Tap an empty space.</span>") : "";
           drawHand(); drawBoards();
         };
@@ -976,6 +991,15 @@
     function teachKw() {
       if (info.dataset.lock) { delete info.dataset.lock; return; } // synergi-lektionen står lige nu — nye ord venter til næste gang
       if (sel >= 0 || b.over || b.who !== 0) return;
+      if (b.drift && !S.seen.drift && !busy) {
+        for (var f = 0; f < 4; f++) { var useful = driftsFrom(f).filter(function (t) { return !b.s[0].board[t] && (b.s[1].board[t] || ghostAt(t)); }); if (useful.length) break; }
+        if (f < 4) {
+          S.seen.drift = 1; save(); dsel = f; drawBoards();
+          info.innerHTML = "<span class='trait'>New · </span><b>⇆ Drift</b><br>Your spirits can glide one space for <b>1 light</b> — once per turn each. Move " + esc(D.BY[b.s[0].board[f].id].n) + " in front of what’s coming: tap the glowing space.";
+          info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach");
+          return;
+        }
+      }
       for (var i = 0; i < b.s[0].hand.length; i++) {
         var c = D.BY[b.s[0].hand[i]];
         if (c.el2 && !S.seen.kw_twin) {
@@ -1016,6 +1040,14 @@
       var sl = ev.target.closest(".slot"); if (!sl) return;
       var i = +sl.dataset.s;
       if (busy) { if (playing && sel >= 0) { queued = { si: 0, slot: i }; SFX.tap(); } return; }
+      if (sel < 0 && dsel >= 0 && E.canDrift(b, dsel, i)) return doDrift(dsel, i);
+      if (sel < 0 && b.s[0].board[i] && !b.over && b.who === 0) {
+        var dt = driftsFrom(i);
+        dsel = dsel === i || !dt.length ? -1 : i; SFX.tap();
+        info.innerHTML = cardInfo(b.s[0].board[i].id) + whyAtk(0, i) + (dsel >= 0 ? "<br><span style='color:var(--gold)'>⇆ Tap a glowing space beside it to drift there (1 light).</span>" : b.drift && b.s[0].board[i].dr ? "<br><span class='dim'>It has drifted this turn.</span>" : "");
+        drawBoards(); return;
+      }
+      if (dsel >= 0) { dsel = -1; drawBoards(); }
       if (sel >= 0) {
         if (E.canPlay(b, sel, i)) {
           playAt(i);

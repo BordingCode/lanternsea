@@ -213,4 +213,15 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
     ok(p.deck.slice(0, 6).every(id => D.BY[id].c < 5), "lektion: ingen 5+ i de første træk");
     ok(b.lesson === 1 && b.trait === null, "lektion: ingen Dive"); }
   const n = E.newBattle(deck, 0, 3); ok(n.trait === "dive" && !n.lesson, "uden lektion: Dive som før"); }
+// 0.26.0: lektionen — vogteren lægger højst én ånd pr. tur
+{ const deck = ["g7","g6","g9","g5","n1","n1","g2","g2","g3","g3","g1","g1","g8","g8","r2"];
+  for (let seed = 1; seed < 30; seed++) { const b = E.newBattle(deck, 0, seed, E.firstFight()); E.startTurn(b);
+    for (let t = 0; t < 30 && !b.over; t++) { if (b.who === 0) E.endTurn(b); else { ok(!b.plan || b.plan.length <= 1, "lektion: vogteren planlægger " + (b.plan || []).length); const n0 = b.s[1].board.filter(Boolean).length; E.aiTurn(b); ok(b.s[1].board.filter(Boolean).length - n0 <= 1, "lektion: én ånd pr. tur"); } } } }
+// 0.27.0: Drift — 1 lys, kun til en tom nabo-plads, én gang pr. ånd pr. tur, kun når b.drift
+{ const b = E.newBattle(["g1","g1","g1","g1","g1","g1","g1","g1","g1","g1"], 0, 5); E.startTurn(b);
+  E.play(b, 0, 1); ok(!E.canDrift(b, 1, 2), "drift kræver b.drift"); b.drift = true; b.s[0].lys = 3;
+  ok(!E.canDrift(b, 1, 3) && !E.canDrift(b, 1, 1), "drift kun til nabo"); ok(E.drift(b, 1, 2) && b.s[0].board[2] && !b.s[0].board[1] && b.s[0].lys === 2, "drift flytter for 1 lys");
+  ok(!E.canDrift(b, 2, 3), "én drift pr. ånd pr. tur"); E.play(b, 0, 3); ok(!E.canDrift(b, 2, 3), "ikke til en optaget plads");
+  b.s[0].lys = 0; ok(!E.canDrift(b, 3, 2) && !E.canDrift(b, 2, 1), "drift kræver lys");
+  E.endTurn(b); E.aiTurn(b); ok(b.who === 0 && E.canDrift(b, 2, 1) === !b.s[0].board[1] || b.over, "ny tur: kan drive igen"); }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

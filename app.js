@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.27.0";
+  var VERSION = "0.28.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -451,8 +451,7 @@
       // 0.13.0 (dommer: "vis kombinationer tidligt"): den allerførste pakke er Blaze og giver Coalcub nr. 2 — Kin kan mærkes i første kamp.
       var veryFirst = first && !S.seen.firstpack; if (veryFirst) S.seen.firstpack = 1;
       var fl = S.seen.firstlight || "glod";
-      var ids = E.openPack(R, veryFirst ? fl : ptype, first && ptype === fl);
-      if (veryFirst) ids[0] = FIRSTKIN[fl];
+      var ids = E.openPack(R, veryFirst ? fl : ptype, first && ptype === fl, { first: veryFirst ? FIRSTKIN[fl] : null, coll: S.coll });
       ids = ids.sort(function (a, b) { return RORD[D.BY[a].r] - RORD[D.BY[b].r]; });
       var newOnes = {}, newAt = [], melted = 0, shownU = uniqueOwned(); // 0.11.2 (dommer): tælleren stiger, efterhånden som nye ånder vendes
       ids.forEach(function (id, i) {
@@ -478,7 +477,7 @@
         sc.onclick = function () {
           // 0.23.0 (dommer: "klik for tidligt ramte tit ikke noget"): et ekstra tryk, mens kortet lader op, vender det med det samme.
           if (busy && openNow && !sc.classList.contains("open")) { clearTimeout(tOpen); var f0 = openNow; openNow = null; f0(); return; }
-          if (busy || sc.classList.contains("open")) { if (sc.classList.contains("open")) { if (canSwap) swapSheet(id, sc); else toast(D.BY[id].n + " — " + D.BY[id].t); } return; }
+          if (busy || sc.classList.contains("open")) { if (sc.classList.contains("open")) { if (canSwap) swapSheet(id, sc); else cardNote(id); } return; }
           // 0.23.0: tryk på det store kort før de andre → de andre vendes hurtigt, og det store vendes bagefter (før: kun en afvisning).
           if (fin && left > 1) { finWanted = true; el.querySelector("#hint").textContent = "Turning the others first — then the big one…"; sc.classList.remove("nudge"); void sc.offsetWidth; sc.classList.add("nudge"); if (!rush && all.parentNode && !all.disabled) all.onclick(); return; }
           busy = true;
@@ -506,6 +505,13 @@
         if (fin) { finale = sc; rv.appendChild(h('<div class="brk"></div>')); sc.addEventListener("animationend", function (e) { if (e.animationName === "nudge") sc.classList.remove("nudge"); }); }
         rv.appendChild(sc);
       });
+      // 0.28.0 (dommer nat 18: "tooltip'en dækkede pakketællerne"): et tryk på et vendt kort viser dets tekst i linjen under kortene.
+      var noteT = null, hintSaved = null;
+      function cardNote(cid) {
+        var hn = el.querySelector("#hint"); if (hintSaved === null) hintSaved = hn.innerHTML;
+        hn.innerHTML = "<b>" + esc(D.BY[cid].n) + "</b> — " + esc(D.BY[cid].t); clearTimeout(noteT); var mine = hn.innerHTML;
+        noteT = setTimeout(function () { if (hn.innerHTML === mine) hn.innerHTML = hintSaved; hintSaved = null; }, 2600);
+      }
       var btns = el.querySelector("#btns");
       // 0.18.0 (dommer: "Reveal all dræber spændingen"): vender de små hurtigt, men det store kort vender du selv.
       var all = h('<button class="btn sec">Turn the rest</button>');
@@ -792,6 +798,8 @@
     if (lesson) { var o3 = {}; for (var ok3 in (opt || {})) o3[ok3] = opt[ok3]; o3.lesson = 1; opt = o3; }
     var b = E.newBattle(S.deck, isl, (R() * 1e9) >>> 0, opt);
     b.drift = !b.lesson; // 0.27.0 Drift: ikke i den allerførste kamp (ét begreb ad gangen)
+    // 0.29.0 Stjernejagt (nat 19): ét uopdaget billede, som decket kan nå, står som sidemål i hver kamp efter den første.
+    var hunt = !b.lesson && window.STARS ? STARS.pickHunt(S.deck, S.stars, starOpen()) : null, huntWas = hunt && S.stars && S.stars[hunt];
     E.startTurn(b);
     var sel = -1, busy = false;
     // 0.23.0 (nat 16, dommeren tabte 2 nætter i træk "med lys tilbage"): mens DIT kort lander (playing), bliver tryk ikke
@@ -853,7 +861,7 @@
     }
     var el = h('<div class="screen battle">' +
       '<div class="hero foe"><span>' + (wild ? "🌊" : '<i class="wport">' + (window.WARDEN(isl.foe) || "🌑") + "</i>") + ' <b>' + esc(isl.foe) + '</b></span><div class="hpbar"><div></div></div><span class="warn"></span><span class="num"></span></div>' +
-      '<div class="board" id="b1"></div><div class="midwrap">' + battleScene(wild && enc.el) + '<div class="mid" id="mid"></div></div><div class="lanes" id="lanes"></div><div class="board" id="b0"></div>' +
+      '<div class="board" id="b1"></div><div class="midwrap">' + battleScene(wild && enc.el) + '<div class="mid" id="mid"></div>' + (hunt ? '<button class="hunt" id="hunt" aria-label="Star hunt"></button>' : "") + '</div><div class="lanes" id="lanes"></div><div class="board" id="b0"></div>' +
       '<div class="hero me"><span class="lys"></span><div class="hpbar"><div></div></div><span class="warn"></span><span class="num"></span></div>' +
       '<div class="info" id="info"></div><div class="hand"></div>' +
       '<div class="row"><button class="btn sec" id="quit" style="padding:12px 14px;font-size:15px">Flee</button><div class="grow dim" style="font-size:13px;text-align:center"><span id="deckn"></span><br>' + fastBtn() + " " + muteBtn() + '</div><button class="btn endbtn" id="end">End turn</button></div></div>');
@@ -985,12 +993,21 @@
       if (w < base) hand.style.setProperty("--w", w + "px");
     }
     window.addEventListener("resize", fanHand);
-    function full() { snap(); drawBoards(); drawHand(); teachKw(); }
+    function full() { snap(); drawBoards(); drawHand(); teachKw(); drawHunt(); }
+    function huntText() { var st = STARS.BY[hunt]; return "<span class='trait'>✦ Star hunt · </span><b>" + esc(st.n) + "</b><br>" + esc(st.hint) + "<br><span style='color:var(--gold)'>Pull it off in this fight: a free pack!</span>"; }
+    function drawHunt() {
+      var hb = el.querySelector("#hunt"); if (!hb) return;
+      var st = STARS.BY[hunt], got = S.stars && S.stars[hunt] && !huntWas, p = got ? null : STARS.progress(b, hunt);
+      hb.classList.toggle("done", !!got);
+      hb.innerHTML = got ? "✦ <b>" + esc(st.n) + "</b> found! +1 pack" : "✦ " + esc(st.n) + (p ? " <b>" + p.n + "/" + p.need + "</b>" : " <b>?</b>");
+    }
     // Første gang et nøgleord er på hånden: forklar det i info-feltet (dommer, nat 2: "Kin, Veil, Devour forklares ikke").
     var KWN = { gnist: "Spark", taage: "Veil", flok: "Kin", rod: "Mend", sluger: "Devour", rally: "Rally", ambush: "Ambush", bloom: "Bloom", shine: "Shine", echo: "Echo", glow: "Afterglow", kindle: "Kindle" };
     function teachKw() {
       if (info.dataset.lock) { delete info.dataset.lock; return; } // synergi-lektionen står lige nu — nye ord venter til næste gang
       if (sel >= 0 || b.over || b.who !== 0) return;
+      // Stjernejagten præsenteres i tur 1, før nye ord (ellers kom den, efter målet var nået).
+      if (hunt && !S.seen.hunt && !busy && !(S.stars && S.stars[hunt])) { S.seen.hunt = 1; save(); info.innerHTML = huntText().replace("✦ Star hunt · ", "New · ✦ Star hunt · "); info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); return; }
       if (b.drift && !S.seen.drift && !busy) {
         for (var f = 0; f < 4; f++) { var useful = driftsFrom(f).filter(function (t) { return !b.s[0].board[t] && (b.s[1].board[t] || ghostAt(t)); }); if (useful.length) break; }
         if (f < 4) {
@@ -1016,6 +1033,7 @@
         }
       }
     }
+    if (hunt) el.querySelector("#hunt").onclick = function (e) { e.stopPropagation(); SFX.tap(); info.innerHTML = huntText(); info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); };
     function playAt(i) {
       var hp0 = handPos(sel), hn = b.s[0].hand.length;
       var start = b.log.length; E.play(b, sel, i);

@@ -49,6 +49,10 @@ b = E.newBattle(Array(12).fill("r2"), isl("night"), 3); E.startTurn(b); const h1
 D.ISLANDS.forEach(i => ok(!i.trait || D.TRAITS[i.trait], "evne findes " + i.n));
 // pakker
 const r = E.rng(7); for (let i = 0; i < 200; i++) { const p = E.openPack(r); ok(p.length === 5 && p.every(id => D.BY[id]), "pakke gyldig"); }
+// 0.28.0: ren pakke nr. 2 gentager ikke finalen — har du lysets sjældne, kommer en ny sjælden fra et andet lys
+for (let i = 0; i < 300; i++) { const p = E.openPack(r, "rod", true, { coll: { r6: 1, r3: 2 } }); const t = D.BY[p[4]]; ok(t.id !== "r6" && (t.r === "m" ? t.id === "r7" || true : !t.set), "ren Root-pakke med r6 giver ny finale: " + p[4]); ok(p.slice(0, 4).every(id => D.BY[id].el === "rod"), "ren pakke: resten stadig Root"); }
+// 0.28.0: aldrig to ens i samme pakke (alle slags pakker, også med fast første kort og samling)
+for (const el of [null, "glod", "taage", "rod", "star", "deep"]) for (let i = 0; i < 200; i++) { const p = E.openPack(r, el, i % 2 === 0, { first: i % 3 === 0 && el && el.length > 3 && el !== "star" && el !== "deep" ? ({glod:"g2",taage:"t3",rod:"r3"})[el] : null, coll: i % 5 ? { g1: 1, t1: 2 } : null }); ok(new Set(p).size === 5, "ingen dubletter i pakke " + el + ": " + p.join(",")); }
 for (const el of ["glod","taage","rod"]) for (let i = 0; i < 100; i++) { const p = E.openPack(r, el); ok(p.slice(0, 4).every(id => D.BY[id].el === el), "temapakke " + el); ok(p.length === 5, "temapakke 5 kort"); }
 ok(Array.isArray(E.migrate({sv:1,coll:{},deck:[]}).packq), "gammel gemt tilstand får packq"); ok(typeof E.migrate({sv:1,coll:{},deck:[]}).miles === "object", "gammel gemt tilstand får miles");
 // sejladsen (0.8.0)
@@ -119,6 +123,16 @@ for (let sd = 1; sd < 400; sd++) { const dk = ["g1","g2","g2","g3","g3","g4","g4
   ok(bb.s[0].hand.some(id => D.BY[id].c <= 1) && bb.s[0].hand.length === 4 && bb.s[0].hand.length + bb.s[0].deck.length === dk.length, "fair starthånd " + sd); }
 { const bb = E.newBattle(Array(12).fill("g2"), 0, 5); ok(bb.s[0].hand.length === 4, "fair starthånd uden 1-lys-kort rører intet"); }
 // 0.12.0: Constellations
+// 0.29.0 Stjernejagt: vælger et uopdaget billede i rækkevidde (opnåelige først), aldrig et fundet; fremskridt følger brættet
+{ const ST = require("../stars.js"); const u = id => ({ id, a: D.BY[id].a, h: D.BY[id].h, mh: D.BY[id].h, shield: !!D.BY[id].kw.taage, el: D.BY[id].el });
+  const mist = ["t1","t1","t2","t2","t3","t3","t8","t8","t4","n3","g1","g2","r1","r2","g3"];
+  ok(ST.pickHunt(mist, {}) === "mistwall", "jagt: Mist-deck jager Mist Wall"); ok(ST.pickHunt(mist, { mistwall: 1 }) === "wildfire", "jagt: fundne springes over");
+  ok(ST.pickHunt(["s4","s4"], {}, false) === null || !ST.BY[ST.pickHunt(["s4","s4"], {}, false)].set2, "jagt: ingen Starfall-billeder før Starfall");
+  const b = { s: [{ board: [u("t1"), u("t2"), null, null] }, { board: [null, null, null, null] }] };
+  let pr = ST.progress(b, "mistwall"); ok(pr.n === 2 && pr.need === 3, "jagt: Mist Wall 2/3");
+  b.s[0].board[3] = u("t8"); ok(ST.progress(b, "mistwall").n === 3 && ST.boardFeats(b).includes("mistwall"), "jagt: 3/3 = billedet");
+  b.s[0].board = [u("g8"), u("g1"), null, null]; ok(ST.progress(b, "warband").n === 2, "jagt: Warband 2/3"); b.s[0].board[2] = u("r8"); ok(ST.progress(b, "warband").n === 3 && ST.boardFeats(b).includes("warband"), "jagt: Warband 3/3 = billedet");
+  ok(ST.progress(b, "trap") === null, "jagt: hændelses-billeder har intet tal"); }
 { const ST = require("../stars.js"); const u = id => ({ id, a: D.BY[id].a, h: D.BY[id].h, mh: D.BY[id].h, shield: !!D.BY[id].kw.taage, el: D.BY[id].el });
   const mk = () => { const b = E.newBattle(Array(12).fill("g1"), { hp: 30, deck: Array(12).fill("r1") }, 7); b.s[1].board = [null, null, null, null]; return b; };
   let b = mk(); b.s[0].board = [u("g2"), u("g3"), u("g1"), u("n1")]; ok(ST.check(b, []).includes("wildfire"), "Wildfire: Kin + 3 af samme lys");

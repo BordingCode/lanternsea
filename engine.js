@@ -234,15 +234,28 @@
   // el (valgfri): temapakke — almindelige og ualmindelige kommer fra det lys; den sjældne kan være hvad som helst.
   // pure (0.19.4): også det sjældne/mytiske kort er lysets eget — kun de to første pakker ("all that light").
   // Ellers kommer topkortet fra alle lys: hvert lys har kun 1–2 sjældne i sæt 1, så rene pakker gav samme finale igen og igen.
-  function openPack(r, el, pure) {
+  // 0.28.0 (dommer nat 18: "mange dubletter og små kort"): aldrig to ens kort i samme pakke, og opt.coll ({id: antal})
+  // giver ånder, du ikke har endnu, dobbelt vægt. opt.first = et fast første kort (den allerførste pakkes Kin-ånd).
+  function openPack(r, el, pure, opt) {
+    opt = opt || {}; var got = opt.first ? [opt.first] : [];
     function pick(rar) {
       // "star" = Starfall-pakke (kun sæt 2); ellers aldrig sæt 2.
       // "deep" = Deep-pakke (kun sæt 3, Deepreach).
       var pool = D.CARDS.filter(function (c) { return c.r === rar && !c.sea && (el === "star" ? c.set === 2 : el === "deep" ? c.set === 3 : !c.set && (!el || (!pure && (rar === "r" || rar === "m")) || c.el === el)); });
-      return pool[Math.floor(r() * pool.length)].id;
+      // Ren pakke, men du har allerede lysets sjældne (Root har kun én): så kommer finalen fra et hvilket som helst lys,
+      // ellers fik pakke 1 og 2 samme finale (dommer nat 18: "spændingen falder efter den første sjældne").
+      if (pure && opt.coll && (rar === "r" || rar === "m")) {
+        var unseen = pool.filter(function (c) { return !opt.coll[c.id]; });
+        if (!unseen.length) unseen = D.CARDS.filter(function (c) { return c.r === rar && !c.sea && !c.set && !opt.coll[c.id]; });
+        if (unseen.length) pool = unseen;
+      }
+      var fresh = pool.filter(function (c) { return got.indexOf(c.id) < 0; }); if (fresh.length) pool = fresh;
+      var w = pool.map(function (c) { return opt.coll && !opt.coll[c.id] ? 2 : 1; }), tot = w.reduce(function (a, b) { return a + b; }, 0), x = r() * tot;
+      for (var i = 0; i < pool.length; i++) { x -= w[i]; if (x < 0) break; }
+      var id = pool[Math.min(i, pool.length - 1)].id; got.push(id); return id;
     }
     var top = r() < 1 / 6 ? "m" : "r";
-    var ids = [pick("c"), pick("c"), pick("c"), pick("u"), pick(top)];
+    var ids = [opt.first || pick("c"), pick("c"), pick("c"), pick("u"), pick(top)];
     return ids;
   }
   // Automatisk deck (0.19.0, flyttet fra app.js så tests bruger præcis samme kode). coll = {id: antal}.

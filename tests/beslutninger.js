@@ -72,6 +72,8 @@ function thinkerTurn(b, rec) {
 }
 // --drift (nat 18): Drift er slået til; "drift-tænker" prøver også at flytte én ånd (1 lys) før sine kort.
 const DRIFT = process.argv.includes("--drift");
+// (Nat 19 prøvede "fyrets stråle": +1/+2 angreb i én bane, der fejer videre hver runde. Kløft tænker−grådig 14,0 → 11,8/12,0,
+// reelle valg 1,71 → 1,63/1,52 — afvist. Se viden/beslutninger-i-kamp.md.)
 function driftThinkerTurn(b) {
   const opts = [null];
   for (let f = 0; f < E.SLOTS; f++) for (const t of [f - 1, f + 1]) if (E.canDrift(b, f, t)) opts.push([f, t]);

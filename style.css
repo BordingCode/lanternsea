@@ -570,3 +570,9 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .slot.dsel .card{box-shadow:0 0 0 3px var(--gold),0 0 16px #ffb347}
 .slot.drifto{border:2px dashed var(--gold);background:#ffc86114;animation:pulse 1.2s infinite}
 .slot.drifto::before{content:"⇆";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--gold);opacity:.8;pointer-events:none}
+/* 0.29.0 Stjernejagt: sidemålet i kampen (et uopdaget billede) — øverst til venstre i havscenen */
+.hunt{position:absolute;left:6px;top:6px;z-index:6;min-height:34px;padding:6px 12px;border-radius:17px;background:#1a1440d9;border:1px solid #fff1a877;color:#fff1a8;font:inherit;font-size:13px;line-height:1.2;cursor:pointer;max-width:70%;text-align:left}
+.hunt b{color:#fff}
+.hunt.done{background:#4a3a10e6;border-color:#ffd27a;color:#ffd27a;animation:fadein .4s}
+@media (min-width:700px){.hunt{font-size:15px;top:10px;left:10px}}
+.hunt{transition:opacity .4s}.midwrap.talking .hunt{opacity:0;pointer-events:none} /* vogteren taler først */

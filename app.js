@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.29.0";
+  var VERSION = "0.29.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -608,7 +608,16 @@
       if (E.validDeck(deck, S.coll)) S.deck = deck.slice();
       save(); T("progress", { step: "firstdeck", n: S.deck.length });
       el.querySelector("#fdq").textContent = "Your deck is ready!";
-      pairEl.innerHTML = "";
+      // 0.29.1: hvad kan decket nu? Én linje pr. kombination, så valgene peger frem mod kampen.
+      var C = deck.map(function (x) { return D.BY[x]; }), kw = function (k) { return C.filter(function (c) { return c.kw[k]; }).length; };
+      var ec2 = {}; C.forEach(function (c) { ec2[c.el] = (ec2[c.el] || 0) + 1; }); var top = Object.keys(ec2).sort(function (a, b) { return ec2[b] - ec2[a]; })[0];
+      var sum = [];
+      if (kw("flok") || kw("kindle")) sum.push("<b>" + (kw("flok") + kw("kindle")) + "</b> Kin/Kindle spirits, and <b>" + ec2[top] + "</b> " + D.EL[top] + " to feed them");
+      if (kw("rally")) sum.push("<b>" + kw("rally") + "</b> Rally — place them between your strongest");
+      if (kw("gnist")) sum.push("<b>" + kw("gnist") + "</b> Spark — they hit as they land");
+      if (kw("taage")) sum.push("<b>" + kw("taage") + "</b> Veil — they survive the first blow");
+      if (kw("rod")) sum.push("<b>" + kw("rod") + "</b> Mend — they heal your lantern");
+      pairEl.innerHTML = sum.length ? "<div class='fdsum'>✦ " + sum.join("<br>✦ ") + "</div>" : "";
       el.querySelector("#fdhint").innerHTML = "You can change it any time under <b>Deck</b>.";
       var go = h('<button class="btn">Set sail</button>');
       go.onclick = function () { SFX.tap(); home(); };

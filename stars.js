@@ -113,7 +113,8 @@
   // Hvor tæt er du på billedet lige nu (kun billeder, der står på brættet)? {n, need} eller null.
   function progress(b, id) {
     var P = b.s[0], best = 0, SL = P.board.length;
-    if (id === "wildfire") { P.board.forEach(function (u, i) { if (!u || !D.BY[u.id].kw.flok) return; var c = D.BY[u.id]; best = Math.max(best, 1 + P.board.filter(function (v, j) { return v && j !== i && D.shareLight(c, D.BY[v.id]); }).length); }); return { n: Math.min(best, 4), need: 4 }; }
+    // Wildfire: flest ånder af ét lys på brættet (højst 3 tæller uden en Kin-ånd iblandt — den fjerde brik ER Kin-ånden).
+    if (id === "wildfire") { ["glod", "taage", "rod", "dyb"].forEach(function (L) { var my = P.board.filter(function (u) { return u && D.hasLight(D.BY[u.id], L); }), kin = my.some(function (u) { return D.BY[u.id].kw.flok; }); best = Math.max(best, Math.min(my.length, kin ? 4 : 3)); }); return { n: best, need: 4 }; }
     // Warband: tre brikker — Rally til venstre, en ånd i midten, Rally til højre. Den bedste delvise formation tæller.
     if (id === "warband") { for (var i = 0; i < SL; i++) { var L = P.board[i - 1], R = P.board[i + 1], n = (L && D.BY[L.id].kw.rally ? 1 : 0) + (R && D.BY[R.id].kw.rally ? 1 : 0) + (P.board[i] ? 1 : 0); if (i > 0 && i < SL - 1) best = Math.max(best, n); } return { n: best, need: 3 }; }
     if (id === "mistwall") return { n: Math.min(P.board.filter(function (u) { return u && D.BY[u.id].kw.taage; }).length, 3), need: 3 };

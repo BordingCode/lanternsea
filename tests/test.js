@@ -132,6 +132,8 @@ for (let sd = 1; sd < 400; sd++) { const dk = ["g1","g2","g2","g3","g3","g4","g4
   let pr = ST.progress(b, "mistwall"); ok(pr.n === 2 && pr.need === 3, "jagt: Mist Wall 2/3");
   b.s[0].board[3] = u("t8"); ok(ST.progress(b, "mistwall").n === 3 && ST.boardFeats(b).includes("mistwall"), "jagt: 3/3 = billedet");
   b.s[0].board = [u("g8"), u("g1"), null, null]; ok(ST.progress(b, "warband").n === 2, "jagt: Warband 2/3"); b.s[0].board[2] = u("r8"); ok(ST.progress(b, "warband").n === 3 && ST.boardFeats(b).includes("warband"), "jagt: Warband 3/3 = billedet");
+  b.s[0].board = [u("g1"), u("g3"), u("n1"), u("g8")]; ok(ST.progress(b, "wildfire").n === 3 && !ST.boardFeats(b).includes("wildfire"), "jagt: Wildfire uden Kin står på 3/4");
+  b.s[0].board[3] = u("g2"); ok(ST.progress(b, "wildfire").n === 4 && ST.boardFeats(b).includes("wildfire"), "jagt: Wildfire med Kin = 4/4 = billedet");
   ok(ST.progress(b, "trap") === null, "jagt: hændelses-billeder har intet tal"); }
 { const ST = require("../stars.js"); const u = id => ({ id, a: D.BY[id].a, h: D.BY[id].h, mh: D.BY[id].h, shield: !!D.BY[id].kw.taage, el: D.BY[id].el });
   const mk = () => { const b = E.newBattle(Array(12).fill("g1"), { hp: 30, deck: Array(12).fill("r1") }, 7); b.s[1].board = [null, null, null, null]; return b; };

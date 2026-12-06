@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.28.0";
+  var VERSION = "0.28.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1526,8 +1526,14 @@
             box.querySelectorAll(".ware").forEach(function (x) { if (x !== w) x.classList.add("gone"); });
             w.classList.add("bought"); SFX.flip(D.BY[id].r);
             if (D.BY[id].r === "r" || D.BY[id].r === "m") burst(w, D.BY[id].r); else particles(w, ELCOL[D.BY[id].el], 16, 90);
-            el.querySelector(".result").innerHTML = esc(D.BY[id].n) + " joins you!" + (D.BY[id].sea ? " <span style='color:#6fc3ff'>🌊 A drifter — never found in packs.</span>" : "") + (m ? " (A spare — melted into " + m + " ✦.)" : "") + "<br><span class='dim'>Add it to your deck under ‘Deck’.</span>";
+            el.querySelector(".result").innerHTML = esc(D.BY[id].n) + " joins you!" + (D.BY[id].sea ? " <span style='color:#6fc3ff'>🌊 A drifter — never found in packs.</span>" : "") + (m ? " (A spare — melted into " + m + " ✦.)" : "") + (swapable(id) && S.deck.length >= 12 ? "" : "<br><span class='dim'>Add it to your deck under ‘Deck’.</span>");
             continueBtn(el);
+            // 0.28.1: som ved vogterens fange — sæt den i decket med det samme (byt-arket), primærknappen står stadig sidst.
+            if (swapable(id) && S.deck.length >= 12) {
+              var sb = el.querySelector("#sbtns"), pb = h('<button class="btn sec freedbtn" aria-label="Put ' + esc(D.BY[id].n) + ' in your deck">Put ' + esc(D.BY[id].n) + " in your deck</button>");
+              pb.onclick = function () { SFX.tap(); swapSheet(id, null); var t0 = setInterval(function () { if (!document.body.contains(pb)) return clearInterval(t0); if (!swapable(id)) { pb.disabled = true; pb.textContent = "✓ " + D.BY[id].n + " is in your deck"; clearInterval(t0); } }, 300); };
+              sb.insertBefore(pb, sb.firstChild);
+            }
           };
           box.firstChild.appendChild(w);
         });

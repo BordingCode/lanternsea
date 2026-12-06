@@ -200,3 +200,12 @@ med konsekvens i dommerens første minutter, i stedet for at nye kort bare ligge
   (dens plan skal forblive ærlig). Lært første gang, en drift kan sætte en ånd foran noget, der kommer.
   Måling (beslutninger.js --drift, startdecks): tænker med drift +1–3 point, drift brugt i ~10 % af ture — et
   situationsbestemt valg, ikke en ny pligt. Kan kombineres med Rally (stå ved siden af) og med vogterens synlige plan.
+
+## Nat 19 (0.28.0–0.28.1): pakker uden gentagelser + stjernejagt
+- **Pakker:** aldrig to ens kort i samme pakke; ånder du ikke har, får dobbelt vægt (`openPack(r, el, pure, {coll, first})`).
+  Ren pakke nr. 2 gentager ikke finalen: har du lysets sjældne(Root/Blaze har kun én), kommer en ny sjælden fra et andet lys.
+- **Stjernejagt:** fra kamp 2 viser havscenen ét uopdaget billede, decket kan nå (`STARS.pickHunt`), med fremskridt (`STARS.progress`,
+  fx "Mist Wall 2/3"). Rækkefølge efter opnåelighed (`tests/jagt.js --alle`): Mist Wall, Wildfire, Deep Roots, Trap, Feast, Warband.
+  Første gang: +1 pakke (som før). Jagten koster: jæger 24 % / 81 % sejre mod grådig 14 % / 87 % på ø 1.
+- **Afvist:** "fyrets stråle" (+1 angreb i en oplyst bane, der fejer) — gav færre gode valg (viden/beslutninger-i-kamp.md).
+- Efter en vild kamp: "Put X in your deck" (byt-arket), "Sail on" står sidst.

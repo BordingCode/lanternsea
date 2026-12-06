@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.28.1";
+  var VERSION = "0.29.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -278,7 +278,7 @@
   }
 
   // ---------- skærme ----------
-  function show(el) { app.innerHTML = ""; app.appendChild(el); var t = document.getElementById("toast"); clearTimeout(toastT); t.classList.remove("on"); }
+  function show(el) { app.innerHTML = ""; app.appendChild(el); var t = document.getElementById("toast"); clearTimeout(toastT); t.classList.remove("on"); t.textContent = ""; } // 0.29.0 (dommer: gammel toast-tekst hang ved på næste skærm)
 
   function intro() {
     var el = h('<div class="screen intro"><div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:8px">' +
@@ -546,7 +546,9 @@
         next.onclick = function () {
           SFX.tap();
           if (S.packs > 0) return packScreen(first);
-          if (first) { S.deck = autoDeck(S.seen.firstlight); save(); toast("I built a deck " + (S.seen.firstlight ? "around " + PACKNAME[S.seen.firstlight].split(" ")[0].toLowerCase().replace(/^./, function (x) { return x.toUpperCase(); }) + " " : "") + "for you — change it under ‘Deck’"); }
+          // 0.29.0 (nat 20, dommer: "lad spilleren selv tage de første deck-valg"): de sidste 3 kort vælger du selv.
+          // Det automatiske deck gemmes først, så en afbrudt vælger aldrig efterlader et dårligt deck.
+          if (first) { S.deck = autoDeck(S.seen.firstlight); save(); return firstDeckScreen(); }
           else if (Object.keys(newOnes).length) toast("Add new spirits to your deck under 'Deck'");
           home();
         };
@@ -561,6 +563,82 @@
       }
     }
     show(el);
+  }
+
+  // ---------- dit første deck (0.29.0, nat 20) ----------
+  // 12 kort er lagt; tre gange vælger du mellem to: et kort i dit lys (Kin/Kindle vokser) eller et fra et andet lys.
+  // Under hvert kort står, hvad det giver i DETTE deck — kombinationerne bliver noget, du vælger, ikke noget der sker.
+  function draftWhy(id, deck) {
+    var C = D.BY[id], O = deck.map(function (x) { return D.BY[x]; }), out = [];
+    var same = O.filter(function (o) { return D.shareLight(C, o); }).length, LN = D.lightName(C);
+    if (C.kw.flok) out.push("<b>Kin</b> — +1 attack per " + LN + " ally beside it on the board (" + same + " in your deck)");
+    else if (C.kw.kindle) out.push("<b>Kindle</b> — grows when you play " + LN + " (" + same + " in deck)");
+    else { var kin = O.filter(function (o) { return (o.kw.flok || o.kw.kindle) && D.shareLight(C, o); }).length; if (kin) out.push("<b>Feeds " + kin + "</b> Kin/Kindle spirit" + (kin === 1 ? "" : "s") + " of yours"); }
+    if (C.kw.rally) out.push("<b>Rally</b> — +1 attack to spirits beside it");
+    if (C.kw.gnist) out.push("<b>Spark " + C.kw.gnist + "</b> — hits the moment it lands");
+    if (C.kw.taage) out.push("<b>Veil</b> — shrugs off the first hit");
+    if (C.kw.rod) out.push("<b>Mend " + C.kw.rod + "</b> — heals your lantern each turn");
+    if (C.kw.sluger) out.push("<b>Devour</b> — grows with every kill");
+    if (C.kw.ambush) out.push("<b>Ambush " + C.kw.ambush + "</b> — hurts whatever lands opposite");
+    if (!same && !C.kw.flok) out.push("The only " + LN + " spirit in your deck");
+    if (!out.length) out.push("<b>" + C.a + "/" + C.h + "</b> for " + C.c + " — solid and simple");
+    return out.slice(0, 2).join("<br>");
+  }
+  function firstDeckScreen() {
+    var L = S.seen.firstlight || "glod", deck = E.draftCore(S.coll, L), picks = 0, PICKS = 3, busy = false, passed = [];
+    var el = h('<div class="screen fdeck"><div class="hud"><h2 style="margin:0">Your first deck</h2><span class="pill" id="fdn"></span></div>' +
+      '<div class="dim fdlead">Pick the last ' + PICKS + ' spirits yourself. Each choice changes how your deck fights.</div>' +
+      '<div class="fdstrip"></div><div id="elmix" class="elmix"></div>' +
+      '<div class="fdq" id="fdq"></div><div class="fdpair"></div>' +
+      '<div class="bottom"><div class="dim" style="text-align:center" id="fdhint"></div><div class="row" id="btns"></div></div></div>');
+    var strip = el.querySelector(".fdstrip"), pairEl = el.querySelector(".fdpair");
+    function drawDeck(added, glow) {
+      strip.innerHTML = "";
+      deck.forEach(function (id, i) {
+        var g = glow && i !== deck.length - 1 && syn(D.BY[glow], D.BY[id]);
+        var w = h(cardHTML(id, { cls: (added && i === deck.length - 1 ? "fdnew" : "") + (g ? " syn" : "") }));
+        strip.appendChild(w);
+      });
+      el.querySelector("#fdn").textContent = deck.length + "/15";
+      var ec = { glod: 0, taage: 0, rod: 0 }; deck.forEach(function (id) { if (ec[D.BY[id].el] !== undefined) ec[D.BY[id].el]++; });
+      el.querySelector("#elmix").innerHTML = "<span class='e glod'>🔥 Blaze " + ec.glod + "</span><span class='e taage'>🌫 Mist " + ec.taage + "</span><span class='e rod'>🌱 Root " + ec.rod + "</span>";
+    }
+    function finish() {
+      while (deck.length < 15) { var f = E.draftPair(deck, S.coll); if (!f.length) break; deck.push(f[0]); }
+      if (E.validDeck(deck, S.coll)) S.deck = deck.slice();
+      save(); T("progress", { step: "firstdeck", n: S.deck.length });
+      el.querySelector("#fdq").textContent = "Your deck is ready!";
+      pairEl.innerHTML = "";
+      el.querySelector("#fdhint").innerHTML = "You can change it any time under <b>Deck</b>.";
+      var go = h('<button class="btn">Set sail</button>');
+      go.onclick = function () { SFX.tap(); home(); };
+      el.querySelector("#btns").appendChild(go);
+    }
+    function nextPair() {
+      if (picks >= PICKS) return finish();
+      // Et kort, du har sagt nej til, kommer ikke igen (hvis der er andre at vælge imellem).
+      var pr = E.draftPair(deck, S.coll, passed); if (pr.length < 2) pr = E.draftPair(deck, S.coll);
+      if (!pr.length) return finish();
+      el.querySelector("#fdq").innerHTML = "Choice <b>" + (picks + 1) + "</b> of " + PICKS + " — which one joins your deck?";
+      pairEl.innerHTML = "";
+      pr.forEach(function (id) {
+        var C = D.BY[id];
+        var b = h('<button class="fdopt" aria-label="Choose ' + esc(C.n) + '">' + cardHTML(id) + '<span class="fdwhy">' + draftWhy(id, deck) + "</span></button>");
+        b.onclick = function () {
+          if (busy) return; busy = true; ac(); SFX.play();
+          b.classList.add("chosen"); pairEl.querySelectorAll(".fdopt").forEach(function (o) { if (o !== b) o.classList.add("gone"); });
+          T("first_draft", { pick: id, from: pr, n: picks + 1 }); pr.forEach(function (x) { if (x !== id) passed.push(x); });
+          setTimeout(function () {
+            deck.push(id); picks++; drawDeck(true, id); busy = false;
+            var ns = deck.filter(function (x, i) { return i < deck.length - 1 && syn(C, D.BY[x]); }).length;
+            el.querySelector("#fdhint").innerHTML = ns ? "<span style='color:#8dffb0'>✦ " + esc(C.n) + " works with " + ns + " glowing spirit" + (ns === 1 ? "" : "s") + "</span>" : "";
+            nextPair();
+          }, 380);
+        };
+        pairEl.appendChild(b);
+      });
+    }
+    drawDeck(false); nextPair(); show(el);
   }
 
   // Gnister + banner + rystelse, når et sjældent/mytisk kort vendes.

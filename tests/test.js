@@ -240,4 +240,15 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
   ok(!E.canDrift(b, 2, 3), "én drift pr. ånd pr. tur"); E.play(b, 0, 3); ok(!E.canDrift(b, 2, 3), "ikke til en optaget plads");
   b.s[0].lys = 0; ok(!E.canDrift(b, 3, 2) && !E.canDrift(b, 2, 1), "drift kræver lys");
   E.endTurn(b); E.aiTurn(b); ok(b.who === 0 && E.canDrift(b, 2, 1) === !b.s[0].board[1] || b.over, "ny tur: kan drive igen"); }
+// 0.29.0 (nat 20): dit første deck — 12 kort + 3 valg fra par. Uanset valg: 15 kort, gyldigt deck, to forskellige muligheder.
+{ const ST = ["g1","g1","g2","g3","t1","t2","t3","r1","r2","r3","n1","n1"], KIN = { glod: "g2", taage: "t3", rod: "r3" };
+  for (let g = 0; g < 60; g++) {
+    const L = ["glod","taage","rod"][g % 3], r = E.rng(g * 7 + 3), coll = {}, add = id => coll[id] = Math.min(E.deckLimit(id), (coll[id] || 0) + 1);
+    ST.forEach(add); const p1 = E.openPack(r, L, true, { coll }); p1[0] = KIN[L]; p1.forEach(add); E.openPack(r, L, true, { coll }).forEach(add);
+    const deck = E.draftCore(coll, L); ok(deck.length === 12, "første deck: kerne på 12 (" + deck.length + ")");
+    for (let k = 0; k < 3; k++) { const pr = E.draftPair(deck, coll); ok(pr.length === 2 && pr[0] !== pr[1], "første deck: et par med to forskellige (" + pr + ")"); deck.push(pr[(g + k) % pr.length]); }
+    ok(deck.length === 15 && E.validDeck(deck, coll), "første deck: 15 kort og gyldigt");
+    ok(deck.filter(id => D.BY[id].c >= 5).length <= 2 && deck.filter(id => D.BY[id].c >= 4).length <= 4, "første deck: kurven holder");
+    ok(deck.filter(id => D.BY[id].c <= 2).length >= 5, "første deck: mindst 5 billige kort");
+  } }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

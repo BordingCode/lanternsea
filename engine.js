@@ -250,7 +250,16 @@
         if (unseen.length) pool = unseen;
       }
       var fresh = pool.filter(function (c) { return got.indexOf(c.id) < 0; }); if (fresh.length) pool = fresh;
-      var w = pool.map(function (c) { return opt.coll && !opt.coll[c.id] ? 2 : 1; }), tot = w.reduce(function (a, b) { return a + b; }, 0), x = r() * tot;
+      // 0.29.0: har du allerede fuldt op af ALLE lysets kort i denne sjældenhed, kommer en ånd fra et andet lys i stedet for en dublet.
+      // (Gælder kun almindelige/ualmindelige pladser; den sjældne finale har sin egen regel ovenfor.)
+      if (opt.coll && (rar === "c" || rar === "u") && el !== "star" && el !== "deep" && pool.every(function (c) { return (opt.coll[c.id] || 0) >= deckLimit(c.id); })) {
+        // En ren pakke (de to første) lover kun dit lys: dér kommer i stedet en ualmindelig ånd fra lyset, hvis der er en.
+        var stray = D.CARDS.filter(function (c) { return (pure ? c.el === el && (c.r === "c" || c.r === "u") : c.r === rar) && !c.sea && !c.set && (opt.coll[c.id] || 0) < deckLimit(c.id) && got.indexOf(c.id) < 0; });
+        if (stray.length) pool = stray;
+      }
+      // 0.29.0 (dommer nat 19: "de fleste kort i en pakke er dubletter, der smelter til glimmer"): et kort, du allerede har
+      // så mange af, som et deck må have, kommer sjældent (vægt 0,2) — en ny ånd 2, en du kan bruge en kopi mere af 1.
+      var w = pool.map(function (c) { if (!opt.coll) return 1; var n = opt.coll[c.id] || 0; return !n ? 2 : n >= deckLimit(c.id) ? 0.2 : 1; }), tot = w.reduce(function (a, b) { return a + b; }, 0), x = r() * tot;
       for (var i = 0; i < pool.length; i++) { x -= w[i]; if (x < 0) break; }
       var id = pool[Math.min(i, pool.length - 1)].id; got.push(id); return id;
     }
@@ -284,6 +293,43 @@
     fix(function (c) { return c <= 1; }, 2, function (c) { return c >= 3; });
     while (deck.length < size && left.length) { var k = left.findIndex(function (id) { return D.BY[id].c < 4; }); deck.push(left.splice(k < 0 ? 0 : k, 1)[0]); }
     return deck;
+  }
+  // Første deck (0.29.0, nat 20 — dommer: "lad spilleren selv tage de første deck-valg i stedet for auto-deck").
+  // Kernen er 12 kort fra autoDeck; de sidste 3 vælger spilleren, ét par ad gangen. Parret er to forskellige
+  // slags kort (forskellige nøgleord), begge gode for decket, så valget er en spillestil — ikke en fælde.
+  function draftRole(C) { return Object.keys(C.kw).filter(function (k) { return k !== "kindle"; }).sort().join(",") + (C.kw.kindle ? "+k" : ""); }
+  function draftPair(deck, coll, skip) {
+    var have = {}, big = 0, heavy = 0, cheap = 0;
+    deck.forEach(function (id) { have[id] = (have[id] || 0) + 1; var c = D.BY[id].c; if (c >= 5) big++; if (c >= 4) heavy++; if (c <= 2) cheap++; });
+    var RO = { c: 0, u: 1, r: 2, m: 3 }, cnt = {};
+    deck.forEach(function (x) { D.lights(D.BY[x]).forEach(function (e) { cnt[e] = (cnt[e] || 0) + 1; }); });
+    var main = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
+    var sc = function (C) {
+      var s = RO[C.r] * 3 + C.a + C.h - C.c * 1.6 + (main && D.hasLight(C, main) ? 8 : 0);
+      if (C.kw.flok) s += deck.filter(function (x) { return D.shareLight(C, D.BY[x]); }).length * 0.5;
+      return s;
+    };
+    var cands = D.CARDS.filter(function (C) {
+      var n = have[C.id] || 0;
+      if (n >= Math.min(coll[C.id] || 0, deckLimit(C.id)) || (skip && skip.indexOf(C.id) >= 0)) return false;
+      if (C.c >= 5 && (big >= 2 || heavy >= 4)) return false;
+      if (C.c === 4 && heavy >= 4) return false;
+      return true;
+    }).sort(function (a, b) { return sc(b) - sc(a); });
+    if (!cands.length) return [];
+    // A: det bedste kort i deckets lys (Kin/Kindle vokser). B: det bedste kort fra et andet lys (ofte en sjælden, du lige har trukket)
+    // — eller, hvis alt er samme lys, en anden slags kort. Klassisk deckbygning: samhold mod rå styrke.
+    var on = cands.filter(function (C) { return main && D.hasLight(C, main); }), off = cands.filter(function (C) { return !(main && D.hasLight(C, main)); });
+    var A = on[0] || cands[0], B = off.filter(function (C) { return C !== A; })[0] || cands.filter(function (C) { return C !== A && draftRole(C) !== draftRole(A); })[0] || cands.filter(function (C) { return C !== A; })[0];
+    return B ? [A.id, B.id] : [A.id];
+  }
+  // Kernen: autoDeck(15) minus de 3 svageste kort i dit lys, der koster 2+ — de kommer tilbage som valg (mod et kort fra et andet lys).
+  function draftCore(coll, prefer) {
+    var full = autoDeck(coll, prefer), RO = { c: 0, u: 1, r: 2, m: 3 };
+    var sc = function (C) { return RO[C.r] * 3 + C.a + C.h - C.c * 1.6; };
+    var idx = full.map(function (id, i) { return i; }).filter(function (i) { var C = D.BY[full[i]]; return C.c >= 2 && (!prefer || D.hasLight(C, prefer)); })
+      .sort(function (a, b) { return sc(D.BY[full[a]]) - sc(D.BY[full[b]]); }).slice(0, 3);
+    return full.filter(function (id, i) { return idx.indexOf(i) < 0; });
   }
   // Byt ind (0.22.0, nat 15): hvilke kort i decket er de bedste at bytte ud for `id`? De svageste først — kort uden
   // samme lys som det nye straffes ikke, men kort MED samme lys holdes (de giver Kin/Kindle). Returnerer op til n indeks.
@@ -332,6 +378,6 @@
     setSea(s.sea);
     return s;
   }
-  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, canDrift: canDrift, drift: drift, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, firstFight: firstFight, lessonOrder: lessonOrder, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
+  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, canDrift: canDrift, drift: drift, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, draftCore: draftCore, draftPair: draftPair, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, firstFight: firstFight, lessonOrder: lessonOrder, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
   if (typeof module !== "undefined") module.exports = api; else root.ENG = api;
 })(this);

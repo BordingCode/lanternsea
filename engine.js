@@ -259,7 +259,7 @@
       }
       // 0.29.0 (dommer nat 19: "de fleste kort i en pakke er dubletter, der smelter til glimmer"): et kort, du allerede har
       // så mange af, som et deck må have, kommer sjældent (vægt 0,2) — en ny ånd 2, en du kan bruge en kopi mere af 1.
-      var w = pool.map(function (c) { if (!opt.coll) return 1; var n = opt.coll[c.id] || 0; return !n ? 2 : n >= deckLimit(c.id) ? 0.2 : 1; }), tot = w.reduce(function (a, b) { return a + b; }, 0), x = r() * tot;
+      var w = pool.map(function (c) { if (!opt.coll) return 1; var n = opt.coll[c.id] || 0; return !n ? 2 : n >= deckLimit(c.id) ? 0.2 : c.r === "r" ? 0.5 : 1; }), tot = w.reduce(function (a, b) { return a + b; }, 0), x = r() * tot;
       for (var i = 0; i < pool.length; i++) { x -= w[i]; if (x < 0) break; }
       var id = pool[Math.min(i, pool.length - 1)].id; got.push(id); return id;
     }
@@ -273,7 +273,9 @@
   function autoDeck(coll, prefer, size) {
     size = size || 15;
     var RO = { c: 0, u: 1, r: 2, m: 3 }, pool = [];
-    D.CARDS.forEach(function (c) { for (var i = 0; i < Math.min(coll[c.id] || 0, deckLimit(c.id)); i++) pool.push(c.id); });
+    // 0.30.0 (nat 21, dommer: "to The Cinder King i første deck ser forkert ud"): et automatisk deck tager højst ét af hvert
+    // sjældent kort — to dyre 5'ere fra start gør hånden tung. Spilleren kan selv lægge nr. 2 ind under Deck.
+    D.CARDS.forEach(function (c) { for (var i = 0; i < Math.min(coll[c.id] || 0, c.r === "r" ? 1 : deckLimit(c.id)); i++) pool.push(c.id); });
     var score = function (C) { return RO[C.r] * 3 + C.a + C.h - C.c * 1.6 + (prefer && D.hasLight(C, prefer) ? 12 : 0); };
     pool.sort(function (a, b) { return score(D.BY[b]) - score(D.BY[a]); });
     var deck = [], big = 0, heavy = 0;
@@ -320,15 +322,17 @@
     // A: det bedste kort i deckets lys (Kin/Kindle vokser). B: det bedste kort fra et andet lys (ofte en sjælden, du lige har trukket)
     // — eller, hvis alt er samme lys, en anden slags kort. Klassisk deckbygning: samhold mod rå styrke.
     var on = cands.filter(function (C) { return main && D.hasLight(C, main); }), off = cands.filter(function (C) { return !(main && D.hasLight(C, main)); });
-    var A = on[0] || cands[0], B = off.filter(function (C) { return C !== A; })[0] || cands.filter(function (C) { return C !== A && draftRole(C) !== draftRole(A); })[0] || cands.filter(function (C) { return C !== A; })[0];
+    // 0.30.0 (nat 21): B er det fremmede kort, der er tættest på A i styrke — så valget er en retning, ikke "det bedste kort".
+    var A = on[0] || cands[0], offB = off.filter(function (C) { return C !== A; }).sort(function (a, b) { return Math.abs(sc(a) - sc(A)) - Math.abs(sc(b) - sc(A)); });
+    var B = offB[0] || cands.filter(function (C) { return C !== A && draftRole(C) !== draftRole(A); })[0] || cands.filter(function (C) { return C !== A; })[0];
     return B ? [A.id, B.id] : [A.id];
   }
   // Kernen: autoDeck(15) minus de 3 svageste kort i dit lys, der koster 2+ — de kommer tilbage som valg (mod et kort fra et andet lys).
-  function draftCore(coll, prefer) {
+  function draftCore(coll, prefer, k) {
     var full = autoDeck(coll, prefer), RO = { c: 0, u: 1, r: 2, m: 3 };
     var sc = function (C) { return RO[C.r] * 3 + C.a + C.h - C.c * 1.6; };
     var idx = full.map(function (id, i) { return i; }).filter(function (i) { var C = D.BY[full[i]]; return C.c >= 2 && (!prefer || D.hasLight(C, prefer)); })
-      .sort(function (a, b) { return sc(D.BY[full[a]]) - sc(D.BY[full[b]]); }).slice(0, 3);
+      .sort(function (a, b) { return sc(D.BY[full[a]]) - sc(D.BY[full[b]]); }).slice(0, k || 3);
     return full.filter(function (id, i) { return idx.indexOf(i) < 0; });
   }
   // Byt ind (0.22.0, nat 15): hvilke kort i decket er de bedste at bytte ud for `id`? De svageste først — kort uden

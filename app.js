@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.29.1";
+  var VERSION = "0.30.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -566,7 +566,7 @@
   }
 
   // ---------- dit første deck (0.29.0, nat 20) ----------
-  // 12 kort er lagt; tre gange vælger du mellem to: et kort i dit lys (Kin/Kindle vokser) eller et fra et andet lys.
+  // 10 kort er lagt (0.30.0: før 12 — dommer nat 20: "12 af 15 fyldt automatisk"); fem gange vælger du mellem to: et kort i dit lys (Kin/Kindle vokser) eller et fra et andet lys.
   // Under hvert kort står, hvad det giver i DETTE deck — kombinationerne bliver noget, du vælger, ikke noget der sker.
   function draftWhy(id, deck) {
     var C = D.BY[id], O = deck.map(function (x) { return D.BY[x]; }), out = [];
@@ -585,7 +585,7 @@
     return out.slice(0, 2).join("<br>");
   }
   function firstDeckScreen() {
-    var L = S.seen.firstlight || "glod", deck = E.draftCore(S.coll, L), picks = 0, PICKS = 3, busy = false, passed = [];
+    var L = S.seen.firstlight || "glod", PICKS = 5, deck = E.draftCore(S.coll, L, PICKS), picks = 0, busy = false, passed = [];
     var el = h('<div class="screen fdeck"><div class="hud"><h2 style="margin:0">Your first deck</h2><span class="pill" id="fdn"></span></div>' +
       '<div class="dim fdlead">Pick the last ' + PICKS + ' spirits yourself. Each choice changes how your deck fights.</div>' +
       '<div class="fdstrip"></div><div id="elmix" class="elmix"></div>' +
@@ -612,7 +612,9 @@
       var C = deck.map(function (x) { return D.BY[x]; }), kw = function (k) { return C.filter(function (c) { return c.kw[k]; }).length; };
       var ec2 = {}; C.forEach(function (c) { ec2[c.el] = (ec2[c.el] || 0) + 1; }); var top = Object.keys(ec2).sort(function (a, b) { return ec2[b] - ec2[a]; })[0];
       var sum = [];
-      if (kw("flok") || kw("kindle")) sum.push("<b>" + (kw("flok") + kw("kindle")) + "</b> Kin/Kindle spirits, and <b>" + ec2[top] + "</b> " + D.EL[top] + " to feed them");
+      // 0.30.0: kun Kin/Kindle i deckets hovedlys tælles (en Blaze-Kindle i et Root-deck bliver ikke fodret af Root).
+      var kk = C.filter(function (c) { return (c.kw.flok || c.kw.kindle) && D.hasLight(c, top); }).length;
+      if (kk) sum.push("<b>" + kk + "</b> " + D.EL[top] + " Kin/Kindle spirits, and <b>" + ec2[top] + "</b> " + D.EL[top] + " to feed them");
       if (kw("rally")) sum.push("<b>" + kw("rally") + "</b> Rally — place them between your strongest");
       if (kw("gnist")) sum.push("<b>" + kw("gnist") + "</b> Spark — they hit as they land");
       if (kw("taage")) sum.push("<b>" + kw("taage") + "</b> Veil — they survive the first blow");
@@ -1195,6 +1197,22 @@
       mid.innerHTML = "Your spirits attack… <b class='tally'>⚔ " + tally.n + "</b>";
       var tb = mid.querySelector(".tally"); if (tb) { tb.classList.remove("bump"); void tb.offsetWidth; tb.classList.add("bump"); }
     }
+    // 0.30.0 (nat 21, dommer: "vis tydeligere, hvad der skete i en tur"): efter fjendens tur én linje om, hvad den gjorde ved DIG —
+    // og hvad dine ånder tog i stedet for lygten, så det kan ses, at en ånd foran en fjende er et skjold.
+    var foeRecap = "";
+    function recapFoe(evs) {
+      var face = 0, blocked = 0, lost = [];
+      evs.forEach(function (e) {
+        if (e.t === "face" && e.si === 0) face += e.n;
+        if (e.t === "hit" && e.si === 0) blocked += e.n;
+        if (e.t === "die" && e.si === 0 && D.BY[e.id]) lost.push(D.BY[e.id].n);
+      });
+      var out = [];
+      if (face) out.push("<b style='color:#ff8a8a'>−" + face + " to your lantern</b>");
+      if (blocked) out.push("<b style='color:#8dffb0'>🛡 your spirits took " + blocked + "</b>");
+      if (lost.length) out.push(esc(lost.slice(0, 2).join(", ")) + (lost.length > 2 ? " +" + (lost.length - 2) : "") + " fell");
+      return out.length ? "<span class='frecap'>" + (wild ? "Their turn: " : esc(isl.foe) + ": ") + out.join(" · ") + "</span>" : "";
+    }
     function tallyEnd() {
       var t = tally; tally = null;
       if (!t || !t.n || b.over) return Promise.resolve();
@@ -1340,9 +1358,10 @@
         mid.textContent = wild ? "The wild spirits move…" : isl.foe + "'s turn…";
         return wait(350).then(function () {
           var s2 = b.log.length; E.aiTurn(b);
-          return animate(b.log.slice(s2)).then(function () { turnShown = {}; starCheck([], b.log.slice(s2)); myStart = b.log.length; });
+          return animate(b.log.slice(s2)).then(function () { turnShown = {}; starCheck([], b.log.slice(s2)); foeRecap = recapFoe(b.log.slice(s2)); myStart = b.log.length; });
         }).then(function () {
           mid.textContent = b.over ? "" : b.trait === "fog" ? "Fog hides the pilot's plan" : (b.plan && b.plan.length ? "Faded cards: " + (wild ? "the spirits’" : "the warden’s") + " next move" : "Your turn — light: " + b.s[0].lys);
+          if (!b.over && foeRecap) mid.innerHTML = foeRecap + "<br>" + esc(mid.textContent);
           after();
         });
       });

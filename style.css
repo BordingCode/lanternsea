@@ -241,7 +241,7 @@ button.pill{min-height:40px;min-width:44px;display:inline-flex;align-items:cente
 .btn.choice small{font-weight:600;font-size:13px;opacity:.85}
 .card.unknown.sea{opacity:.8;border-style:dashed;border-color:#6fc3ff}
 .card.unknown.sea .q{font-size:2.4em}
-@media (min-width:700px){.stopcards .gift{--w:200px}.shop{--w:170px;gap:16px}.vista{height:230px;max-width:640px}.peek{--w:96px}.route{max-width:560px;margin:0 auto;width:100%}}
+@media (min-width:700px){.stopcards .gift{--w:200px}.shop{--w:170px;gap:16px}.vista{height:230px;max-width:640px}.peek{--w:96px}.route{max-width:720px;margin:0 auto;width:100%}}
 .hand>.card:first-child{margin-left:auto}.hand>.card:last-child{margin-right:auto} /* centreret, men ingen afskårne kort ved overløb */
 .vista{position:relative;width:100%;max-width:520px;height:150px;border-radius:16px;overflow:hidden;margin-bottom:6px;background:#0b1020}
 .vista .scene{position:absolute;inset:0;width:100%;height:100%}
@@ -282,10 +282,10 @@ button.pill{min-height:40px;min-width:44px;display:inline-flex;align-items:cente
 .sailboat{position:fixed;z-index:25;font-size:30px;transform:translate(-50%,-50%);transition:left .7s ease-in-out,top .7s ease-in-out;pointer-events:none;filter:drop-shadow(0 0 10px #ffd27a)}
 @media (min-width:700px){
   .route{justify-content:space-evenly;max-height:900px}
-  .node{min-height:170px;padding:16px 12px}
-  .node .ni{font-size:48px}
-  .node b{font-size:20px}
-  .node small{font-size:15px}
+  .node{min-height:200px;padding:18px 14px;gap:6px}
+  .node .ni{font-size:60px}
+  .node b{font-size:23px}
+  .node small{font-size:17px}
   .port{font-size:17px;padding:8px 18px}
   .lead{font-size:21px}
 }

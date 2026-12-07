@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.30.1";
+  var VERSION = "0.31.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -770,7 +770,7 @@
   function deckScreen() {
     var filter = "all", focus = null;
     var el = h('<div class="screen"><div class="hud"><h2 style="margin:0">Your deck</h2><div class="row"><div class="curve"></div><span class="pill" id="cnt"></span></div></div>' +
-      '<div class="dim" style="font-size:13px;margin:4px 0 8px">Tap a spirit to add it. Tap − to remove. 12–20 cards.</div><div id="elmix" class="elmix"></div><div id="reach" class="reach"></div>' +
+      '<div class="dim" style="font-size:13px;margin:4px 0 8px">Tap a spirit to add it. Tap − to remove. 12–20 cards. <span class="feed hi inl">🔗</span> = spirits in your deck that feed a Kin/Kindle card.</div><div id="elmix" class="elmix"></div><div id="reach" class="reach"></div>' +
       '<div class="filters"><button class="chip on" data-f="all">All</button><button class="chip" data-f="deck">In deck</button><button class="chip" data-f="glod">Blaze</button><button class="chip" data-f="taage">Mist</button><button class="chip" data-f="rod">Root</button>' + (S.seen.deep ? '<button class="chip" data-f="dyb">Deep</button>' : "") + '<button class="chip" data-f="missing">Missing</button></div>' +
       '<div class="grid"></div><div class="info" id="dinfo">Tap a card to read it.</div>' +
       '<div class="bottom" style="margin-top:8px"><div class="row"><button class="btn sec" id="auto">Build for me</button><button class="btn" id="back">Done</button></div></div></div>');
@@ -788,6 +788,12 @@
         if (c.set === 3 && !o && !S.seen.deep) return;
         if (["glod", "taage", "rod", "dyb"].indexOf(filter) >= 0 && !D.hasLight(c, filter)) return;
         var wrap = h('<div style="position:relative">' + cardHTML(c.id, { cls: (o ? (d ? "" : "notin") : "unowned") + ((focus && o && focus !== c.id && syn(D.BY[focus], c)) || (starFocus && o && !focus && STARS.piece(starFocus, c)) ? " syn" : "") + (focus === c.id ? " focus" : ""), badge: o ? d + "/" + o : "?" }) + "</div>");
+        // 0.31.0 (nat 21, dommer: "vis tydeligere hvorfor Kin-kort kræver flere Blaze-venner"): et Kin/Kindle-kort viser,
+        // hvor mange af decket der fodrer det — 🔗 12 på Coalcub i et Blaze-deck, 🔗 1 på Mirror Gull. Grøn ≥ 7, gul 4–6, rød ≤ 3.
+        if (o && (c.kw.flok || c.kw.kindle)) {
+          var fd = 0, skip1 = d > 0; S.deck.forEach(function (x) { if (x === c.id && skip1) { skip1 = false; return; } if (D.shareLight(c, D.BY[x])) fd++; });
+          wrap.appendChild(h('<span class="feed ' + (fd >= 7 ? "hi" : fd >= 4 ? "mid" : "lo") + '" title="' + fd + ' ' + esc(D.lightName(c)) + ' spirits in your deck feed it">🔗 ' + fd + "</span>"));
+        }
         if (d) {
           var minus = h('<button class="chip" style="position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);padding:0 16px;line-height:24px;font-size:18px;background:#5a1f12">−</button>');
           minus.onclick = function (ev) { ev.stopPropagation(); S.deck.splice(S.deck.indexOf(c.id), 1); save(); SFX.tap(); render(); };

@@ -313,7 +313,7 @@
     };
     var cands = D.CARDS.filter(function (C) {
       var n = have[C.id] || 0;
-      if (n >= Math.min(coll[C.id] || 0, deckLimit(C.id)) || (skip && skip.indexOf(C.id) >= 0)) return false;
+      if (n >= Math.min(coll[C.id] || 0, C.r === "r" ? 1 : deckLimit(C.id)) || (skip && skip.indexOf(C.id) >= 0)) return false; // 0.31.0: heller ikke 2 ens sjældne som valg
       if (C.c >= 5 && (big >= 2 || heavy >= 4)) return false;
       if (C.c === 4 && heavy >= 4) return false;
       return true;

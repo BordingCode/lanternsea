@@ -594,3 +594,9 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .fdsum{font-size:14px;line-height:1.6;color:#dfe3ff;background:#141b33cc;border:1px solid #8dffb044;border-radius:12px;padding:10px 14px;margin:6px auto;max-width:460px}
 .fdsum b{color:#8dffb0}
 @media (min-width:700px){.fdsum{font-size:17px}}
+
+/* 0.31.0 (nat 21): 🔗 N på Kin/Kindle-kort i deck-skærmen — hvor mange af decket fodrer det */
+.feed{position:absolute;right:4px;top:38%;z-index:3;pointer-events:none;font-size:12px;font-weight:800;line-height:1;padding:4px 6px;border-radius:10px;background:#0d1226e6;border:1px solid;box-shadow:0 1px 4px #000a}
+.feed.hi{color:#8dffb0;border-color:#8dffb0aa}.feed.mid{color:#ffd27a;border-color:#ffd27aaa}.feed.lo{color:#ff8a8a;border-color:#ff8a8aaa}
+.feed.inl{position:static;display:inline-block;padding:1px 4px;font-size:11px;box-shadow:none}
+@media (min-width:700px){.feed{font-size:15px;padding:5px 8px}}

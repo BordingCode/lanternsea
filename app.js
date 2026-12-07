@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.30.0";
+  var VERSION = "0.30.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -571,7 +571,7 @@
   function draftWhy(id, deck) {
     var C = D.BY[id], O = deck.map(function (x) { return D.BY[x]; }), out = [];
     var same = O.filter(function (o) { return D.shareLight(C, o); }).length, LN = D.lightName(C);
-    if (C.kw.flok) out.push("<b>Kin</b> — +1 attack per " + LN + " ally beside it on the board (" + same + " in your deck)");
+    if (C.kw.flok) out.push("<b>Kin</b> — +1 attack for every other " + LN + " spirit you have on the board (" + same + " in your deck)");
     else if (C.kw.kindle) out.push("<b>Kindle</b> — grows when you play " + LN + " (" + same + " in deck)");
     else { var kin = O.filter(function (o) { return (o.kw.flok || o.kw.kindle) && D.shareLight(C, o); }).length; if (kin) out.push("<b>Feeds " + kin + "</b> Kin/Kindle spirit" + (kin === 1 ? "" : "s") + " of yours"); }
     if (C.kw.rally) out.push("<b>Rally</b> — +1 attack to spirits beside it");

@@ -67,8 +67,8 @@ h2{margin:4px 0 8px;font-size:20px}
 /* pakke */
 .packzone{flex:1;display:grid;place-items:center;position:relative}
 .pack{width:190px;height:270px;border-radius:14px;background:linear-gradient(135deg,#3b2b66,#1b2445 40%,#4a2d1a);border:3px solid #c9a86a;position:relative;box-shadow:0 0 40px #ffb34755;display:grid;place-items:center;overflow:hidden}
-.pack::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#fff4 48%,transparent 60%);background-size:250% 100%;animation:holo 2.5s linear infinite}
-.pack .lbl{font-weight:900;color:var(--gold);text-align:center;font-size:20px;text-shadow:0 2px 6px #000}
+.pack::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#fff4 48%,transparent 60%);background-size:250% 100%;animation:holo 2.5s linear infinite}
+.pack .lbl{position:relative;z-index:1;font-weight:900;color:var(--gold);text-align:center;font-size:20px;text-shadow:0 2px 6px #000}
 .pack.shake{animation:shake .5s}
 .pack.tear{animation:tear .45s forwards}
 @keyframes shake{20%{transform:rotate(-4deg)}40%{transform:rotate(4deg) scale(1.03)}60%{transform:rotate(-3deg)}80%{transform:rotate(2deg) scale(1.05)}}

@@ -209,3 +209,9 @@ med konsekvens i dommerens første minutter, i stedet for at nye kort bare ligge
   Første gang: +1 pakke (som før). Jagten koster: jæger 24 % / 81 % sejre mod grådig 14 % / 87 % på ø 1.
 - **Afvist:** "fyrets stråle" (+1 angreb i en oplyst bane, der fejer) — gav færre gode valg (viden/beslutninger-i-kamp.md).
 - Efter en vild kamp: "Put X in your deck" (byt-arket), "Sail on" står sidst.
+
+## Nat 21 (0.30.0–0.31.0)
+- **Dit første deck:** kerne 10 + 5 valg. Hvert par = et kort i dit lys (fodrer Kin/Kindle) mod det fremmede kort tættest på i styrke. Aldrig 2 ens sjældne (auto eller valg).
+- **Fjendens tur i én linje** i midten: −N til lygten · 🛡 dine ånder tog M · X faldt.
+- **Deck-skærmen:** 🔗 N på Kin/Kindle-kort = antal kort i decket, der fodrer det (grøn ≥ 7, gul 4–6, rød ≤ 3).
+- Afvist: "vogterens vrede" i første kamp (målt: blokering betød intet).

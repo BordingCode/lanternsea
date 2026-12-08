@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.31.0";
+  var VERSION = "0.32.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -979,10 +979,24 @@
       var boost = 0; side.board.forEach(function (v, j) { if (v && j !== slot) boost += E.attackOf(side, j) - E.attackOf(view.s[0], j); });
       var nb = c.kw.shine ? [slot - 1, slot + 1].filter(function (j) { return view.s[0].board[j]; }).length : 0;
       var kd = kindleTargets(id, slot).length;
-      var line = amb && !c.kw.taage && amb >= c.h ? "<span style='color:#ff8a8a'>ambush kills it</span>" : kd ? "<span style='color:var(--gold)'>✧ Kindle +1/+1" + (kd > 1 ? " ×" + kd : "") + "</span>" : nb ? "<span style='color:var(--gold)'>✧ +" + c.kw.shine + "/+" + c.kw.shine + " to " + nb + "</span>" : boost > 0 ? "<span style='color:var(--gold)'>+" + boost + " ⚔ to allies</span>" : (foe || ghostAt(slot)) ? "<span style='color:#8dffb0'>🛡 blocks</span>" : "";
-      return '<div class="pv"><b class="' + (up ? "up" : "") + '">⚔ ' + a + "</b>" + line + "</div>";
+      var line = amb && !c.kw.taage && amb >= c.h ? "<span style='color:#ff8a8a'>ambush kills it</span>" : kd ? "<span style='color:var(--gold)'>✧ Kindle +1/+1" + (kd > 1 ? " ×" + kd : "") + "</span>" : nb ? "<span style='color:var(--gold)'>✧ +" + c.kw.shine + "/+" + c.kw.shine + " to " + nb + "</span>" : boost > 0 ? "<span style='color:var(--gold)'>+" + boost + " ⚔ to allies</span>" : "";
+      return '<div class="pv"><b class="' + (up ? "up" : "") + '">⚔ ' + a + "</b>" + line + fateHTML(slot) + "</div>";
+    }
+    // 0.32.0 Skæbnemærker (nat 22 — forskning: viden/kamp-der-kan-laeses.md; dommer: "mit første kort døde uden at jeg kunne læse hvorfor").
+    // Motoren spoler din tur + vogterens svar frem på en kopi: falder ånden, fælder den noget, hvor meget lygteliv redder den?
+    var fbase = null;
+    function fateHTML(slot) {
+      var f = E.fate(b, sel, slot, fbase); if (!f) return "";
+      var q = f.hidden ? "?" : "", bits = [];
+      if (f.win) return "<span class='fate win'>✦ wins!</span>";
+      if (f.kills.length) bits.push("<span class='fate kill'>✕ kills" + (f.kills.length > 1 ? " " + f.kills.length : "") + "</span>");
+      if (f.saves > 0) bits.push("<span class='fate save'>🛡 saves " + f.saves + "</span>");
+      bits.push(f.falls ? "<span class='fate fall'>☠ falls" + q + "</span>" : "<span class='fate live'>✓ lives" + q + "</span>");
+      return bits.join("");
     }
     function drawBoards() {
+      fbase = sel >= 0 && !busy ? E.simulate(b) : null;
+      var doom = !busy && !b.over && b.who === 0 ? E.doomed(b) : { me: [], foe: [] };
       if (dsel >= 0 && (busy || !b.s[0].board[dsel] || !driftsFrom(dsel).length)) dsel = -1;
       [b0, b1].forEach(function (bd, si) {
         var side = view.s[si];
@@ -990,7 +1004,7 @@
           var u = side.board[i];
           var bonus = u ? E.attackOf(side, i) - u.a : 0;
           var g = !u && si === 1 ? ghostAt(i) : null;
-          sl.innerHTML = u ? cardHTML(u.id, { unit: u, bonus: bonus }) : g === "?" ? '<div class="card ghost shroud"><div class="q">?</div><div class="badge">next</div></div>' : g ? cardHTML(g, { cls: "ghost", badge: "next" }) : "";
+          sl.innerHTML = u ? cardHTML(u.id, { unit: u, bonus: bonus }) + (si === 0 && doom.me.indexOf(i) >= 0 ? '<div class="doom" title="Falls if you end your turn now">☠ falls</div>' : "") : g === "?" ? '<div class="card ghost shroud"><div class="q">?</div><div class="badge">next</div></div>' : g ? cardHTML(g, { cls: "ghost", badge: "next" }) : "";
           var tgt = si === 0 && sel >= 0 && !u && !busy && E.canPlay(b, sel, i);
           sl.classList.toggle("target", tgt);
           sl.classList.toggle("guide", tgt && guiding() && !!(b.s[1].board[i] || ghostAt(i)));
@@ -1207,16 +1221,18 @@
     // og hvad dine ånder tog i stedet for lygten, så det kan ses, at en ånd foran en fjende er et skjold.
     var foeRecap = "";
     function recapFoe(evs) {
-      var face = 0, blocked = 0, lost = [];
+      var face = 0, blocked = 0, lost = [], by = {};
       evs.forEach(function (e) {
         if (e.t === "face" && e.si === 0) face += e.n;
         if (e.t === "hit" && e.si === 0) blocked += e.n;
-        if (e.t === "die" && e.si === 0 && D.BY[e.id]) lost.push(D.BY[e.id].n);
+        if (e.t === "play" && e.si === 1) by[e.slot] = e.id;
+        // 0.32.0 (dommer: "vis hvad der faldt og hvorfor"): hvem fældede den? Ånden overfor (den, der lige blev lagt, eller den, der stod der).
+        if (e.t === "die" && e.si === 0 && D.BY[e.id]) { var k = by[e.slot] || (b.s[1].board[e.slot] && b.s[1].board[e.slot].id); lost.push(k && D.BY[k] ? esc(D.BY[k].n) + " felled your " + esc(D.BY[e.id].n) : "your " + esc(D.BY[e.id].n) + " fell"); }
       });
       var out = [];
       if (face) out.push("<b style='color:#ff8a8a'>−" + face + " to your lantern</b>");
       if (blocked) out.push("<b style='color:#8dffb0'>🛡 your spirits took " + blocked + "</b>");
-      if (lost.length) out.push(esc(lost.slice(0, 2).join(", ")) + (lost.length > 2 ? " +" + (lost.length - 2) : "") + " fell");
+      if (lost.length) out.push(lost.slice(0, 2).join(", ") + (lost.length > 2 ? " +" + (lost.length - 2) + " more fell" : ""));
       return out.length ? "<span class='frecap'>" + (wild ? "Their turn: " : esc(isl.foe) + ": ") + out.join(" · ") + "</span>" : "";
     }
     function tallyEnd() {
@@ -1285,6 +1301,17 @@
     }
     // Tryk på din egen ånd: hvorfor har den det angreb, den har?
     function whyAtk(si, slot) {
+      return whyAtk0(si, slot) + (si === 0 ? doomWhy(slot) : "");
+    }
+    // 0.32.0: tryk på en ånd med "☠ falls" — hvem fælder den, hvis du slutter turen nu?
+    function doomWhy(slot) {
+      if (busy || b.over || b.who !== 0) return "";
+      if (E.doomed(b).me.indexOf(slot) < 0) return "";
+      var f = b.s[1].board[slot], pl = (b.plan || []).filter(function (m) { return m.slot === slot; })[0], hid = b.trait === "fog" || b.dark >= 3;
+      var k = f ? f.id : pl && !hid ? pl.id : null;
+      return "<br><span style='color:#ff8a8a'>☠ Falls if you end your turn now" + (k && D.BY[k] ? " — " + esc(D.BY[k].n) + " strikes it." : ".") + "</span> <span class='dim'>" + (b.drift ? "Drift it away — or let it fall and shield your lantern." : "Falling in front of a foe still shields your lantern.") + "</span>";
+    }
+    function whyAtk0(si, slot) {
       var side = b.s[si], u = side.board[slot]; if (!u) return "";
       var parts = bonusParts(side, slot); if (!parts.length) return "";
       var by = {}; parts.forEach(function (p) { by[p.k] = (by[p.k] || 0) + 1; });

@@ -16,6 +16,10 @@ const BOTS = {
   "én-kort": b => { const p = b.s[0], o = opts(b, p); if (o.length) { const x = o[Math.floor(b.r() * o.length)]; E.play(b, x[0], x[1]); } },
   // "Not yet!" (0.25.0): i første kamp kan turen ikke sluttes, mens et kort kan lægges — dyr-først må fortsætte.
   "dyr+NotYet": b => { for (let g = 0; g < 8 && !b.over; g++) { const n = b.s[0].hand.length; BOTS["dyr-først"](b); if (b.s[0].hand.length === n) break; } },
+  // 0.32.0 (nat 22): "læser" = én-kort, men vælger pladsen ud fra skæbnemærkerne (E.fate): sejr > fælder/redder uden at falde > overlever > resten.
+  "én-kort+læs": b => { const p = b.s[0], o = opts(b, p); if (!o.length) return; const hi = o[Math.floor(b.r() * o.length)][0];
+    const sc = x => { const f = E.fate(b, x[0], x[1]); if (!f) return 0; return f.win ? 100 : (f.falls ? 0 : 10) + (f.kills.length ? 5 : 0) + f.saves + f.dealt * 0.5; };
+    let best = null, bs = -Infinity; o.filter(x => x[0] === hi).forEach(x => { const v = sc(x); if (v > bs) { bs = v; best = x; } }); E.play(b, best[0], best[1]); },
   "dyr-først": b => { const p = b.s[0], o = opts(b, p); if (!o.length) return; let m = 0; o.forEach(x => { if (D.BY[p.hand[x[0]]].c > m) m = D.BY[p.hand[x[0]]].c; }); const c = o.filter(x => D.BY[p.hand[x[0]]].c === m); const x = c[Math.floor(b.r() * c.length)]; E.play(b, x[0], x[1]); },
 };
 function run(deck, bot, seed) {

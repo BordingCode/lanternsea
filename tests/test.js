@@ -254,4 +254,25 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
     ok(deck.filter(id => D.BY[id].c >= 5).length <= 2 && deck.filter(id => D.BY[id].c >= 4).length <= 4, "første deck: kurven holder");
     ok(deck.filter(id => D.BY[id].c <= 2).length >= 5, "første deck: mindst 5 billige kort");
   } }
+// 0.32.0 (nat 22): skæbnemærker — E.fate/E.doomed skal sige præcis det, der sker, når du lægger kortet og slutter turen.
+{ let n = 0, bad = 0, seen = { falls: 0, kills: 0, saves: 0 };
+  const DK = JSON.parse(fs.readFileSync(path.join(__dirname, "startdecks-nu.json")));
+  for (let g = 0; g < 400; g++) {
+    const isN = g % 4, b = E.newBattle(DK[g % DK.length], isN, 100 + g); E.startTurn(b);
+    for (let t = 0; t < 30 && !b.over; t++) {
+      if (b.who === 1) { E.aiTurn(b); continue; }
+      const o = []; b.s[0].hand.forEach((id, hi) => { for (let s = 0; s < 4; s++) if (E.canPlay(b, hi, s)) o.push([hi, s]); });
+      if (!o.length || t % 3 === 2) { E.endTurn(b); continue; }
+      const x = o[(g * 7 + t) % o.length], f = E.fate(b, x[0], x[1]); if (!f || f.hidden) { E.play(b, x[0], x[1]); E.endTurn(b); continue; }
+      const id = b.s[0].hand[x[0]], hp0 = b.s[0].hp, L0 = b.log.length; E.play(b, x[0], x[1]); if (!b.over) E.endTurn(b); if (!b.over && b.who === 1) E.aiTurn(b);
+      const ev = b.log.slice(L0), falls = ev.some(e => e.t === "die" && e.si === 0 && e.slot === x[1]), kills = ev.filter(e => e.t === "die" && e.si === 1 && e.slot === x[1]).map(e => e.id);
+      n++; if (falls !== f.falls || kills.join() !== f.kills.join() || (b.over === "win") !== f.win) { bad++; if (bad < 4) console.log("fate afviger", id, x, f, falls, kills, b.over); }
+      if (f.falls) seen.falls++; if (f.kills.length) seen.kills++; if (f.saves > 0) seen.saves++;
+    }
+  }
+  console.log("fate:", n, "træk tjekket,", bad, "afvigelser", JSON.stringify(seen)); ok(n > 500 && bad === 0, "fate = virkeligheden (" + (n - bad) + "/" + n + ")"); ok(seen.falls > 20 && seen.kills > 20 && seen.saves > 20, "fate dækker falls/kills/saves " + JSON.stringify(seen));
+  const b = E.newBattle(Array(12).fill("g1"), 0, 5, { lesson: 1 }); E.startTurn(b); b.plan = [{ id: "n1", slot: 0 }]; b.s[1].hand = ["n1"];
+  const f = E.fate(b, 0, 0); ok(f && f.falls && f.saves > 0, "Spark Mote overfor varslet Moth: falder, men redder lygten (" + JSON.stringify(f) + ")");
+  const g = E.fate(b, 0, 1); ok(g && !g.falls && g.saves === 0, "Spark Mote i åben bane: overlever, redder intet");
+  E.play(b, 0, 0); ok(E.doomed(b).me.join() === "0", "doomed: Spark Mote foran Moth"); }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

@@ -217,6 +217,45 @@
     endTurn(b);
     if (si === 1) planFoe(b);
   }
+  // Spol frem (0.32.0, nat 22 — forskning: viden/kamp-der-kan-laeses.md, Into the Breach: "vis hvad hver enhed vil gøre, før du binder dig").
+  // Kopi af kampen; fn(kopi) laver dine træk; så slutter din tur, og vogteren svarer efter sin plan. Planen skjules som i spillet
+  // (Fog: ingen plan; Darkness III: første kort er skjult) — hidden fortæller, at svaret kan være værre.
+  function simulate(b, fn) {
+    if (b.over || b.who !== 0) return null;
+    var r = b.r; b.r = null; var c = JSON.parse(JSON.stringify(b)); b.r = r;
+    var k = 1; c.r = function () { k = (k * 16807) % 2147483647; return (k % 100000) / 100000; }; c.log = [];
+    var hidden = false;
+    if (c.plan && b.trait === "fog") { c.plan = []; hidden = true; }
+    else if (c.plan && c.plan.length && b.dark >= 3) { c.plan = c.plan.slice(1); hidden = true; }
+    if (fn) fn(c);
+    if (!c.over) endTurn(c);
+    if (!c.over && c.who === 1) aiTurn(c);
+    c.hidden = hidden; return c;
+  }
+  // Hvad sker der med kortet hånd[hi] på plads `slot`, hvis du lægger det og slutter turen?
+  // falls: det dør (ambush, modslag); kills: fjender der dør i dens bane; saves: lygteliv sparet mod at lade pladsen stå tom;
+  // dealt: ekstra skade på vogterens lygte. Alt regnet af motoren selv, så det altid er sandt.
+  function fate(b, hi, slot, base) {
+    if (!canPlay(b, hi, slot)) return null;
+    base = base || simulate(b);
+    var w = simulate(b, function (c) { play(c, hi, slot); }); if (!w || !base) return null;
+    var falls = false, kills = [];
+    w.log.forEach(function (e) {
+      if (e.t === "die" && e.si === 0 && e.slot === slot) falls = true;
+      if (e.t === "die" && e.si === 1 && e.slot === slot) kills.push(e.id);
+    });
+    return { falls: falls, kills: kills, saves: w.s[0].hp - base.s[0].hp, dealt: base.s[1].hp - w.s[1].hp, win: w.over === "win", lose: w.over === "lose", hidden: w.hidden };
+  }
+  // Hvilke ånder på brættet falder, hvis du slutter turen nu? {me: [pladser], foe: [pladser]} (kun ånder, der står der nu).
+  function doomed(b, base) {
+    base = base || simulate(b); var out = { me: [], foe: [] }; if (!base || base.over === "win") return out; // vinder turen, er et fald ligegyldigt
+    base.log.forEach(function (e) {
+      if (e.t !== "die") return;
+      var L = e.si === 0 ? out.me : out.foe, u = b.s[e.si].board[e.slot];
+      if (u && u.id === e.id && L.indexOf(e.slot) < 0) L.push(e.slot);
+    });
+    return out;
+  }
   // Darkness (0.9.0): hver gang Den Sorte Fyr tændes, bliver Mørket dybere. Vogterne får +10 % liv pr. niveau (20 % gjorde Den Sorte Fyr umulig ved V — tests/moerke.js).
   var MAXDARK = 5;
   if (D.SEAS) setSea(0);
@@ -382,6 +421,6 @@
     setSea(s.sea);
     return s;
   }
-  var api = { maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, canDrift: canDrift, drift: drift, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, draftCore: draftCore, draftPair: draftPair, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, firstFight: firstFight, lessonOrder: lessonOrder, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
+  var api = { simulate: simulate, fate: fate, doomed: doomed, maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, canDrift: canDrift, drift: drift, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, draftCore: draftCore, draftPair: draftPair, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, firstFight: firstFight, lessonOrder: lessonOrder, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
   if (typeof module !== "undefined") module.exports = api; else root.ENG = api;
 })(this);

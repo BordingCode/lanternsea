@@ -153,6 +153,11 @@ h2{margin:4px 0 8px;font-size:20px}
 @keyframes hint{0%,100%{box-shadow:0 0 4px var(--g)}50%{box-shadow:0 0 16px 2px var(--g)}}
 .slotc.charge .back{animation:charge .5s infinite}
 .slotc.charge.m .back{animation:charge .25s infinite, rattle .12s infinite}
+/* 0.34.0 (dommer nat 22: "det store kort svarer ikke altid på første tryk" — det gjorde det, men opladningen lignede ingenting): trykket giver sig med det samme */
+.slotc.finale.charge .flip{animation:press .22s ease-out both}
+.slotc.finale.charge.r .back{animation:charge .5s infinite, rattle .2s infinite}
+.slotc.finale.charge .back{box-shadow:0 0 34px 8px var(--g)}
+@keyframes press{0%{transform:scale(1)}45%{transform:scale(.93)}100%{transform:scale(1.02)}}
 @keyframes rattle{25%{transform:translateX(-2px) rotate(-1deg)}75%{transform:translateX(2px) rotate(1deg)}}
 .spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:31;animation:spark .9s ease-out forwards}
 @keyframes spark{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}

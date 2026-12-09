@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.33.0";
+  var VERSION = "0.34.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -471,6 +471,9 @@
         var c = D.BY[id], fin = i === ids.length - 1;
         var sc = h('<div class="slotc ' + c.r + (fin ? " finale" : "") + '"><div class="flip"><div class="back"></div>' + cardHTML(id, { isNew: newAt[i] }) + "</div></div>");
         if (fin) sc.style.setProperty("--w", "calc(var(--wr) * 1.45)");
+        // 0.34.0 (dommer: "kortene i pakken er ikke knapper for hjælpeteknologi"): knap-rolle, navn og Enter/mellemrum.
+        sc.setAttribute("role", "button"); sc.tabIndex = 0; sc.setAttribute("aria-label", fin ? "The big card — tap to turn it over" : "Face-down card — tap to turn it over");
+        sc.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sc.click(); } };
         sc.style.width = "var(--w)"; sc.querySelector(".flip").style.aspectRatio = "5/7";
         sc.style.animation = (fin ? "finalein .6s " : "fadein .3s ") + i * 0.08 + "s both";
         var busy = false, tOpen = null, openNow = null;
@@ -488,7 +491,7 @@
           if (wait0) { sc.classList.add("charge"); SFX.charge(); if (fin) el.querySelector("#hint").textContent = { c: "…", u: "Something stirs…", r: "It’s glowing…", m: "The whole pack is shaking…" }[c.r]; }
           openNow = function () {
             if (spot) { spot.classList.add("off"); setTimeout(function () { spot.remove(); }, 600); }
-            sc.classList.remove("charge"); sc.classList.add("open"); SFX.flip(c.r);
+            sc.classList.remove("charge"); sc.classList.add("open"); SFX.flip(c.r); sc.setAttribute("aria-label", c.n + " — " + D.RAR[c.r] + ". Tap to read it.");
             if (newAt[i]) { var uc = el.querySelector("#ucount"); uc.textContent = ++shownU + "/" + D.CARDS.length + " spirits"; uc.classList.remove("bump"); void uc.offsetWidth; uc.classList.add("bump"); }
             if (c.r === "m" || c.r === "r") { var f = h('<div class="flash"></div>'); if (c.r === "r") f.style.background = "radial-gradient(#ffc861aa,#ffc86100 60%)"; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 800); burst(sc, c.r); }
             if (navigator.vibrate && c.r !== "c") try { navigator.vibrate(c.r === "m" ? [30, 40, 60] : 25); } catch (e) {}
@@ -509,7 +512,7 @@
       var noteT = null, hintSaved = null;
       function cardNote(cid) {
         var hn = el.querySelector("#hint"); if (hintSaved === null) hintSaved = hn.innerHTML;
-        hn.innerHTML = "<b>" + esc(D.BY[cid].n) + "</b> — " + esc(D.BY[cid].t); clearTimeout(noteT); var mine = hn.innerHTML;
+        hn.innerHTML = "<b>" + esc(D.BY[cid].n) + "</b> — " + esc(D.BY[cid].t) + (finale && finale.classList.contains("ready") && !finale.classList.contains("open") && !finale.classList.contains("charge") ? "<br><b style='color:var(--gold)'>And now… tap the big one ↑</b>" : ""); clearTimeout(noteT); var mine = hn.innerHTML; // 0.34.0: læser du et kort, står opfordringen til det store kort der stadig
         noteT = setTimeout(function () { if (hn.innerHTML === mine) hn.innerHTML = hintSaved; hintSaved = null; }, 2600);
       }
       var btns = el.querySelector("#btns");

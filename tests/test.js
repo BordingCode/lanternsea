@@ -22,6 +22,18 @@ ok(b.s[1].board[0] && !b.s[1].board[0].shield, "tåge tog første slag");
 b = E.newBattle(Array(12).fill("g1"), 0, 5); E.startTurn(b); b.s[1].board[2] = {id:"r2",a:1,h:4,mh:4,shield:false,el:"rod"};
 b.s[0].hand = ["g3","t1"]; b.s[0].lys = 5; E.play(b, 0, 2); ok(!b.s[0].board[2], "ambush dræber Ashrunner (1 liv) der lander overfor");
 E.play(b, 0, 2); ok(b.s[0].board[2] && !b.s[0].board[2].shield, "Veil tager ambush-skaden");
+// Duo (0.35.0): kun DINE ånder, kun lige ved siden af hinanden, begge +1/+1; ukendte par gør intet
+{ const bb = E.newBattle(Array(12).fill("g3"), 0, 9); E.startTurn(bb); bb.s[0].lys = 8;
+  bb.s[0].hand = ["g1", "n1", "n1", "g8"]; E.play(bb, 0, 0); E.play(bb, 0, 2); // Spark Mote på 0, Moth på 2: ikke naboer
+  ok(!bb.log.some(e => e.t === "duo") && bb.s[0].board[0].a === 1, "Duo: ikke naboer → intet");
+  E.play(bb, 0, 1); // Moth på 1 ved siden af Spark Mote (0) — og Moth på 2 er ikke en partner til Moth
+  const d = bb.log.filter(e => e.t === "duo"); ok(d.length === 1 && d[0].duo === "g1+n1" && d[0].from === 0, "Duo: én hændelse ved naboskab " + JSON.stringify(d));
+  ok(bb.s[0].board[0].a === 2 && bb.s[0].board[0].h === 2 && bb.s[0].board[0].mh === 2, "Duo: Spark Mote +1/+1");
+  ok(bb.s[0].board[1].a === 2 && bb.s[0].board[1].h === 3, "Duo: Moth +1/+1 (Kindle vokser ikke af Moth selv)");
+  ok(D.DUOS.every(x => D.BY[x.a] && D.BY[x.b] && x.a !== x.b), "Duo: alle par findes og er to forskellige kort");
+  ok(new Set(D.DUOS.map(x => x.id)).size === D.DUOS.length, "Duo: ingen dobbelte par");
+  const fb = E.newBattle(Array(12).fill("g3"), 0, 9); fb.who = 1; fb.s[1].lys = 8; fb.s[1].hand = ["g1", "n1"]; E.play(fb, 0, 0); E.play(fb, 0, 1);
+  ok(!fb.log.some(e => e.t === "duo"), "Duo: vogteren får ingen duoer"); }
 // Kindle (0.21.0): vokser +1/+1 når en anden ånd med samme lys lægges, højst 3 gange; andre lys tæller ikke
 b = E.newBattle(Array(12).fill("g1"), 0, 9); E.startTurn(b); b.s[1].board = [null,null,null,null];
 b.s[0].hand = ["n1","g3","t2","g2","g1","g3"]; b.s[0].lys = 20; E.play(b, 0, 0);

@@ -77,6 +77,27 @@
     { id: "x14", n: "The Sleeper Below", el: "dyb", r: "m", c: 7, a: 6, h: 7, kw: { echo: 1, glow: 3 }, t: "When it dreams, the whole sea glows.", set: 3 },
   ];
   var BY = {}; CARDS.forEach(function (c) { BY[c.id] = c; });
+  // Duos (0.35.0, nat 23 — dommer ×6: "synergierne bliver forklaret, ikke opdaget"): faste par af ånder, der stoler på hinanden.
+  // Når den ene lander, mens den anden står på DIN række, får begge +1/+1. Skjult, til du selv finder parret i en kamp.
+  var DUOS = [
+    { a: "g1", b: "n1", n: "Moth to the Flame", t: "The moth circles the spark, and both burn brighter." },
+    { a: "g2", b: "g4", n: "The Den", t: "The wolf guards the cub; the cub wakes the wolf." },
+    { a: "g3", b: "g8", n: "Torch Relay", t: "The imp lights the way, the runner carries the fire." },
+    { a: "t1", b: "t2", n: "Morning Fog", t: "Two veils, and nothing gets through." },
+    { a: "t3", b: "t9", n: "The Flock Turns", t: "One call, and the whole flock wheels at once." },
+    { a: "t4", b: "t8", n: "Lantern Shoal", t: "The rays follow the little light through the mist." },
+    { a: "r1", b: "r2", n: "Undergrowth", t: "The beetle shelters in the moss; the moss grows on the beetle." },
+    { a: "r3", b: "r8", n: "Hedgerow", t: "Roots and hedge, knotted into one wall." },
+    { a: "r4", b: "r5", n: "Watering Hole", t: "The old stag always knows where the water rises." },
+    { a: "g3", b: "t2", n: "Smoke and Mirrors", t: "Fire and fog: now you see them, now you don’t." },
+    { a: "r1", b: "t1", n: "Dew on Moss", t: "Every morning, the mist leaves a gift." },
+    { a: "g2", b: "r3", n: "Warm Roots", t: "The snake coils around the cub’s warmth." },
+    { a: "n1", b: "n2", n: "Lamplight", t: "One keeps the flame. The other can’t stay away." },
+  ];
+  DUOS.forEach(function (d) { d.id = d.a < d.b ? d.a + "+" + d.b : d.b + "+" + d.a; });
+  // Hvilke duoer er kortet med i? (liste af duo-objekter)
+  function duosOf(id) { return DUOS.filter(function (d) { return d.a === id || d.b === id; }); }
+  function partner(d, id) { return d.a === id ? d.b : d.a; }
   var EL = { glod: "Blaze", taage: "Mist", rod: "Root", dyb: "Deep" };
   // Lysene et kort har (twin-kort har to; "*" = alle tre).
   function lights(c) { return c.el2 === "*" ? ["glod", "taage", "rod", "dyb"] : c.el2 ? [c.el, c.el2] : [c.el]; }
@@ -150,6 +171,6 @@
     feast: { n: "Feast", t: "Her lantern heals 2 when one of your spirits dies." },
     abyss: { n: "Abyss", t: "Its spirits have Afterglow 1." },
   };
-  var api = { STARLIT0: STARLIT, SEAS: SEAS, DEEP: DEEP, DARK: DARK, STARLIT: STARLIT, TWIN: TWIN, lights: lights, hasLight: hasLight, shareLight: shareLight, lightName: lightName, TRAITS: TRAITS, CARDS: CARDS, BY: BY, EL: EL, RAR: RAR, KW: KW, ISLANDS: ISLANDS };
+  var api = { DUOS: DUOS, duosOf: duosOf, partner: partner, STARLIT0: STARLIT, SEAS: SEAS, DEEP: DEEP, DARK: DARK, STARLIT: STARLIT, TWIN: TWIN, lights: lights, hasLight: hasLight, shareLight: shareLight, lightName: lightName, TRAITS: TRAITS, CARDS: CARDS, BY: BY, EL: EL, RAR: RAR, KW: KW, ISLANDS: ISLANDS };
   if (typeof module !== "undefined") module.exports = api; else root.DATA = api;
 })(this);

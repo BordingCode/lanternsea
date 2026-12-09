@@ -136,6 +136,11 @@
     p.board.forEach(function (v, j) { if (v && j !== slot && D.BY[v.id].kw.kindle && (v.kd || 0) < 3 && D.shareLight(D.BY[v.id], c)) { v.kd = (v.kd || 0) + 1; v.a++; v.h++; v.mh++; ev(b, { t: "kindle", si: b.who, slot: j, from: slot }); } });
     // Shine (Starfall): naboerne i din egen række får +N/+N.
     if (c.kw.shine) [slot - 1, slot + 1].forEach(function (j) { var v = p.board[j]; if (v) { v.a += c.kw.shine; v.h += c.kw.shine; v.mh += c.kw.shine; ev(b, { t: "shine", si: b.who, slot: j, n: c.kw.shine }); } });
+    // Duo (0.35.0): kun DINE ånder kender deres duo-partner. Lander den ene LIGE VED SIDEN AF den anden: begge +1/+1.
+    if (b.who === 0 && !b.noDuo) D.duosOf(id).forEach(function (d) {
+      var pid = D.partner(d, id), u = p.board[slot];
+      for (var j = slot - 1; j <= slot + 1; j += 2) { var v = p.board[j]; if (v && v.id === pid) { u.a++; u.h++; u.mh++; v.a++; v.h++; v.mh++; ev(b, { t: "duo", si: 0, slot: slot, from: j, duo: d.id }); break; } }
+    });
     var spark = (c.kw.gnist || 0) + (b.who === 1 && b.trait === "embers" && D.hasLight(c, "glod") ? 1 : 0);
     if (spark) {
       var o = 1 - b.who;

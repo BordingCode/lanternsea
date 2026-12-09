@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.34.0";
+  var VERSION = "0.35.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -160,7 +160,21 @@
     var k = c.kw, parts = [];
     Object.keys(k).forEach(function (key) { parts.push(D.KW[key].replace(/\bN\b/g, k[key])); });
     if (c.el2) parts.push(c.el2 === "*" ? "Every light: it counts as Blaze, Mist, Root and Deep — for Kin." : D.TWIN);
-    return s + (parts.length ? parts.join("<br>") : "<i>" + esc(c.t) + "</i>");
+    return s + (parts.length ? parts.join("<br>") : "<i>" + esc(c.t) + "</i>") + duoInfo(id);
+  }
+  // Duoer (0.35.0): fundne viser partneren, skjulte kun at der ER en.
+  function duoFoundIds() { return (S && S.duos) || {}; }
+  function duoInfo(id) {
+    var F = duoFoundIds();
+    var L = D.duosOf(id), hid = L.filter(function (d) { return !F[d.id]; }).length;
+    return L.filter(function (d) { return F[d.id]; }).map(function (d) {
+      return "<br><span class='duotxt'>✦ Duo · <b>" + esc(d.n) + "</b>: beside " + esc(D.BY[D.partner(d, id)].n) + ", both get +1/+1.</span>";
+    }).join("") + (hid ? "<br><span class='duotxt q'>✦ It has " + (hid === 1 ? "a hidden duo partner" : hid + " hidden duo partners") + ".</span>" : "");
+  }
+  // Hvor mange af kortets duo-partnere ligger i decket? [{d, found}]
+  function duoInDeck(id, deck) {
+    var F = duoFoundIds();
+    return D.duosOf(id).filter(function (d) { return deck.indexOf(D.partner(d, id)) >= 0; }).map(function (d) { return { d: d, found: !!F[d.id] }; });
   }
   function flamesHTML() { var s = ""; for (var i = 0; i < E.maxFlames(S); i++) s += '<i class="flame' + (i < S.flames ? "" : " out") + '"></i> '; return s; }
   function owned(id) { return S.coll[id] || 0; }
@@ -376,6 +390,13 @@
         "<p style='text-align:center'>5 new islands, 5 new wardens. Here are <b>2 Deep packs</b>.<br><span class='dim' style='font-size:13px'>Your voyage on the Dark Sea waits for you — tap the sea’s name to switch.</span></p>", [{ t: "Open them", v: 1 }, { t: "Later", v: 0, sec: true }]).then(function (v) { if (v) packScreen(false); });
       return;
     }
+    // Duoer (0.35.0): én gang for spillere, der allerede har spillet — nye spillere finder dem selv i første kamp.
+    if (S.wins + S.losses > 0 && !S.seen.duonews) {
+      S.seen.duonews = 1; save();
+      modal("<h1 style='color:#fff1a8'>✦ Duos</h1><p style='text-align:center'>Some spirits of the Dark Sea <b>trust each other</b>.<br>Play one right beside the other in battle, and <b>both get +1/+1</b>.</p>" +
+        "<p style='text-align:center'>Nobody will tell you which ones. A glowing <b style='color:#fff1a8'>✦ ?</b> on a space means you’re close.<br><b style='color:var(--gold)'>Each duo you find gives a pack.</b></p>", [{ t: "I’ll find them", v: 1 }]);
+      return;
+    }
     // Starfall lander (0.10.0): én gang, når Den Sorte Fyr er tændt første gang — med 2 gratis Starfall-pakker.
     if (starOpen() && !S.seen.starfall) {
       S.seen.starfall = 1; S.packs += 2; S.packq = S.packq || []; S.packq.unshift("star", "star"); save();
@@ -574,6 +595,7 @@
   function draftWhy(id, deck) {
     var C = D.BY[id], O = deck.map(function (x) { return D.BY[x]; }), out = [];
     var same = O.filter(function (o) { return D.shareLight(C, o); }).length, LN = D.lightName(C);
+    duoInDeck(id, deck).slice(0, 1).forEach(function (x) { out.push(x.found ? "<span class='duotxt'>✦ <b>Duo</b> with " + esc(D.BY[D.partner(x.d, id)].n) + " in your deck</span>" : "<span class='duotxt q'>✦ <b>A hidden duo partner</b> is in your deck</span>"); });
     if (C.kw.flok) out.push("<b>Kin</b> — +1 attack for every other " + LN + " spirit you have on the board (" + same + " in your deck)");
     else if (C.kw.kindle) out.push("<b>Kindle</b> — grows when you play " + LN + " (" + same + " in deck)");
     else { var kin = O.filter(function (o) { return (o.kw.flok || o.kw.kindle) && D.shareLight(C, o); }).length; if (kin) out.push("<b>Feeds " + kin + "</b> Kin/Kindle spirit" + (kin === 1 ? "" : "s") + " of yours"); }
@@ -715,7 +737,7 @@
     var miles = MILES.map(function (m) { var done = S.miles && S.miles[m]; return '<span class="mile' + (done ? " done" : n >= m ? " ready" : "") + '">' + (done ? "✦ " : "") + m + "</span>"; }).join("");
     var el = h('<div class="screen"><div class="hud"><h2 style="margin:0">Collection</h2><div class="row"><span class="pill">✦ ' + S.embers + '</span><span class="pill">' + n + "/" + D.CARDS.length + "</span></div></div>" +
       '<div class="bars">' + bars + "</div>" +
-      '<div class="miles">' + miles + '</div>' + (window.STARS ? '<button class="btn sec cstbtn" id="cst">✦ Constellations <b>' + Object.keys(S.stars || {}).length + "/" + STARS.LIST.filter(function (st) { return !st.set2 || starOpen(); }).length + "</b></button>" : "") + '<div class="dim" style="font-size:13px;text-align:center;margin:2px 0 8px">' +
+      '<div class="miles">' + miles + '</div>' + (window.STARS ? '<button class="btn sec cstbtn" id="cst">✦ Constellations <b>' + Object.keys(S.stars || {}).length + "/" + STARS.LIST.filter(function (st) { return !st.set2 || starOpen(); }).length + "</b></button>" : "") + '<button class="btn sec cstbtn" id="duob">✦ Duos <b>' + Object.keys(duoFoundIds()).length + "/" + D.DUOS.length + "</b></button>" + '<div class="dim" style="font-size:13px;text-align:center;margin:2px 0 8px">' +
       (next ? "Catch " + (next - n) + " more for a bonus pack" + (next === 30 ? " — and the Keeper's reward" : "") + "." : "Every spirit in the sea is yours.") + "</div>" +
       '<div class="grid"></div><div class="info" id="binfo">Tap a spirit to read it — or lure one you’re missing with ✦ glimmer.</div>' +
       '<div class="bottom" style="margin-top:8px"><button class="btn" id="back">Back</button></div></div>');
@@ -750,6 +772,7 @@
     });
     el.querySelector("#back").onclick = function () { SFX.tap(); home(); };
     if (el.querySelector("#cst")) el.querySelector("#cst").onclick = function () { SFX.tap(); starsScreen(); };
+    el.querySelector("#duob").onclick = function () { SFX.tap(); duosScreen(); };
     show(el);
   }
 
@@ -763,6 +786,7 @@
     var O = others.map(function (id) { return D.BY[id]; }), out = [];
     if (c.kw.flok) out.push("Kin: <b>" + O.filter(function (o) { return D.shareLight(c, o); }).length + "</b> spirits in your deck share its light.");
     else { var kin = O.filter(function (o) { return o.kw.flok && D.shareLight(c, o); }).length; if (kin) out.push("It powers up <b>" + kin + "</b> Kin spirits in your deck."); }
+    duoInDeck(c.id, others).forEach(function (x) { out.push(x.found ? "✦ Duo partner in your deck: <b>" + esc(D.BY[D.partner(x.d, c.id)].n) + "</b> — place them side by side." : "✦ Its hidden duo partner is in your deck. Try it beside different spirits!"); });
     if (c.kw.sluger) out.push("Spark spirits soften foes for it to devour (<b>" + O.filter(function (o) { return o.kw.gnist; }).length + "</b> in your deck).");
     if (c.kw.rally || c.kw.shine) out.push("Place it between your strongest spirits.");
     if (c.kw.bloom) out.push(c.kw.taage ? "Its Veil keeps it alive while it grows." : "Put it where nothing attacks it — then watch it grow.");
@@ -865,6 +889,34 @@
     } else {
       var bn = h('<div class="starping">✦ ' + esc(st.n) + "</div>");
       (mid ? mid.parentNode : document.body).appendChild(bn); SFX.chime(); setTimeout(function () { bn.remove(); }, 1700);
+    }
+  }
+  // ---------- Duoer (0.35.0, nat 23) ----------
+  function duosScreen() {
+    var F = duoFoundIds(), n = Object.keys(F).length;
+    var el = h('<div class="screen"><div class="hud"><h2 style="margin:0">Duos</h2><span class="pill">' + n + "/" + D.DUOS.length + "</span></div>" +
+      '<p class="dim" style="margin:4px 0 10px;font-size:14px">Some spirits trust each other. Play one right beside the other in battle, and both get <b style="color:#fff1a8">+1/+1</b>. Nobody tells you which — <b style="color:var(--gold)">each duo you find gives a pack</b>.</p>' +
+      '<div class="dgrid"></div><div class="bottom" style="margin-top:10px"><button class="btn" id="back">Back</button></div></div>');
+    var g = el.querySelector(".dgrid");
+    D.DUOS.forEach(function (d) {
+      var on = !!F[d.id], A = D.BY[d.a], B = D.BY[d.b];
+      g.appendChild(h('<div class="dbox' + (on ? " on" : "") + '"><div class="dpair">' + (on ? cardHTML(d.a) + cardHTML(d.b) : '<div class="card unknown ' + A.el + '"><div class="q">?</div></div><div class="card unknown ' + B.el + '"><div class="q">?</div></div>') + "</div><b>" + (on ? esc(d.n) : "?") + "</b><small>" + (on ? esc(d.t) : "A " + D.EL[A.el] + " spirit and a " + D.EL[B.el] + " spirit.") + "</small></div>"));
+    });
+    el.querySelector("#back").onclick = function () { SFX.tap(); binderScreen(); };
+    show(el);
+  }
+  function duoFound(d, mid) {
+    S.duos = S.duos || {};
+    if (!S.duos[d.id]) {
+      S.duos[d.id] = 1; S.packs++; save(); T("duo", { id: d.id, n: Object.keys(S.duos).length });
+      var ov = h('<div class="stardisc duodisc"><div class="dpair">' + cardHTML(d.a) + cardHTML(d.b) + '</div><div class="sdk">✦ You found a duo ✦</div><div class="sdn">' + esc(d.n) + '</div><div class="sdt">' + esc(D.BY[d.a].n) + " and " + esc(D.BY[d.b].n) + " trust each other: <b>side by side, both get +1/+1.</b></div><div class='sdt dim'>" + esc(d.t) + '</div><div class="sdr">+1 pack · ' + Object.keys(S.duos).length + "/" + D.DUOS.length + " duos</div></div>");
+      document.body.appendChild(ov); SFX.chime(); setTimeout(function () { SFX.win(); }, 350);
+      particles(ov.querySelector(".sdn"), ["#fff1a8", "#ffffff", "#ffd27a"], 18, 120);
+      ov.onclick = function () { ov.remove(); };
+      setTimeout(function () { ov.classList.add("gone"); }, 3600); setTimeout(function () { ov.remove(); }, 4200);
+    } else if (mid) {
+      var bn = h('<div class="starping">✦ ' + esc(d.n) + "</div>");
+      mid.parentNode.appendChild(bn); setTimeout(function () { bn.remove(); }, 1700);
     }
   }
   function starsScreen(back) {
@@ -981,8 +1033,11 @@
       var a = E.attackOf(side, slot), up = a > c.a, foe = view.s[1].board[slot], amb = foe && E.kwOf(b, 1, foe.id, "ambush");
       var boost = 0; side.board.forEach(function (v, j) { if (v && j !== slot) boost += E.attackOf(side, j) - E.attackOf(view.s[0], j); });
       var nb = c.kw.shine ? [slot - 1, slot + 1].filter(function (j) { return view.s[0].board[j]; }).length : 0;
-      var kd = kindleTargets(id, slot).length;
-      var line = amb && !c.kw.taage && amb >= c.h ? "<span style='color:#ff8a8a'>ambush kills it</span>" : kd ? "<span style='color:var(--gold)'>✧ Kindle +1/+1" + (kd > 1 ? " ×" + kd : "") + "</span>" : nb ? "<span style='color:var(--gold)'>✧ +" + c.kw.shine + "/+" + c.kw.shine + " to " + nb + "</span>" : boost > 0 ? "<span style='color:var(--gold)'>+" + boost + " ⚔ to allies</span>" : "";
+      var kd = kindleTargets(id, slot).length, du = duoAt(id, slot), F = duoFoundIds();
+      var akill = amb && !c.kw.taage && amb >= c.h; if (akill) du = [];
+      a += du.length; up = a > c.a;
+      var dl = du.map(function (d) { return F[d.id] ? "<span class='duotxt'>✦ Duo +1/+1</span>" : "<span class='duotxt q'>✦ ?</span>"; }).join("");
+      var line = dl + (akill ? "<span style='color:#ff8a8a'>ambush kills it</span>" : kd ? "<span style='color:var(--gold)'>✧ Kindle +1/+1" + (kd > 1 ? " ×" + kd : "") + "</span>" : nb ? "<span style='color:var(--gold)'>✧ +" + c.kw.shine + "/+" + c.kw.shine + " to " + nb + "</span>" : boost > 0 ? "<span style='color:var(--gold)'>+" + boost + " ⚔ to allies</span>" : "");
       return '<div class="pv"><b class="' + (up ? "up" : "") + '">⚔ ' + a + "</b>" + line + fateHTML(slot) + "</div>";
     }
     // 0.32.0 Skæbnemærker (nat 22 — forskning: viden/kamp-der-kan-laeses.md; dommer: "mit første kort døde uden at jeg kunne læse hvorfor").
@@ -1286,6 +1341,10 @@
       if (links) { if (si === 0 && links >= 3) { var cb = h('<div class="combo">Combo! <small>' + links + " links</small></div>"); el.appendChild(cb); setTimeout(function () { cb.remove(); }, 1300); SFX.chime(); } else SFX.link(links); }
       return links;
     }
+    // 0.35.0: duo-partnere lige ved siden af pladsen (samme regel som motoren: kun din række, kun naboer).
+    function duoAt(id, slot) {
+      return D.duosOf(id).filter(function (d) { var pid = D.partner(d, id); return [slot - 1, slot + 1].some(function (j) { var v = view.s[0].board[j]; return v && v.id === pid; }); });
+    }
     // 0.21.0: hvilke af dine Kindle-ånder vokser, hvis kortet lægges (samme regel som motoren).
     function kindleTargets(id, slot) {
       var c = D.BY[id], out = [];
@@ -1298,6 +1357,7 @@
       if (kindleTargets(id, -1).length) return true;
       for (var k = 0; k < 4; k++) {
         if (view.s[0].board[k] || E.closed(b, k)) continue;
+        if (duoAt(id, k).length) return true;
         var side = { board: view.s[0].board.slice() }; side.board[k] = { id: id, a: c.a, h: c.h, mh: c.h, el: c.el };
         for (var j = 0; j < 4; j++) if (side.board[j] && bonusParts(side, j).some(function (q) { return j === k || q.from === k; })) return true;
       }
@@ -1352,6 +1412,12 @@
             if (e.si === 0 && uk && !S.seen.kindled) { S.seen.kindled = 1; S.seen.kw_kindle = 1; save(); var kmsg = "<b style='color:#8dffb0'>✧ Kindle!</b> " + esc(D.BY[uk.id].n) + " grew, because you played another " + D.lightName(D.BY[uk.id]) + " spirit." + "<br><span class='dim'>Play Kindle spirits first — and keep them alive. It grows 3 times.</span>";
               info.innerHTML = info.dataset.lock ? info.innerHTML + "<br>" + kmsg : kmsg; info.dataset.lock = 1; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); }
             return wait(360); }
+          if (e.t === "duo") {
+            [e.slot, e.from].forEach(function (j) { var ud = V[0].board[j]; if (ud) { ud.a++; ud.h++; ud.mh++; } }); drawBoards();
+            tether(slotEl(0, e.from), slotEl(0, e.slot), "#fff1a8");
+            [e.slot, e.from].forEach(function (j) { var cd = slotEl(0, j).querySelector(".card"); if (cd) { cd.classList.remove("duofx"); void cd.offsetWidth; cd.classList.add("duofx"); particles(cd, ["#fff1a8", "#ffffff", "#ffd27a"], 10, 50); } floatTxt(slotEl(0, j), "✦ Duo +1/+1", "g syn"); });
+            SFX.chime(); var dd = D.DUOS.filter(function (x) { return x.id === e.duo; })[0]; if (dd) duoFound(dd, mid);
+            return wait(560); }
           if (e.t === "shine") { var u6 = V[e.si].board[e.slot]; if (u6) { u6.a += e.n; u6.h += e.n; u6.mh += e.n; } drawBoards(); var c6 = slotEl(e.si, e.slot).querySelector(".card"); if (c6) particles(c6, ["#fff1a8", "#ffffff", "#ffd27a"], 10, 50); floatTxt(slotEl(e.si, e.slot), "✧ +" + e.n + "/+" + e.n, "g"); SFX.heal(); return wait(320); }
           if (e.t === "face") { V[e.si].hp -= e.n; drawBoards(); var he = el.querySelector(e.si ? ".hero.foe" : ".hero.me"); he.classList.remove("hit"); void he.offsetWidth; he.classList.add("hit"); floatTxt(he, "−" + e.n + (e.si === 0 && b.trait === "dive" && e.n > 1 ? " dive!" : "")); SFX.face(); tallyAdd(e);
             if (e.si === 0) { var vg = h('<div class="vignette"></div>'); document.body.appendChild(vg); setTimeout(function () { vg.remove(); }, 520); app.classList.remove("quake"); void app.offsetWidth; app.classList.add("quake"); }

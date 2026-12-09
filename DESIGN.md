@@ -215,3 +215,9 @@ med konsekvens i dommerens første minutter, i stedet for at nye kort bare ligge
 - **Fjendens tur i én linje** i midten: −N til lygten · 🛡 dine ånder tog M · X faldt.
 - **Deck-skærmen:** 🔗 N på Kin/Kindle-kort = antal kort i decket, der fodrer det (grøn ≥ 7, gul 4–6, rød ≤ 3).
 - Afvist: "vogterens vrede" i første kamp (målt: blokering betød intet).
+
+## Duos (0.35.0, nat 23)
+13 faste makkerpar (`DUOS` i cards.js). Lander den ene LIGE VED SIDEN AF den anden på DIN række: begge +1/+1 (vogtere har ingen duoer).
+Skjult til du finder parret: forhåndsvisningen viser et glimtende "✦ ?" på pladsen, første fund = overlay + 1 pakke + duo-bogen (Samlemappe → ✦ Duos).
+Hvorfor: dommeren ×6 "synergierne bliver forklaret, ikke opdaget". Målt: tilfældig spiller finder en duo i 53 % af første kampe, en der leder efter dem 94 %.
+Krydsede lys-par (Smoke and Mirrors, Dew on Moss, Warm Roots) giver valget af et fremmed kort i "Your first deck" en grund.

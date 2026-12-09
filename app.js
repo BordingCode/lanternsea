@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.35.0";
+  var VERSION = "0.35.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -533,7 +533,7 @@
       var noteT = null, hintSaved = null;
       function cardNote(cid) {
         var hn = el.querySelector("#hint"); if (hintSaved === null) hintSaved = hn.innerHTML;
-        hn.innerHTML = "<b>" + esc(D.BY[cid].n) + "</b> — " + esc(D.BY[cid].t) + (finale && finale.classList.contains("ready") && !finale.classList.contains("open") && !finale.classList.contains("charge") ? "<br><b style='color:var(--gold)'>And now… tap the big one ↑</b>" : ""); clearTimeout(noteT); var mine = hn.innerHTML; // 0.34.0: læser du et kort, står opfordringen til det store kort der stadig
+        hn.innerHTML = "<b>" + esc(D.BY[cid].n) + "</b> — " + esc(D.BY[cid].t) + (D.duosOf(cid).some(function (d) { return !duoFoundIds()[d.id]; }) ? " <span class='duotxt q' style='display:inline'>✦ It has a hidden duo partner.</span>" : "") + (finale && finale.classList.contains("ready") && !finale.classList.contains("open") && !finale.classList.contains("charge") ? "<br><b style='color:var(--gold)'>And now… tap the big one ↑</b>" : ""); clearTimeout(noteT); var mine = hn.innerHTML; // 0.34.0: læser du et kort, står opfordringen til det store kort der stadig
         noteT = setTimeout(function () { if (hn.innerHTML === mine) hn.innerHTML = hintSaved; hintSaved = null; }, 2600);
       }
       var btns = el.querySelector("#btns");
@@ -552,7 +552,9 @@
         el.querySelector("#hint").onclick = null;
         zone.onclick = null;
         var nNew = Object.keys(newOnes).length;
-        el.querySelector("#hint").innerHTML = (nNew ? "<b style='color:var(--gold)'>" + nNew + (nNew === 1 ? " new spirit!" : " new spirits!") + "</b> " : "") + (melted ? "Duplicates melted into <b>" + melted + " ✦ glimmer</b>." : "") + (!nNew && !melted ? "More spirits for your collection." : "");
+        // 0.35.1: en ny ånd, hvis duo-partner du allerede ejer (og parret er ikke fundet) — en lille hemmelighed at gå efter.
+        var dnew = Object.keys(newOnes).filter(function (id) { return D.duosOf(id).some(function (d) { return !duoFoundIds()[d.id] && owned(D.partner(d, id)); }); });
+        el.querySelector("#hint").innerHTML = (nNew ? "<b style='color:var(--gold)'>" + nNew + (nNew === 1 ? " new spirit!" : " new spirits!") + "</b> " : "") + (melted ? "Duplicates melted into <b>" + melted + " ✦ glimmer</b>." : "") + (!nNew && !melted ? "More spirits for your collection." : "") + (dnew.length ? "<br><span class='duotxt q' style='display:inline'>✦ " + esc(D.BY[dnew[0]].n) + " has a duo partner in your collection…</span>" : "");
         btns.innerHTML = "";
         // 0.22.0 (nat 15, plateau "beslutninger"): efter en pakke må du sætte ét kort ind i decket — du vælger hvad der ryger ud.
         if (!first && S.deck.length >= 12 && ids.some(swapable)) {

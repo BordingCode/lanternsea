@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.32.0";
+  var VERSION = "0.33.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -989,6 +989,7 @@
       var f = E.fate(b, sel, slot, fbase); if (!f) return "";
       var q = f.hidden ? "?" : "", bits = [];
       if (f.win) return "<span class='fate win'>✦ wins!</span>";
+      f.rescues.forEach(function (j) { var u = b.s[0].board[j]; if (u) bits.push("<span class='fate resc'>✧ saves " + esc(D.BY[u.id].n) + "</span>"); });
       if (f.kills.length) bits.push("<span class='fate kill'>✕ kills" + (f.kills.length > 1 ? " " + f.kills.length : "") + "</span>");
       if (f.saves > 0) bits.push("<span class='fate save'>🛡 saves " + f.saves + "</span>");
       bits.push(f.falls ? "<span class='fate fall'>☠ falls" + q + "</span>" : "<span class='fate live'>✓ lives" + q + "</span>");

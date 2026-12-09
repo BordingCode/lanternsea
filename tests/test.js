@@ -266,6 +266,7 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
       const x = o[(g * 7 + t) % o.length], f = E.fate(b, x[0], x[1]); if (!f || f.hidden) { E.play(b, x[0], x[1]); E.endTurn(b); continue; }
       const id = b.s[0].hand[x[0]], hp0 = b.s[0].hp, L0 = b.log.length; E.play(b, x[0], x[1]); if (!b.over) E.endTurn(b); if (!b.over && b.who === 1) E.aiTurn(b);
       const ev = b.log.slice(L0), falls = ev.some(e => e.t === "die" && e.si === 0 && e.slot === x[1]), kills = ev.filter(e => e.t === "die" && e.si === 1 && e.slot === x[1]).map(e => e.id);
+      if (!f.win && f.rescues.some(j => !b.s[0].board[j])) { bad++; console.log("rescue afviger", f.rescues); } if (f.rescues.length) seen.resc = (seen.resc || 0) + 1;
       n++; if (falls !== f.falls || kills.join() !== f.kills.join() || (b.over === "win") !== f.win) { bad++; if (bad < 4) console.log("fate afviger", id, x, f, falls, kills, b.over); }
       if (f.falls) seen.falls++; if (f.kills.length) seen.kills++; if (f.saves > 0) seen.saves++;
     }
@@ -275,4 +276,10 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
   const f = E.fate(b, 0, 0); ok(f && f.falls && f.saves > 0, "Spark Mote overfor varslet Moth: falder, men redder lygten (" + JSON.stringify(f) + ")");
   const g = E.fate(b, 0, 1); ok(g && !g.falls && g.saves === 0, "Spark Mote i åben bane: overlever, redder intet");
   E.play(b, 0, 0); ok(E.doomed(b).me.join() === "0", "doomed: Spark Mote foran Moth"); }
+// 0.33.0: rescues — Spark Mote (Blaze) får Lantern Moth til at vokse (Kindle) og overleve den varslede Coalcub.
+{ const b = E.newBattle(Array(12).fill("g1"), 0, 5, { lesson: 1 }); E.startTurn(b); b.turn = 3; b.s[0].lys = 3; b.s[0].hand = ["n1", "g1", "t2"]; E.play(b, 0, 0);
+  b.plan = [{ id: "g2", slot: 0 }]; b.s[1].hand = ["g2"];
+  ok(E.doomed(b).me.join() === "0", "rescue: Moth er dødsdømt uden hjælp");
+  const f = E.fate(b, 0, 2); ok(f && f.rescues.join() === "0", "rescue: Spark Mote redder Moth via Kindle (" + JSON.stringify(f) + ")");
+  const g = E.fate(b, 1, 2); ok(g && !g.rescues.length, "rescue: Mist Eel (andet lys) redder ikke"); }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

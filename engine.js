@@ -244,7 +244,11 @@
       if (e.t === "die" && e.si === 0 && e.slot === slot) falls = true;
       if (e.t === "die" && e.si === 1 && e.slot === slot) kills.push(e.id);
     });
-    return { falls: falls, kills: kills, saves: w.s[0].hp - base.s[0].hp, dealt: base.s[1].hp - w.s[1].hp, win: w.over === "win", lose: w.over === "lose", hidden: w.hidden };
+    // rescues (0.33.0): dine andre ånder, der ville falde uden dette kort, men lever med det (Kindle/Shine gør dem større).
+    var d0 = doomed(b, base), d1 = [], rescues = [];
+    w.log.forEach(function (e) { if (e.t === "die" && e.si === 0 && e.slot !== slot) d1.push(e.slot); });
+    if (w.over !== "lose") d0.me.forEach(function (j) { if (j !== slot && d1.indexOf(j) < 0) rescues.push(j); });
+    return { rescues: rescues, falls: falls, kills: kills, saves: w.s[0].hp - base.s[0].hp, dealt: base.s[1].hp - w.s[1].hp, win: w.over === "win", lose: w.over === "lose", hidden: w.hidden };
   }
   // Hvilke ånder på brættet falder, hvis du slutter turen nu? {me: [pladser], foe: [pladser]} (kun ånder, der står der nu).
   function doomed(b, base) {

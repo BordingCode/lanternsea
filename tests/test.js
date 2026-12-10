@@ -253,19 +253,20 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
   b.s[0].lys = 0; ok(!E.canDrift(b, 3, 2) && !E.canDrift(b, 2, 1), "drift kræver lys");
   E.endTurn(b); E.aiTurn(b); ok(b.who === 0 && E.canDrift(b, 2, 1) === !b.s[0].board[1] || b.over, "ny tur: kan drive igen"); }
 // 0.29.0 (nat 20): dit første deck — 0.30.0: 10 kort + 5 valg fra par. Uanset valg: 15 kort, gyldigt deck, to forskellige muligheder.
-{ const ST = ["g1","g1","g2","g3","t1","t2","t3","r1","r2","r3","n1","n1"], KIN = { glod: "g2", taage: "t3", rod: "r3" };
+{ const ST = ["g1","g1","g2","g3","t1","t2","t3","r1","r2","r3","n1","n1"], KIN = { glod: "g2", taage: "t3", rod: "r3" }; let trio3 = 0, trioN = 0;
   for (let g = 0; g < 60; g++) {
     const L = ["glod","taage","rod"][g % 3], r = E.rng(g * 7 + 3), coll = {}, add = id => coll[id] = Math.min(E.deckLimit(id), (coll[id] || 0) + 1);
     ST.forEach(add); const p1 = E.openPack(r, L, true, { coll }); p1[0] = KIN[L]; p1.forEach(add); E.openPack(r, L, true, { coll }).forEach(add);
     const deck = E.draftCore(coll, L, 5); ok(deck.length === 10, "første deck: kerne på 10 (" + deck.length + ")");
     ok(E.autoDeck(coll, L).every((id, i, a) => D.BY[id].r !== "r" || a.indexOf(id) === i), "auto-deck: højst ét af hvert sjældent kort");
     const passed = [];
-    for (let k = 0; k < 5; k++) { let pr = E.draftPair(deck, coll, passed); if (pr.length < 2) pr = E.draftPair(deck, coll); ok(pr.length === 2 && pr[0] !== pr[1], "første deck: et par med to forskellige (" + pr + ")"); const pk = pr[(g + k) % pr.length]; deck.push(pk); pr.forEach(x => x !== pk && passed.push(x)); }
+    for (let k = 0; k < 5; k++) { const pr = E.draftNext(deck, coll, passed); ok(pr.length >= 2 && new Set(pr).size === pr.length, "første deck: 2–3 forskellige at vælge imellem (" + pr + ")"); trio3 += pr.length === 3; trioN++; const pk = pr[(g + k) % pr.length]; deck.push(pk); pr.forEach(x => x !== pk && passed.push(x)); }
     ok(deck.length === 15 && E.validDeck(deck, coll), "første deck: 15 kort og gyldigt");
     ok(deck.every((id, i, a) => D.BY[id].r !== "r" || a.indexOf(id) === i), "første deck: højst ét af hvert sjældent (" + deck.filter(id => D.BY[id].r === "r") + ")");
     ok(deck.filter(id => D.BY[id].c >= 5).length <= 2 && deck.filter(id => D.BY[id].c >= 4).length <= 4, "første deck: kurven holder");
     ok(deck.filter(id => D.BY[id].c <= 2).length >= 5, "første deck: mindst 5 billige kort");
-  } }
+  }
+  ok(trio3 / trioN >= 0.9, "første deck (0.36.0): tre at vælge imellem i mindst 90 % af valgene (" + trio3 + "/" + trioN + ")"); }
 // 0.32.0 (nat 22): skæbnemærker — E.fate/E.doomed skal sige præcis det, der sker, når du lægger kortet og slutter turen.
 { let n = 0, bad = 0, seen = { falls: 0, kills: 0, saves: 0 };
   const DK = JSON.parse(fs.readFileSync(path.join(__dirname, "startdecks-nu.json")));

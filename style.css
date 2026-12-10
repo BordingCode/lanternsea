@@ -594,8 +594,13 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .fdopt:active{transform:scale(.97)}
 .fdopt .fdwhy{font-size:12.5px;line-height:1.3;color:#dfe3ff;text-align:center;min-height:3.9em}
 .fdopt .fdwhy b{color:#8dffb0}
+.fdopt:nth-child(3){animation-delay:.16s}
+/* 0.36.0: tre valg — på telefon som rækker (kort til venstre, grunden til højre), på tablet som søjler */
+.fdpair.trio{flex-direction:column;align-items:stretch;gap:6px;padding:0 4px}
+.fdpair.trio .fdopt{flex-direction:row;max-width:none;--w:88px;gap:12px;padding:4px 8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.fdpair.trio .fdopt .fdwhy{text-align:left;min-height:0;font-size:13.5px;flex:1}
 .fdopt.chosen{transform:scale(1.06)}.fdopt.gone{opacity:.15;transform:scale(.92)}
-@media (min-width:700px){.fdstrip{max-width:720px;margin:0 auto 10px;width:100%}.fdstrip .card{font-size:8px}.fdopt{max-width:280px;--w:240px}.fdopt .fdwhy{font-size:15px}.fdpair{gap:28px}.fdlead,.fdq{font-size:16px;text-align:center}}
+@media (min-width:700px){.fdpair.trio{flex-direction:row;align-items:flex-start;gap:18px}.fdpair.trio .fdopt{flex-direction:column;max-width:230px;--w:190px;background:none;border:0}.fdpair.trio .fdopt .fdwhy{text-align:center;font-size:14.5px}.fdstrip{max-width:720px;margin:0 auto 10px;width:100%}.fdstrip .card{font-size:8px}.fdopt{max-width:280px;--w:240px}.fdopt .fdwhy{font-size:15px}.fdpair{gap:28px}.fdlead,.fdq{font-size:16px;text-align:center}}
 .fdsum{font-size:14px;line-height:1.6;color:#dfe3ff;background:#141b33cc;border:1px solid #8dffb044;border-radius:12px;padding:10px 14px;margin:6px auto;max-width:460px}
 .fdsum b{color:#8dffb0}
 @media (min-width:700px){.fdsum{font-size:17px}}

@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.35.1";
+  var VERSION = "0.36.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -614,7 +614,7 @@
   function firstDeckScreen() {
     var L = S.seen.firstlight || "glod", PICKS = 5, deck = E.draftCore(S.coll, L, PICKS), picks = 0, busy = false, passed = [];
     var el = h('<div class="screen fdeck"><div class="hud"><h2 style="margin:0">Your first deck</h2><span class="pill" id="fdn"></span></div>' +
-      '<div class="dim fdlead">Pick the last ' + PICKS + ' spirits yourself. Each choice changes how your deck fights.</div>' +
+      '<div class="dim fdlead">Pick the last ' + PICKS + ' spirits yourself — one of three each time. Each choice changes how your deck fights.</div>' +
       '<div class="fdstrip"></div><div id="elmix" class="elmix"></div>' +
       '<div class="fdq" id="fdq"></div><div class="fdpair"></div>' +
       '<div class="bottom"><div class="dim" style="text-align:center" id="fdhint"></div><div class="row" id="btns"></div></div></div>');
@@ -655,10 +655,10 @@
     function nextPair() {
       if (picks >= PICKS) return finish();
       // Et kort, du har sagt nej til, kommer ikke igen (hvis der er andre at vælge imellem).
-      var pr = E.draftPair(deck, S.coll, passed); if (pr.length < 2) pr = E.draftPair(deck, S.coll);
+      var pr = E.draftNext(deck, S.coll, passed); // 0.36.0: tre at vælge imellem
       if (!pr.length) return finish();
       el.querySelector("#fdq").innerHTML = "Choice <b>" + (picks + 1) + "</b> of " + PICKS + " — which one joins your deck?";
-      pairEl.innerHTML = "";
+      pairEl.innerHTML = ""; pairEl.classList.toggle("trio", pr.length > 2);
       pr.forEach(function (id) {
         var C = D.BY[id];
         var b = h('<button class="fdopt" aria-label="Choose ' + esc(C.n) + '">' + cardHTML(id) + '<span class="fdwhy">' + draftWhy(id, deck) + "</span></button>");

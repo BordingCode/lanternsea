@@ -208,7 +208,21 @@
   // Vogterens hensigt: hvad den lægger og hvor i sin NÆSTE tur. Vises for spilleren og følges ærligt.
   // 0.26.0 (nat 18, dommeren: "første kamp nåede næsten at tabe, 2/15 liv"): i lektionen lægger vogteren én ånd pr. tur.
   // tests/nybegynder.js --forste: én-kort-nybegynder 36 → 76 %, med dommerens deck 9 → 44 %.
-  function planFoe(b) { b.plan = b.over ? [] : chooseMoves(b, 1, Math.min(b.turn, MAXLYS)); if (b.lesson) b.plan = b.plan.slice(0, 1); }
+  function planFoe(b) {
+    b.plan = b.over ? [] : chooseMoves(b, 1, Math.min(b.turn, MAXLYS)); b.pincer = 0;
+    if (b.lesson) { var two = b.turn === 2 && !b.over ? pincer(b) : null; if (two) { b.plan = two; b.pincer = 1; } else b.plan = b.plan.slice(0, b.turn === 3 && b.hadPincer ? 0 : 1); if (two) b.hadPincer = 1; }
+  }
+  // Dilemma-turen (0.37.0, nat 24 — dommer: "giv kampene tidligere reelle dilemmaer: to gode placeringer, der udelukker hinanden").
+  // I første kamps tur 2 sender vogteren TO små ånder i to baner, hvor du intet har. Du har 2 lys: stop den ene, eller slå igen i en tredje.
+  // Turen efter puster vogteren ud (ingen plan) — målt (nybegynder.js --forste): uden pausen faldt én-kort+læs 97 → 79 %, med den 97 %.
+  function pincer(b) {
+    var F = b.s[1], P = b.s[0];
+    var open = [0, 1, 2, 3].filter(function (k) { return !P.board[k] && !F.board[k] && !closed(b, k); });
+    var ones = F.hand.filter(function (id) { return D.BY[id].c === 1; }).sort(function (x, y) { return (D.BY[x].a + D.BY[x].h) - (D.BY[y].a + D.BY[y].h); }); // de svageste: et dilemma, ikke en straf
+    if (open.length < 2 || ones.length < 2 || Math.min(b.turn, MAXLYS) < 2) return null;
+    // To baner så langt fra hinanden som muligt — så én ånd aldrig kan stå i vejen for begge.
+    return [{ id: ones[0], slot: open[0] }, { id: ones[1], slot: open[open.length - 1] }];
+  }
   function aiTurn(b) {
     var si = b.who, p = b.s[si];
     var moves = si === 1 && b.plan ? b.plan : chooseMoves(b, si, p.lys);

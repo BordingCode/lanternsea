@@ -24,22 +24,23 @@ function clone(b) { const r = b.r; b.r = null; const c = JSON.parse(JSON.stringi
 // Alle lovlige træk-sæt (rækkefølge-uafhængige): liste af [{hi-id, slot}] — kortene identificeres ved id.
 function allMoveSets(b, cap) {
   const out = [], p = b.s[0];
-  (function rec(hand, lys, taken, cur) {
+  const BL = b.blood && !p.oc && p.hp > (b.blood || 2); // nat 24-forsøg: "blodpris" — ét kort pr. tur må koste 1 lys mere end du har
+  (function rec(hand, lys, taken, cur, oc) {
     out.push(cur.slice()); if (out.length >= cap) return;
     const seen = new Set();
     hand.forEach((id, hi) => {
-      if (id == null) return; const c = D.BY[id]; if (c.c > lys || seen.has(id)) return; seen.add(id);
+      if (id == null) return; const c = D.BY[id]; const over = c.c > lys; if ((over && !(BL && !oc && lys >= 0 && c.c === lys + 1)) || seen.has(id)) return; seen.add(id);
       // undgå dubletter af samme sæt: kun kort med indeks ≥ sidste valgte kortposition
       if (cur.length && hi < cur[cur.length - 1].hi) return;
       for (let s = 0; s < E.SLOTS; s++) {
         if (taken[s] || E.closed(b, s)) continue;
         taken[s] = true; cur.push({ id, slot: s, hi });
-        rec(hand.map((x, k) => k === hi ? null : x), lys - c.c, taken, cur);
+        rec(hand.map((x, k) => k === hi ? null : x), lys - c.c, taken, cur, oc || over);
         cur.pop(); taken[s] = false;
         if (out.length >= cap) return;
       }
     });
-  })(p.hand.slice(), p.lys, p.board.map(u => !!u), []);
+  })(p.hand.slice(), p.lys, p.board.map(u => !!u), [], false);
   return out;
 }
 function applySet(b, set) { set = set.filter(m => D.BY[m.id].kw.kindle).concat(set.filter(m => !D.BY[m.id].kw.kindle)); set.forEach(m => { const hi = b.s[0].hand.indexOf(m.id); if (hi >= 0) E.play(b, hi, m.slot); }); }
@@ -68,7 +69,7 @@ function thinkerTurn(b, rec) {
     const near = new Set(scores.filter(x => x >= bestSc - 3 && x > -1e5).map(x => x.toFixed(1)));
     stats.real += near.size;
   }
-  applySet(b, best); if (!b.over) E.endTurn(b);
+  const hp0 = b.s[0].hp; applySet(b, best); if (b.s[0].oc) { stats.blod = (stats.blod || 0) + 1; } stats.tt = (stats.tt || 0) + 1; if (!b.over) E.endTurn(b);
 }
 // --drift (nat 18): Drift er slået til; "drift-tænker" prøver også at flytte én ånd (1 lys) før sine kort.
 const DRIFT = process.argv.includes("--drift");
@@ -158,4 +159,5 @@ console.log("tænker   " + th.map(x => (x + "%").padStart(5)).join(""));
 const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
 console.log(`kløft tænker−grådig: ${(avg(th) - avg(gr)).toFixed(1)} point · grådig−tilfældig: ${(avg(gr) - avg(rnd)).toFixed(1)} point`);
 console.log(`enig med grådig: ${(100 * stats.agree / stats.turns).toFixed(0)}% af ${stats.turns} ture · reelle valg pr. tur: ${(stats.real / stats.turns).toFixed(2)}`);
+if (stats.blod) console.log(`tænkeren betaler blodpris i ${(100 * stats.blod / stats.tt).toFixed(0)}% af sine ture`);
 console.log(`(${((Date.now() - t0) / 1000).toFixed(1)} s)`);

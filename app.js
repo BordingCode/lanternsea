@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.36.0";
+  var VERSION = "0.37.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1466,7 +1466,11 @@
           return animate(b.log.slice(s2)).then(function () { turnShown = {}; starCheck([], b.log.slice(s2)); foeRecap = recapFoe(b.log.slice(s2)); myStart = b.log.length; });
         }).then(function () {
           mid.textContent = b.over ? "" : b.trait === "fog" ? "Fog hides the pilot's plan" : (b.plan && b.plan.length ? "Faded cards: " + (wild ? "the spirits’" : "the warden’s") + " next move" : "Your turn — light: " + b.s[0].lys);
-          if (!b.over && foeRecap) mid.innerHTML = foeRecap + "<br>" + esc(mid.textContent);
+          // 0.37.0 dilemma-turen i første kamp: to små ånder på vej, lys til at stoppe én. Turen efter puster vogteren ud.
+          var dil = !b.over && b.lesson && b.pincer ? "<b style='color:var(--gold)'>⚠ Two are coming — you have light to stop one.</b> Which lane will you guard? (Or hit its lantern instead.)" :
+            !b.over && b.lesson && b.hadPincer && b.turn === 3 && !(b.plan || []).length ? "<b style='color:var(--gold)'>" + esc(isl.foe) + " circles, catching its breath.</b> No faded cards — open lanes hit its lantern." : "";
+          if (dil) { mid.innerHTML = (foeRecap ? foeRecap + "<br>" : "") + dil; if (b.pincer) { SFX.tap && SFX.tap(); T("pincer", { turn: b.turn }); } }
+          else if (!b.over && foeRecap) mid.innerHTML = foeRecap + "<br>" + esc(mid.textContent);
           after();
         });
       });

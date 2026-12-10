@@ -242,9 +242,15 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
     ok(b.lesson === 1 && b.trait === null, "lektion: ingen Dive"); }
   const n = E.newBattle(deck, 0, 3); ok(n.trait === "dive" && !n.lesson, "uden lektion: Dive som før"); }
 // 0.26.0: lektionen — vogteren lægger højst én ånd pr. tur
-{ const deck = ["g7","g6","g9","g5","n1","n1","g2","g2","g3","g3","g1","g1","g8","g8","r2"];
+{ const deck = ["g7","g6","g9","g5","n1","n1","g2","g2","g3","g3","g1","g1","g8","g8","r2"]; let dilN = 0;
   for (let seed = 1; seed < 30; seed++) { const b = E.newBattle(deck, 0, seed, E.firstFight()); E.startTurn(b);
-    for (let t = 0; t < 30 && !b.over; t++) { if (b.who === 0) E.endTurn(b); else { ok(!b.plan || b.plan.length <= 1, "lektion: vogteren planlægger " + (b.plan || []).length); const n0 = b.s[1].board.filter(Boolean).length; E.aiTurn(b); ok(b.s[1].board.filter(Boolean).length - n0 <= 1, "lektion: én ånd pr. tur"); } } } }
+    // 0.37.0: undtagen dilemma-turen (vogterens 2. tur): to svage 1-lys-ånder i to baner, hvor du intet har — og turen efter ingen.
+    let pin = 0;
+    for (let t = 0; t < 30 && !b.over; t++) { if (b.who === 0) E.endTurn(b); else { const tw = b.turn; const mx = b.pincer ? 2 : 1; if (b.pincer) { pin++; ok(tw === 2 && b.plan.length === 2 && b.plan.every(m => D.BY[m.id].c === 1) && b.plan[0].slot !== b.plan[1].slot && b.plan.every(m => !b.s[0].board[m.slot]), "dilemma-tur: 2 billige i 2 åbne baner"); }
+      if (tw === 3 && b.hadPincer) ok(b.plan.length === 0, "dilemma-tur: turen efter puster vogteren ud");
+      ok(!b.plan || b.plan.length <= mx, "lektion: vogteren planlægger " + (b.plan || []).length); const n0 = b.s[1].board.filter(Boolean).length; E.aiTurn(b); ok(b.s[1].board.filter(Boolean).length - n0 <= mx, "lektion: én ånd pr. tur (2 i dilemma-turen)"); } }
+    dilN = (dilN || 0) + pin; }
+  ok(dilN >= 15, "dilemma-tur i mindst halvdelen af lektionerne (" + dilN + "/29)"); }
 // 0.27.0: Drift — 1 lys, kun til en tom nabo-plads, én gang pr. ånd pr. tur, kun når b.drift
 { const b = E.newBattle(["g1","g1","g1","g1","g1","g1","g1","g1","g1","g1"], 0, 5); E.startTurn(b);
   E.play(b, 0, 1); ok(!E.canDrift(b, 1, 2), "drift kræver b.drift"); b.drift = true; b.s[0].lys = 3;

@@ -221,3 +221,14 @@ med konsekvens i dommerens første minutter, i stedet for at nye kort bare ligge
 Skjult til du finder parret: forhåndsvisningen viser et glimtende "✦ ?" på pladsen, første fund = overlay + 1 pakke + duo-bogen (Samlemappe → ✦ Duos).
 Hvorfor: dommeren ×6 "synergierne bliver forklaret, ikke opdaget". Målt: tilfældig spiller finder en duo i 53 % af første kampe, en der leder efter dem 94 %.
 Krydsede lys-par (Smoke and Mirrors, Dew on Moss, Warm Roots) giver valget af et fremmed kort i "Your first deck" en grund.
+
+## Nat 24 (0.36.0 → 0.37.1) — valg, der kan mærkes i de første minutter
+Dom 7,4 på 0.35.1: "det første deck har 14 Blaze + 1 Mist, valgene føles forudbestemte"; "de første kampe vindes af sig selv".
+- **0.36.0 Tre valg i 'Your first deck'** (`E.draftTrio`/`E.draftNext`): dit lys · et andet lys tæt på i styrke · en skjult duo-partner til et
+  kort i decket (ellers et tredje lys). Fravalgte kort kommer ikke igen, før puljen er tom (ældste fravalg glemmes først).
+  Målt: altid dit lys grådig 89/86 % (ø 1/2), altid fremmed 84/78 %, altid duo 89/76 %, tænker 98–100 % i alle → et valg uden fælde.
+- **0.37.0 Dilemma-turen** (kun første kamp, `pincer` i engine): vogterens 2. tur = to svage 1-lys-ånder i to baner, hvor du intet har;
+  du har 2 lys → stop den ene, eller slå igen. Turen efter "puster vogteren ud" (ingen plan). nybegynder.js --forste uændret (læser 97 %).
+  Afvist i simulation samme nat: "lygtefnug" (gratis bonus-bane) og "blodpris" (betal liv for +1 lys — gjorde hele spillet lettere).
+- **0.37.1 Fanget ånd smelter ikke længere**: har du allerede alle, du kan bruge, holder vogteren en anden ånd af samme sjældenhed/sæt
+  (den du har færrest af). `S.prizes[nøgle]` gemmer nu id'et (gamle gemte har 1 → vises som øens oprindelige ånd).

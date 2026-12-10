@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.37.0";
+  var VERSION = "0.37.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -246,10 +246,20 @@
   // Hver vogter holder en sjælden ånd fanget. Den ses på søkortet (navn + kort, når øen er kendt; ellers kun sjældenheden),
   // og den første sejr over vogteren i hvert hav befrier den. Ét konkret "det vil jeg have" pr. ø.
   function prizeKey(i) { return (D.SEA.id || "dark") + ":" + i; }
-  function prizeOf(i) { var is = D.ISLANDS[i]; return is && is.prize && D.BY[is.prize] && !(S.prizes || {})[prizeKey(i)] ? is.prize : null; }
+  function prizeOf(i) {
+    var is = D.ISLANDS[i]; if (!(is && is.prize && D.BY[is.prize] && !(S.prizes || {})[prizeKey(i)])) return null;
+    // 0.37.1 (nat 24 — dommeren fik "Freed: Darkfisher! … it melted into 4 ✦" efter sin første sejr): har du allerede alle, du kan bruge,
+    // holder vogteren en anden ånd af samme sjældenhed og samme sæt — den du har færrest af (dit decks lys først). Smelter kun, når du har dem alle.
+    var base = D.BY[is.prize]; if (owned(base.id) < E.deckLimit(base.id)) return base.id;
+    var cnt = {}; (S.deck || []).forEach(function (x) { var c = D.BY[x]; if (c) cnt[c.el] = (cnt[c.el] || 0) + 1; });
+    var alt = D.CARDS.filter(function (c) { return c.r === base.r && (c.set || 0) === (base.set || 0) && !c.sea && owned(c.id) < E.deckLimit(c.id); })
+      .sort(function (a, b) { return owned(a.id) - owned(b.id) || (cnt[b.el] || 0) - (cnt[a.el] || 0) || (a.id < b.id ? -1 : 1); });
+    return alt.length ? alt[0].id : base.id;
+  }
+  function freedId(i) { var v = (S.prizes || {})[prizeKey(i)]; return typeof v === "string" && D.BY[v] ? v : D.ISLANDS[i].prize; }
   function freePrize(i) {
     var id = prizeOf(i); if (!id) return null;
-    S.prizes = S.prizes || {}; S.prizes[prizeKey(i)] = 1;
+    S.prizes = S.prizes || {}; S.prizes[prizeKey(i)] = id; // 0.37.1: hvilken ånd (før: 1)
     var had = owned(id), melt = 0;
     if (had >= E.deckLimit(id)) { melt = { c: 1, u: 2, r: 4, m: 8 }[D.BY[id].r]; S.embers += melt; } else S.coll[id] = had + 1;
     T("prize", { id: id, island: i, sea: S.sea || 0, melt: melt });
@@ -262,7 +272,7 @@
       (f.melt ? "You already had all you can use — it melted into " + f.melt + " ✦." : f.isNew ? "The warden’s captive light is yours. Put it in your deck." : "A second copy joins your collection.") + "</span></div></div>";
   }
   function prizeHTML(i, known) {
-    var id = prizeOf(i); if (!id) return (D.ISLANDS[i] && D.ISLANDS[i].prize && (S.prizes || {})[prizeKey(i)]) ? "<br><span class='dim' style='font-size:13px'>✓ You freed " + esc(D.BY[D.ISLANDS[i].prize].n) + " here.</span>" : "";
+    var id = prizeOf(i); if (!id) return (D.ISLANDS[i] && D.ISLANDS[i].prize && (S.prizes || {})[prizeKey(i)]) ? "<br><span class='dim' style='font-size:13px'>✓ You freed " + esc(D.BY[freedId(i)].n) + " here.</span>" : "";
     var c = D.BY[id], R = { r: "rare", m: "mythic" }[c.r] || "";
     if (!known) return "<div class='captive unknown'><span class='cq'>?</span><span>Its warden holds a captive <b style='color:var(--" + c.r + ")'>" + R + "</b> spirit.</span></div>";
     return "<div class='captive'><div class='capcard'>" + cardHTML(id, {}) + "</div><span><span class='dim'>Captive of " + esc(D.ISLANDS[i].foe) + ":</span><br><b style='color:var(--" + c.r + ")'>" + esc(c.n) + "</b> <span class='dim'>· " + R + " · " + D.lightName(c) + "</span><br><span style='color:var(--gold);font-size:13px'>Win here to free it.</span></span></div>";

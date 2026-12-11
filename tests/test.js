@@ -250,7 +250,7 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
       if (tw === 3 && b.hadPincer) ok(b.plan.length === 0, "dilemma-tur: turen efter puster vogteren ud");
       ok(!b.plan || b.plan.length <= mx, "lektion: vogteren planlægger " + (b.plan || []).length); const n0 = b.s[1].board.filter(Boolean).length; E.aiTurn(b); ok(b.s[1].board.filter(Boolean).length - n0 <= mx, "lektion: én ånd pr. tur (2 i dilemma-turen)"); } }
     dilN = (dilN || 0) + pin; }
-  ok(dilN >= 15, "dilemma-tur i mindst halvdelen af lektionerne (" + dilN + "/29)"); }
+  ok(dilN >= 27, "dilemma-tur i (næsten) alle lektioner (" + dilN + "/29)"); }
 // 0.27.0: Drift — 1 lys, kun til en tom nabo-plads, én gang pr. ånd pr. tur, kun når b.drift
 { const b = E.newBattle(["g1","g1","g1","g1","g1","g1","g1","g1","g1","g1"], 0, 5); E.startTurn(b);
   E.play(b, 0, 1); ok(!E.canDrift(b, 1, 2), "drift kræver b.drift"); b.drift = true; b.s[0].lys = 3;

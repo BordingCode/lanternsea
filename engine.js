@@ -218,6 +218,12 @@
   function pincer(b) {
     var F = b.s[1], P = b.s[0];
     var open = [0, 1, 2, 3].filter(function (k) { return !P.board[k] && !F.board[k] && !closed(b, k); });
+    // Har vogteren ikke to 1-lys-kort på hånden, bytter den et dyrere kort med et 1-lys-kort fra sit deck (kun her, kun i lektionen).
+    for (var g = 0; g < 2 && F.hand.filter(function (id) { return D.BY[id].c === 1; }).length < 2; g++) {
+      var j = -1, k = -1; F.deck.forEach(function (id, x) { if (j < 0 && D.BY[id].c === 1) j = x; });
+      F.hand.forEach(function (id, x) { if (D.BY[id].c > 1 && (k < 0 || D.BY[id].c > D.BY[F.hand[k]].c)) k = x; });
+      if (j < 0 || k < 0) break; var t = F.hand[k]; F.hand[k] = F.deck[j]; F.deck[j] = t;
+    }
     var ones = F.hand.filter(function (id) { return D.BY[id].c === 1; }).sort(function (x, y) { return (D.BY[x].a + D.BY[x].h) - (D.BY[y].a + D.BY[y].h); }); // de svageste: et dilemma, ikke en straf
     if (open.length < 2 || ones.length < 2 || Math.min(b.turn, MAXLYS) < 2) return null;
     // To baner så langt fra hinanden som muligt — så én ånd aldrig kan stå i vejen for begge.

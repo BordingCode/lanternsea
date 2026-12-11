@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.38.1";
+  var VERSION = "0.38.2";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -272,7 +272,7 @@
   function freedHTML(f) {
     var c = D.BY[f.id];
     return "<div class='freed'><div class='freedcard'>" + cardHTML(f.id, { isNew: f.isNew }) + "</div><div><b style='color:var(--" + c.r + ")'>Freed: " + esc(c.n) + "!</b><br><span class='dim' style='font-size:13px'>" +
-      (f.melt ? "You already had all you can use — it melted into " + f.melt + " ✦." : f.isNew ? "The warden’s captive light is yours. Put it in your deck." : "A second copy joins your collection.") + "</span></div></div>";
+      (f.melt ? "You already had all you can use — it melted into " + f.melt + " ✦." : f.isNew ? "The warden’s captive light is yours." + (S.seen.predraft ? "" : " Put it in your deck.") : "A second copy joins your collection.") + "</span></div></div>";
   }
   function prizeHTML(i, known) {
     var id = prizeOf(i); if (!id) return (D.ISLANDS[i] && D.ISLANDS[i].prize && (S.prizes || {})[prizeKey(i)]) ? "<br><span class='dim' style='font-size:13px'>✓ You freed " + esc(D.BY[freedId(i)].n) + " here.</span>" : "";
@@ -571,7 +571,7 @@
         el.querySelector("#hint").innerHTML = (nNew ? "<b style='color:var(--gold)'>" + nNew + (nNew === 1 ? " new spirit!" : " new spirits!") + "</b> " : "") + (melted ? "Duplicates melted into <b>" + melted + " ✦ glimmer</b>." : "") + (!nNew && !melted ? "More spirits for your collection." : "") + (dnew.length ? "<br><span class='duotxt q' style='display:inline'>✦ " + esc(D.BY[dnew[0]].n) + " has a duo partner in your collection…</span>" : "");
         btns.innerHTML = "";
         // 0.22.0 (nat 15, plateau "beslutninger"): efter en pakke må du sætte ét kort ind i decket — du vælger hvad der ryger ud.
-        if (!first && S.deck.length >= 12 && ids.some(swapable)) {
+        if (!first && !S.seen.predraft && S.deck.length >= 12 && ids.some(swapable)) { // 0.38.2: ikke før 'Your first deck' (det bygger decket forfra)
           canSwap = true; rv.classList.add("swapping");
           rv.querySelectorAll(".slotc").forEach(function (s2, k) { s2.classList.toggle("canswap", swapable(ids[k])); });
           el.querySelector("#hint").innerHTML = "<b style='color:#8dffb0'>✧ Tap a glowing spirit to put it in your deck</b><br>" + el.querySelector("#hint").innerHTML;
@@ -599,7 +599,7 @@
         };
         // 0.24.1: den ånd, du lige har befriet, kan sættes ind i decket med det samme (samme byt-ark som pakkens kort).
         var fz = S.freedNew; S.freedNew = null; save();
-        if (fz && D.BY[fz] && S.deck.length >= 12 && swapable(fz)) {
+        if (fz && D.BY[fz] && !S.seen.predraft && S.deck.length >= 12 && swapable(fz)) {
           var fb = h('<button class="btn sec freedbtn" aria-label="Put ' + esc(D.BY[fz].n) + ' in your deck">⛓ Put ' + esc(D.BY[fz].n) + " in your deck</button>");
           fb.onclick = function () { SFX.tap(); swapSheet(fz, null); var t0 = setInterval(function () { if (!document.body.contains(fb)) return clearInterval(t0); if (!swapable(fz)) { fb.disabled = true; fb.textContent = "✓ " + D.BY[fz].n + " is in your deck"; clearInterval(t0); } }, 300); };
           btns.appendChild(fb);

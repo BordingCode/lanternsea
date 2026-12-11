@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.38.0";
+  var VERSION = "0.38.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -591,7 +591,7 @@
           // Det automatiske deck gemmes først, så en afbrudt vælger aldrig efterlader et dårligt deck.
           // 0.38.0 (nat 25): ny spiller → én pakke, så første kamp med et lagt deck; "Your first deck" vælges efter sejren,
           // når de næste pakker er åbnet (S.seen.predraft). Gamle gemte, der stod midt i det gamle forløb, følger det gamle.
-          if (first && typeof S.mtok === "number" && !S.wins) { S.deck = autoDeck(S.seen.firstlight); S.seen.predraft = 1; save(); T("progress", { step: "predeck" }); return home(); }
+          if (first && typeof S.mtok === "number" && !S.wins) { S.deck = autoDeck(S.seen.firstlight); S.seen.predraft = 1; save(); T("progress", { step: "predeck" }); home(); toast("Your starter deck is ready — land on Skerrystone!"); return; }
           if (first) { S.deck = autoDeck(S.seen.firstlight); save(); return firstDeckScreen(); }
           if (S.seen.predraft && S.wins) return firstDeckScreen();
           else if (Object.keys(newOnes).length) toast("Add new spirits to your deck under 'Deck'");
@@ -1286,7 +1286,7 @@
     function idleHint() {
       var p0 = b.s[0], best = idleBest();
       if (!best) return null;
-      return (b.lesson ? "<b style='color:var(--gold)'>Not yet! You still have " + p0.lys + " light.</b> " : "<b style='color:var(--gold)'>You still have " + p0.lys + " light.</b> ") + esc(D.BY[best.id].n) + (best.thr ? " can block " + (function (f) { return f && f !== "?" ? "the " + esc(D.BY[f].n) : "that lane"; })(b.s[1].board[best.k] ? b.s[1].board[best.k].id : ghostAt(best.k)) + " — tap it, then the space in front of it." : " can still join the fight.") + "<br><button class='chip helpplay' aria-label='Play the suggested spirit'>▶ Play it for me</button> <span class='dim'>or tap <b>End turn</b> again to end anyway.</span>";
+      return (b.lesson ? "<b style='color:var(--gold)'>Psst — you still have " + p0.lys + " light.</b> " : "<b style='color:var(--gold)'>You still have " + p0.lys + " light.</b> ") + esc(D.BY[best.id].n) + (best.thr ? " can block " + (function (f) { return f && f !== "?" ? "the " + esc(D.BY[f].n) : "that lane"; })(b.s[1].board[best.k] ? b.s[1].board[best.k].id : ghostAt(best.k)) + " — tap it, then the space in front of it." : " can still join the fight.") + "<br><button class='chip helpplay' aria-label='Play the suggested spirit'>▶ Play it for me</button> <span class='dim'>or tap <b>End turn</b> again to end anyway.</span>";
     }
     // 0.24.1 (dommer: "lad tutorialen guide den første placering"): allerførste kamp, før du har lagt et kort.
     function guiding() { return !wild && !S.wins && !S.losses && !busy && b.who === 0 && !b.over && b.s[0].board.every(function (u) { return !u; }) && b.turn <= 2; }
@@ -1527,7 +1527,7 @@
               : "<p style='text-align:center'>You have driven the Dark to its very bottom. Darkness V is yours to sail, again and again.</p>");
         } else {
           T("progress", { island: S.island, sea: S.sea || 0 });
-          msg = "<h1>Victory!</h1><p style='text-align:center'>" + esc(isl.foe) + " is defeated, and the lighthouse on " + esc(isl.n) + " is lit.<br>You get <b>1 pack</b>.</p>" + (dg ? "<p class='dim' style='text-align:center;margin:0'>Darkness bonus: +" + dg + " ✦</p>" : "") + (isl.beaten ? "<p class='quote'>“" + esc(isl.beaten) + "”</p>" : "");
+          msg = "<h1>Victory!</h1><p style='text-align:center'>" + esc(isl.foe) + " is defeated, and the lighthouse on " + esc(isl.n) + " is lit.<br>You get <b>1 pack</b>.</p>" + (S.seen.predraft ? "<p class='dim' style='text-align:center;margin:0'>Then build your own deck — now you know how a fight goes.</p>" : "") + (dg ? "<p class='dim' style='text-align:center;margin:0'>Darkness bonus: +" + dg + " ✦</p>" : "") + (isl.beaten ? "<p class='quote'>“" + esc(isl.beaten) + "”</p>" : "");
         }
       } else {
         S.losses++; S.flames--; SFX.lose();
@@ -1559,7 +1559,7 @@
     if (!wild && isl.say) { var sp = h('<div class="speech"><b>' + esc(isl.foe) + ':</b> “' + esc(isl.say) + '”</div>'); var mw = el.querySelector(".midwrap"); mw.appendChild(sp); mw.classList.add("talking"); setTimeout(function () { sp.classList.add("gone"); }, 4200); setTimeout(function () { sp.remove(); mw.classList.remove("talking"); }, 4800); }
     if (wild) mid.innerHTML = "<div>Win, and one of them joins you.</div>";
     else if (b.trait || b.dark >= 2) { mid.innerHTML = (b.trait ? "<div><span class='trait'>⚑ " + D.TRAITS[b.trait].n + ":</span> " + esc(D.TRAITS[b.trait].t) + "</div>" : "") + (b.trait === "dive" && !S.wins ? "<div class='dim' style='font-size:12px;margin-top:2px'>Put spirits in front of its faded cards.</div>" : "") + (b.dark >= 2 ? "<div class='dim' style='font-size:12px;margin-top:2px'>Darkness " + ROMAN[b.dark] + ": " + darkRules(b.dark) + "</div>" : ""); }
-    else if (b.lesson) mid.innerHTML = "<div><b>First fight.</b> Spend all your light each turn.</div><div class='dim' style='font-size:12px;margin-top:2px'>Put spirits in front of its faded cards — an open lane lets them hit your lantern.</div>";
+    else if (b.lesson) mid.innerHTML = "<div><b>First fight.</b> Light left over is light wasted.</div><div class='dim' style='font-size:12px;margin-top:2px'>Put spirits in front of its faded cards — an open lane lets them hit your lantern.</div>";
     else mid.textContent = "Pick a card and place it on an empty space";
     if (!S.seen.battlehint) {
       S.seen.battlehint = 1; save();

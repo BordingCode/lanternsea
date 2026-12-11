@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.37.2";
+  var VERSION = "0.37.3";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -607,7 +607,8 @@
   function draftWhy(id, deck) {
     var C = D.BY[id], O = deck.map(function (x) { return D.BY[x]; }), out = [];
     var same = O.filter(function (o) { return D.shareLight(C, o); }).length, LN = D.lightName(C);
-    duoInDeck(id, deck).slice(0, 1).forEach(function (x) { out.push(x.found ? "<span class='duotxt'>✦ <b>Duo</b> with " + esc(D.BY[D.partner(x.d, id)].n) + " in your deck</span>" : "<span class='duotxt q'>✦ <b>A hidden duo partner</b> is in your deck</span>"); });
+    var duoL = []; // 0.37.3: duo-hintet som linje 2 — hvert valg starter med sin egen grund (før stod den samme duo-linje øverst på alle tre)
+    duoInDeck(id, deck).slice(0, 1).forEach(function (x) { duoL.push(x.found ? "<span class='duotxt'>✦ <b>Duo</b> with " + esc(D.BY[D.partner(x.d, id)].n) + " in your deck</span>" : "<span class='duotxt q'>✦ <b>A hidden duo partner</b> is in your deck</span>"); });
     if (C.kw.flok) out.push("<b>Kin</b> — +1 attack for every other " + LN + " spirit you have on the board (" + same + " in your deck)");
     else if (C.kw.kindle) out.push("<b>Kindle</b> — grows when you play " + LN + " (" + same + " in deck)");
     else { var kin = O.filter(function (o) { return (o.kw.flok || o.kw.kindle) && D.shareLight(C, o); }).length; if (kin) out.push("<b>Feeds " + kin + "</b> Kin/Kindle spirit" + (kin === 1 ? "" : "s") + " of yours"); }
@@ -619,6 +620,7 @@
     if (C.kw.ambush) out.push("<b>Ambush " + C.kw.ambush + "</b> — hurts whatever lands opposite");
     if (!same && !C.kw.flok) out.push("The only " + LN + " spirit in your deck");
     if (!out.length) out.push("<b>" + C.a + "/" + C.h + "</b> for " + C.c + " — solid and simple");
+    if (duoL.length) out.splice(1, 0, duoL[0]);
     return out.slice(0, 2).join("<br>");
   }
   function firstDeckScreen() {

@@ -9,7 +9,11 @@
 const E = require("../engine.js"), D = require("../cards.js");
 const N = +process.argv[2] || 3000, FIRST = process.argv.includes("--forste");
 const DOMMER = ["g7","g6","g9","g5","n1","n1","g2","g2","g3","g3","g1","g1","g8","g8","r2"]; // dommerens deck 3/12 (telemetri)
-const DECKS = [DOMMER].concat(JSON.parse(require("fs").readFileSync(__dirname + "/startdecks-nu.json")));
+let DECKS = [DOMMER].concat(JSON.parse(require("fs").readFileSync(__dirname + "/startdecks-nu.json")));
+// 0.38.0 (nat 25): --en-pakke = decket en ny spiller har i første kamp nu: startkort + ÉN pakke i sit lys → autoDeck.
+if (process.argv.includes("--en-pakke")) { const ST = ["g1","g1","g2","g3","t1","t2","t3","r1","r2","r3","n1","n1"], KIN = { glod: "g2", taage: "t3", rod: "r3" }; DECKS = [];
+  for (let g = 0; g < 60; g++) { const L = ["glod","taage","rod"][g % 3], r = E.rng(g * 17 + 3), coll = {}, add = id => coll[id] = Math.min(E.deckLimit(id), (coll[id] || 0) + 1);
+    ST.forEach(add); const p = E.openPack(r, L, true, { coll }); p[0] = KIN[L]; p.forEach(add); DECKS.push(E.autoDeck(coll, L)); } }
 function opts(b, p) { const o = []; p.hand.forEach((id, hi) => { for (let s = 0; s < E.SLOTS; s++) if (E.canPlay(b, hi, s)) o.push([hi, s]); }); return o; }
 const BOTS = {
   "tilfældig": b => { const p = b.s[0]; for (let g = 0; g < 8; g++) { const o = opts(b, p); if (!o.length) break; const x = o[Math.floor(b.r() * o.length)]; E.play(b, x[0], x[1]); if (b.over) return; } },

@@ -47,9 +47,11 @@ have (udvidelser) når telemetrien viser at spillerne nærmer sig enden.
 deck-grænsen smeltes til **gløder**; 12 gløder = en ekstra pakke.
 
 ## De første 10 minutter
-1. Kort intro (2 linjer) → åbn 2 start-pakker (ritual).
-2. Færdigt start-deck foreslået automatisk → første kamp mod en let vogter (lærer placering).
-3. Sejr → pakke → "Tilføj til deck?" → ø 2.
+(0.38.0, nat 25 — dommer: "5 pakker i træk før første kamp")
+1. Kort intro → vælg dit lys → åbn ÉN pakke i dit lys (ritual).
+2. Startdecket lægges automatisk → første kamp mod Mågen (lektionen; hånden er styret, så decket betyder lidt).
+3. Sejr → 2 pakker (dit lys + en blandet milepæls-pakke) → "Your first deck": 5 valg, nu med en kamp i baghovedet.
+4. Milepæle (10/15/20 … ånder) giver højst én bonuspakke pr. vundet vogterkamp (`S.mtok`); resten venter. Gamle gemte uden `mtok` er uændrede.
 
 ## Vogter-evner (0.4.0, nat 2)
 Hver vogter (undtagen den første) har én regel, der ændrer, hvordan man skal spille — inspireret af

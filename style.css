@@ -636,3 +636,10 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 @media (min-width:700px){.dgrid{grid-template-columns:repeat(3,1fr);gap:14px}.dbox .dpair .card{--w:90px}.dbox .card.unknown{width:90px;height:126px}.dbox b{font-size:17px}.dbox small{font-size:14px}}
 @media (min-width:700px){.duodisc .dpair .card{--w:160px}}
 .fdwhy .duotxt{display:inline}
+/* 0.38.0 (nat 25, dommer: "kort i hånden flytter sig lodret"): "↻ New hand"-chippen var højere end tur-teksten → knaprækken voksede 20 px,
+   og hånden hoppede. Fast linjehøjde; trykfladen holdes stor med ::after. */
+#deckn{display:inline-block;height:24px;line-height:24px;white-space:nowrap}
+#deckn .chip.redraw{padding:0 12px;line-height:22px;margin:0}
+#deckn button.chip::after{inset:-11px -8px}
+.battle>.row .endbtn{white-space:nowrap;flex-shrink:0}.battle>.row .grow{min-width:0}
+@media (max-width:380px){#deckn{font-size:11.5px}}

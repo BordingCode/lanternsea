@@ -467,7 +467,7 @@
   }
   // Skibet (0.15.0): Spare Wick giver en 4. flamme.
   function maxFlames(s) { return s && s.ship && s.ship.wick ? 4 : 3; }
-  function newSave() { return { sv: SAVE_VERSION, coll: {}, deck: [], island: 0, flames: 3, best: 0, packs: 2, packq: [], miles: {}, voy: null, quest: null, dark: 0, embers: 0, wins: 0, losses: 0, runs: 1, seen: {}, stars: {}, sea: 0, seas: {}, ship: {}, prizes: {} }; }
+  function newSave() { return { sv: SAVE_VERSION, coll: {}, deck: [], island: 0, flames: 3, best: 0, packs: 1, packq: [], mtok: 0, miles: {}, voy: null, quest: null, dark: 0, embers: 0, wins: 0, losses: 0, runs: 1, seen: {}, stars: {}, sea: 0, seas: {}, ship: {}, prizes: {} }; }
   function migrate(s) {
     if (!s || typeof s !== "object") return newSave();
     var base = newSave();

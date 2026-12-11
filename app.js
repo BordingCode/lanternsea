@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.37.3";
+  var VERSION = "0.38.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -188,7 +188,10 @@
   function claimMiles() {
     var n = uniqueOwned(), got = [];
     S.miles = S.miles || {};
-    MILES.forEach(function (m) { if (n >= m && !S.miles[m]) { S.miles[m] = 1; S.packs += mileReward(m); got.push(m); T("progress", { step: "collection", n: m }); } });
+    // 0.38.0 (nat 25, dommer: "5 pakker i træk før første kamp"): nye spillere (S.mtok findes) får højst én milepæl pr. vundet vogterkamp.
+    // Resten venter, til næste sejr. Gamle gemte (uden mtok) er uændrede.
+    var paced = typeof S.mtok === "number";
+    MILES.forEach(function (m) { if (n >= m && !S.miles[m] && (!paced || S.mtok > 0)) { S.miles[m] = 1; S.packs += mileReward(m); got.push(m); if (paced) S.mtok--; T("progress", { step: "collection", n: m }); } });
     if (got.length) save();
     return got;
   }
@@ -343,6 +346,7 @@
   }
 
   function home() {
+    if (S.seen.predraft && S.wins && S.packs < 1) return firstDeckScreen(); // afbrudt før "Your first deck" → tilbage dertil
     var caught = claimMiles();
     var el = h('<div class="screen"><div class="hud"><div class="flames">' + flamesHTML() + '</div><div class="row">' + muteBtn() + '<span class="pill">✦ ' + S.embers + '</span><button class="pill" id="binder">📖 ' + uniqueOwned() + "/" + D.CARDS.length + " spirits</button></div></div>" +
       '<h2 style="margin-top:10px" id="seaname">' + esc(D.SEA.n) + (seasOpen() ? ' <span class="seaswap">⇄</span>' : "") + (S.runs > 1 ? ' <span class="dim" style="font-size:14px">· voyage ' + S.runs + "</span>" : "") + (S.dark ? ' <span class="darkpill">Darkness ' + ROMAN[S.dark] + "</span>" : "") + '</h2><div class="map"></div><div class="info" id="islinfo" style="min-height:64px"></div>' +
@@ -574,6 +578,7 @@
         }
         if (veryFirst) el.querySelector("#hint").innerHTML += "<br><span class='trait'>Kin:</span> +1 attack for each other spirit of yours with the same light — for " + D.BY[FIRSTKIN[S.seen.firstlight || "glod"]].n + ", that’s " + D.lightName(D.BY[FIRSTKIN[S.seen.firstlight || "glod"]]) + ".";
         var got = claimMiles();
+        el.querySelector(".hud .pill").textContent = "Packs: " + S.packs; // 0.38.0: dommer så "Packs: 0" ved siden af "Next pack (1)"
         if (got.length) {
           el.querySelector("#hint").innerHTML += "<br><b style='color:var(--m)'>🏆 Milestone: " + got[got.length - 1] + " spirits!</b> Bonus pack" + (got.reduce(function (a, m) { return a + mileReward(m); }, 0) > 1 ? "s" : "") + " earned.";
           SFX.win();
@@ -584,7 +589,11 @@
           if (S.packs > 0) return packScreen(first);
           // 0.29.0 (nat 20, dommer: "lad spilleren selv tage de første deck-valg"): de sidste 3 kort vælger du selv.
           // Det automatiske deck gemmes først, så en afbrudt vælger aldrig efterlader et dårligt deck.
+          // 0.38.0 (nat 25): ny spiller → én pakke, så første kamp med et lagt deck; "Your first deck" vælges efter sejren,
+          // når de næste pakker er åbnet (S.seen.predraft). Gamle gemte, der stod midt i det gamle forløb, følger det gamle.
+          if (first && typeof S.mtok === "number" && !S.wins) { S.deck = autoDeck(S.seen.firstlight); S.seen.predraft = 1; save(); T("progress", { step: "predeck" }); return home(); }
           if (first) { S.deck = autoDeck(S.seen.firstlight); save(); return firstDeckScreen(); }
+          if (S.seen.predraft && S.wins) return firstDeckScreen();
           else if (Object.keys(newOnes).length) toast("Add new spirits to your deck under 'Deck'");
           home();
         };
@@ -626,7 +635,7 @@
   function firstDeckScreen() {
     var L = S.seen.firstlight || "glod", PICKS = 5, deck = E.draftCore(S.coll, L, PICKS), picks = 0, busy = false, passed = [];
     var el = h('<div class="screen fdeck"><div class="hud"><h2 style="margin:0">Your first deck</h2><span class="pill" id="fdn"></span></div>' +
-      '<div class="dim fdlead">Pick the last ' + PICKS + ' spirits yourself — one of three each time. Each choice changes how your deck fights.</div>' +
+      '<div class="dim fdlead">' + (S.wins ? "You’ve seen a fight — now make the deck your own. " : "") + 'Pick the last ' + PICKS + ' spirits yourself — one of three each time. Each choice changes how your deck fights.</div>' +
       '<div class="fdstrip"></div><div id="elmix" class="elmix"></div>' +
       '<div class="fdq" id="fdq"></div><div class="fdpair"></div>' +
       '<div class="bottom"><div class="dim" style="text-align:center" id="fdhint"></div><div class="row" id="btns"></div></div></div>');
@@ -645,7 +654,7 @@
     function finish() {
       while (deck.length < 15) { var f = E.draftPair(deck, S.coll); if (!f.length) break; deck.push(f[0]); }
       if (E.validDeck(deck, S.coll)) S.deck = deck.slice();
-      save(); T("progress", { step: "firstdeck", n: S.deck.length });
+      delete S.seen.predraft; save(); T("progress", { step: "firstdeck", n: S.deck.length });
       el.querySelector("#fdq").textContent = "Your deck is ready!";
       // 0.29.1: hvad kan decket nu? Én linje pr. kombination, så valgene peger frem mod kampen.
       var C = deck.map(function (x) { return D.BY[x]; }), kw = function (k) { return C.filter(function (c) { return c.kw[k]; }).length; };
@@ -1502,7 +1511,7 @@
       var msg;
       var freed = won ? freePrize(S.island) : null;
       if (won) {
-        S.wins++; S.packs++; S.island++; S.best = Math.max(S.best, S.island); S.voy = null;
+        S.wins++; S.packs++; S.island++; if (typeof S.mtok === "number") S.mtok = 1; S.best = Math.max(S.best, S.island); S.voy = null;
         var dg = 3 * (S.dark || 0); S.embers += dg; // dybere mørke → rigere belønning
         SFX.win();
         if (S.island >= D.ISLANDS.length) {
@@ -1533,7 +1542,7 @@
       if (freed) msg += freedHTML(freed);
       save();
       setTimeout(function () {
-        if (won && S.island > 0) {
+        if (won && S.island > 0 && !S.seen.predraft) {
           // Vælg selv belønningen: en temapakke, så man kan bygge mod et lys (Kin) — Rosewater: lad spillerne vælge deres spil.
           msg = msg.replace("<br>You get <b>1 pack</b>.", "") + "<p style='text-align:center;margin:10px 0 0'><b>Choose your pack:</b></p><p class='dim' style='text-align:center;font-size:13px;margin:0'>Commons and uncommons of that light. The rare can be anything.</p>";
           var pbs = [{ t: "🔥 Blaze", v: "glod", cls: "pb-glod" }, { t: "🌫 Mist", v: "taage", cls: "pb-taage" }, { t: "🌱 Root", v: "rod", cls: "pb-rod" }];

@@ -234,3 +234,14 @@ Dom 7,4 på 0.35.1: "det første deck har 14 Blaze + 1 Mist, valgene føles foru
   Afvist i simulation samme nat: "lygtefnug" (gratis bonus-bane) og "blodpris" (betal liv for +1 lys — gjorde hele spillet lettere).
 - **0.37.1 Fanget ånd smelter ikke længere**: har du allerede alle, du kan bruge, holder vogteren en anden ånd af samme sjældenhed/sæt
   (den du har færrest af). `S.prizes[nøgle]` gemmer nu id'et (gamle gemte har 1 → vises som øens oprindelige ånd).
+
+## Sæt 1c — A new tide (0.39.0–0.39.2, nat 26)
+Dommeren klagede over dubletter i 6 domme. Roden (målt, `spilsmedjen/vaerktoejer/tmp/n26_dubletter.js`): grundsættet havde 30 kort, Blaze kun
+5 almindelige, som startdecket næsten ejer. Efter ~5 pakker var alle almindelige fulde, og 3 af 5 kort smeltede til glimmer.
+- **12 nye ånder** (4 pr. lys: 2 almindelige, 1 ualmindelig, 1 sjælden), kun kendte nøgleord. Fem har **Ambush** — fælder, man lægger, hvor
+  vogterens spøgelseskort står. kortrate: alle mellem −2,9 og +2,1. Nye kort i pakke 1–3: 2,6 → 3,5 af 5; smeltet i pakke 6–8: ~3 → 0,3.
+- Nye ånder vejer 3 (før 2) i pakker. autoDeck: en 3'er må vige for kravet om 7 kort til ≤2.
+- Gamle spillere: nyhedsboks "A new tide" + 1 pakke (`S.seen.tide1c`; nye spillere får flaget ved start). Milepæle 69 og 75 (75 → 3 pakker).
+- 7 nye duoer (ikke de sjældne). Erstatnings-fanger: hver ø tager den næste i rækken (før valgte alle øer samme nye sjældne).
+- Kendt: balance-botten på ø 5 (Mist Sound, Veil-tung) 67 → 55 % — fælder virker ikke mod Veil. Hold øje.
+- Tablet (0.39.1): søkort og ø-info side om side (`.homemid`), søkortet får sin naturlige bredde ud fra højden.

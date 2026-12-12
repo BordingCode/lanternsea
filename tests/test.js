@@ -22,6 +22,11 @@ ok(b.s[1].board[0] && !b.s[1].board[0].shield, "tåge tog første slag");
 b = E.newBattle(Array(12).fill("g1"), 0, 5); E.startTurn(b); b.s[1].board[2] = {id:"r2",a:1,h:4,mh:4,shield:false,el:"rod"};
 b.s[0].hand = ["g3","t1"]; b.s[0].lys = 5; E.play(b, 0, 2); ok(!b.s[0].board[2], "ambush dræber Ashrunner (1 liv) der lander overfor");
 E.play(b, 0, 2); ok(b.s[0].board[2] && !b.s[0].board[2].shield, "Veil tager ambush-skaden");
+// 0.39.2: nye duoer (sæt 1c) — Snare Shrimp + Fogtrap Crab som naboer: begge +1/+1
+{ const bb = E.newBattle(Array(12).fill("g3"), 0, 9); E.startTurn(bb); bb.s[0].lys = 8; bb.s[0].hand = ["t10", "t11"];
+  E.play(bb, 0, 1); E.play(bb, 0, 2);
+  const d = bb.log.filter(e => e.t === "duo"); ok(d.length === 1 && d[0].duo === "t10+t11", "Ny duo Tidepool Trap " + JSON.stringify(d));
+  ok(bb.s[0].board[1].a === 1 && bb.s[0].board[1].h === 3 && bb.s[0].board[2].a === 3 && bb.s[0].board[2].h === 6, "Tidepool Trap: begge +1/+1"); }
 // Duo (0.35.0): kun DINE ånder, kun lige ved siden af hinanden, begge +1/+1; ukendte par gør intet
 { const bb = E.newBattle(Array(12).fill("g3"), 0, 9); E.startTurn(bb); bb.s[0].lys = 8;
   bb.s[0].hand = ["g1", "n1", "n1", "g8"]; E.play(bb, 0, 0); E.play(bb, 0, 2); // Spark Mote på 0, Moth på 2: ikke naboer

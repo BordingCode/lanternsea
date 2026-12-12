@@ -108,6 +108,14 @@
     { a: "r1", b: "t1", n: "Dew on Moss", t: "Every morning, the mist leaves a gift." },
     { a: "g2", b: "r3", n: "Warm Roots", t: "The snake coils around the cub’s warmth." },
     { a: "n1", b: "n2", n: "Lamplight", t: "One keeps the flame. The other can’t stay away." },
+    // 0.39.2 (nat 26): duoer til sæt 1c (ikke de sjældne — de er vogternes fanger)
+    { a: "t10", b: "t11", n: "Tidepool Trap", t: "One bait, one pair of claws. Nothing swims past." },
+    { a: "g8", b: "g10", n: "Signal Fire", t: "The imp raises the torch; the finch carries the spark." },
+    { a: "g4", b: "g12", n: "Pack Hunt", t: "The hound howls, and the wolf runs." },
+    { a: "r10", b: "r12", n: "Forest Floor", t: "Under the old mushroom, the little imp is never cold." },
+    { a: "r2", b: "r11", n: "Thicket", t: "Thorns above, jaws below." },
+    { a: "t3", b: "t12", n: "Lights on the Water", t: "The gulls follow the wisps home." },
+    { a: "g11", b: "t1", n: "Morning Steam", t: "The toad yawns, and the dew turns to steam." },
   ];
   DUOS.forEach(function (d) { d.id = d.a < d.b ? d.a + "+" + d.b : d.b + "+" + d.a; });
   // Hvilke duoer er kortet med i? (liste af duo-objekter)

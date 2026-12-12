@@ -643,3 +643,7 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 #deckn button.chip::after{inset:-11px -8px}
 .battle>.row .endbtn{white-space:nowrap;flex-shrink:0}.battle>.row .grow{min-width:0}
 @media (max-width:380px){#deckn{font-size:11.5px}}
+
+/* 0.39.1 (nat 26, dommer: "kortet er en smal kolonne med meget tom plads på 820 px"): på tablet står søkortet og øens info side om side. */
+.homemid{flex:1;min-height:0;display:flex;flex-direction:column}
+@media (min-width:700px) and (min-height:700px){.homemid{flex-direction:row;align-items:center;gap:18px;padding:0 6px}.homemid .map{flex:none;height:100%;aspect-ratio:100/162;max-width:62%}.homemid .map .chart{max-width:none}.homemid .info{flex:1;align-self:center;font-size:16px;line-height:1.5;max-height:100%;overflow:auto}}

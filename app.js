@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.39.0";
+  var VERSION = "0.39.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -257,7 +257,10 @@
     var cnt = {}; (S.deck || []).forEach(function (x) { var c = D.BY[x]; if (c) cnt[c.el] = (cnt[c.el] || 0) + 1; });
     var alt = D.CARDS.filter(function (c) { return c.r === base.r && (c.set || 0) === (base.set || 0) && !c.sea && owned(c.id) < E.deckLimit(c.id); })
       .sort(function (a, b) { return owned(a.id) - owned(b.id) || (cnt[b.el] || 0) - (cnt[a.el] || 0) || (a.id < b.id ? -1 : 1); });
-    return alt.length ? alt[0].id : base.id;
+    // 0.39.1 (nat 26): med nye sjældne i sæt 1c valgte flere øer SAMME erstatning (Forgeheart på både Kelpwood og Ash Holm).
+    // Hver ø, der skal have en erstatning af samme sjældenhed, tager den næste i rækken.
+    var k = 0; for (var j = 0; j < i; j++) { var bj = D.ISLANDS[j] && D.ISLANDS[j].prize && D.BY[D.ISLANDS[j].prize]; if (bj && bj.r === base.r && (bj.set || 0) === (base.set || 0) && !(S.prizes || {})[prizeKey(j)] && owned(bj.id) >= E.deckLimit(bj.id)) k++; }
+    return k < alt.length ? alt[k].id : base.id;
   }
   function freedId(i) { var v = (S.prizes || {})[prizeKey(i)]; return typeof v === "string" && D.BY[v] ? v : D.ISLANDS[i].prize; }
   function freePrize(i) {
@@ -349,7 +352,7 @@
     if (S.seen.predraft && S.wins && S.packs < 1) return firstDeckScreen(); // afbrudt før "Your first deck" → tilbage dertil
     var caught = claimMiles();
     var el = h('<div class="screen"><div class="hud"><div class="flames">' + flamesHTML() + '</div><div class="row">' + muteBtn() + '<span class="pill">✦ ' + S.embers + '</span><button class="pill" id="binder">📖 ' + uniqueOwned() + "/" + D.CARDS.length + " spirits</button></div></div>" +
-      '<h2 style="margin-top:10px" id="seaname">' + esc(D.SEA.n) + (seasOpen() ? ' <span class="seaswap">⇄</span>' : "") + (S.runs > 1 ? ' <span class="dim" style="font-size:14px">· voyage ' + S.runs + "</span>" : "") + (S.dark ? ' <span class="darkpill">Darkness ' + ROMAN[S.dark] + "</span>" : "") + '</h2><div class="map"></div><div class="info" id="islinfo" style="min-height:64px"></div>' +
+      '<h2 style="margin-top:10px" id="seaname">' + esc(D.SEA.n) + (seasOpen() ? ' <span class="seaswap">⇄</span>' : "") + (S.runs > 1 ? ' <span class="dim" style="font-size:14px">· voyage ' + S.runs + "</span>" : "") + (S.dark ? ' <span class="darkpill">Darkness ' + ROMAN[S.dark] + "</span>" : "") + '</h2><div class="homemid"><div class="map"></div><div class="info" id="islinfo" style="min-height:64px"></div></div>' +
       '<div class="bottom"><div class="row"><button class="btn sec" id="deck">Deck (' + S.deck.length + ')</button><button class="btn sec" id="packs">Packs (' + S.packs + ')</button><button class="btn sec" id="ship">⚓ Ship' + (shipReady() ? '<i class="dot"></i>' : "") + "</button></div>" +
       '<button class="btn" id="sail">' + (legDone() ? "Land on " : "Set sail for ") + esc(D.ISLANDS[S.island].n) + "</button></div></div>");
     var map = el.querySelector(".map");

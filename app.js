@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.38.2";
+  var VERSION = "0.39.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -180,9 +180,9 @@
   function owned(id) { return S.coll[id] || 0; }
   function uniqueOwned() { return D.CARDS.filter(function (c) { return owned(c.id) > 0; }).length; }
   // Samle-milepæle: et langsigtet mål ved siden af rejsen. Belønninger gives automatisk (og indhentes, hvis de blev sprunget over).
-  var MILES = [10, 15, 20, 25, 30, 36, 42, 49, 56, 63]; // 56/63 = Deep (0.15.0) // 42/49 = Starfall (0.10.0) // 36 = alle, også drifterne fra havet (0.8.0)
+  var MILES = [10, 15, 20, 25, 30, 36, 42, 49, 56, 63, 69, 75]; // 69/75 = sæt 1c (0.39.0) // 56/63 = Deep (0.15.0) // 42/49 = Starfall (0.10.0) // 36 = alle, også drifterne fra havet (0.8.0)
   var LURE = { c: 5, u: 10, r: 22, m: 40 }; // glimmer-pris for at lokke en bestemt ånd (som Hearthstones dust)
-  function mileReward(m) { return m === 30 || m === 49 || m === 63 ? 3 : m === 36 ? 2 : 1; }
+  function mileReward(m) { return m === 30 || m === 49 || m === 63 || m === 75 ? 3 : m === 36 ? 2 : 1; }
   // Starfall (sæt 2) låses op, første gang Den Sorte Fyr tændes.
   function starOpen() { return (S.bestDark || 0) >= 1; }
   function claimMiles() {
@@ -318,7 +318,7 @@
     el.querySelector("div[style*='140px']").innerHTML = '<img src="icon.svg" alt="" style="width:140px;filter:drop-shadow(0 0 30px #ffb34788)">';
     el.querySelector("#go").onclick = function () {
       SFX.tap();
-      S = E.newSave(); STARTER.forEach(function (id) { S.coll[id] = (S.coll[id] || 0) + 1; });
+      S = E.newSave(); STARTER.forEach(function (id) { S.coll[id] = (S.coll[id] || 0) + 1; }); S.seen.tide1c = 1;
       S.deck = STARTER.slice(); save(); T("progress", { step: "start" });
       lightPick();
     };
@@ -402,6 +402,15 @@
       modal("<h1 style='color:var(--dyb)'>🐚 The Deepreach</h1><p style='text-align:center'>Your new sails catch a wind no one has felt in a hundred years. Past the Black Lighthouse, the water turns violet — and far below, <b>something glows back</b>.</p>" +
         "<p style='text-align:center;line-height:1.5'>A new light: <b style='color:var(--dyb)'>Deep</b> — 14 spirits to catch.<br><span class='dim'>✧ <b>Echo</b> — comes back to your hand the first time it dies<br>✧ <b>Afterglow</b> — hits the enemy lantern when it dies</span></p>" +
         "<p style='text-align:center'>5 new islands, 5 new wardens. Here are <b>2 Deep packs</b>.<br><span class='dim' style='font-size:13px'>Your voyage on the Dark Sea waits for you — tap the sea’s name to switch.</span></p>", [{ t: "Open them", v: 1 }, { t: "Later", v: 0, sec: true }]).then(function (v) { if (v) packScreen(false); });
+      return;
+    }
+    // Sæt 1c (0.39.0, nat 26): 12 nye ånder i Det Mørke Hav. Én gang for spillere fra før (nye spillere får S.seen.tide1c ved start).
+    if (!S.seen.tide1c && S.wins + S.losses > 0) {
+      S.seen.tide1c = 1; S.packs += 1; save(); T("progress", { step: "tide1c" });
+      SFX.chime();
+      modal("<h1 style='color:#9fd8ff'>🌊 A new tide</h1><p style='text-align:center'>A warm current swept through the Dark Sea last night. It carried <b>12 new spirits</b> into the islands.</p>" +
+        "<p style='text-align:center;line-height:1.5'><span class='dim'>4 for each light — and more of them set traps:<br>✧ <b>Ambush</b> — hurts whatever lands opposite. Watch where the warden plans to play, and wait there.</span></p>" +
+        "<p style='text-align:center'>Here is <b>1 pack</b> to start looking.</p>", [{ t: "Open it", v: 1 }, { t: "Later", v: 0, sec: true }]).then(function (v) { if (v) packScreen(false); });
       return;
     }
     // Duoer (0.35.0): én gang for spillere, der allerede har spillet — nye spillere finder dem selv i første kamp.

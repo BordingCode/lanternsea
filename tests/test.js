@@ -111,7 +111,7 @@ ok(D.ISLANDS[1].hp === 19, "Root Witch 19 liv (0.18.1, nat 12)");
   ok(sd.a === 3 && sd.mh === 5, "Bloom højst 3 gange");
   const rr = E.rng(11); for (let i = 0; i < 200; i++) { const st = E.openPack(rr, "star"); ok(st.length === 5 && st.every(id => D.BY[id].set === 2), "Starfall-pakke kun sæt 2");
     ok(E.openPack(rr).every(id => !D.BY[id].set) && E.openPack(rr, "rod").every(id => !D.BY[id].set), "almindelige pakker uden sæt 2"); }
-  ok(D.CARDS.length === 63 && new Set(D.CARDS.map(c => c.id)).size === 63, "63 unikke kort");
+  ok(D.CARDS.length === 75 && new Set(D.CARDS.map(c => c.id)).size === 75, "75 unikke kort"); // 0.39.0: +12 i grundsættet
   for (let i = 0; i < 200; i++) { ok(E.openPack(rr, "deep").every(id => D.BY[id].set === 3), "Deep-pakke kun sæt 3");
     ok(!E.openPack(rr).some(id => D.BY[id].set === 3) && !E.openPack(rr, "star").some(id => D.BY[id].set === 3), "andre pakker uden sæt 3"); }
   ok(D.CARDS.every(c => Object.keys(c.kw).every(k => D.KW[k])), "alle nøgleord forklaret"); }

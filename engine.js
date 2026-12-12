@@ -327,7 +327,7 @@
       }
       // 0.29.0 (dommer nat 19: "de fleste kort i en pakke er dubletter, der smelter til glimmer"): et kort, du allerede har
       // så mange af, som et deck må have, kommer sjældent (vægt 0,2) — en ny ånd 2, en du kan bruge en kopi mere af 1.
-      var w = pool.map(function (c) { if (!opt.coll) return 1; var n = opt.coll[c.id] || 0; return !n ? 2 : n >= deckLimit(c.id) ? 0.2 : c.r === "r" ? 0.5 : 1; }), tot = w.reduce(function (a, b) { return a + b; }, 0), x = r() * tot;
+      var w = pool.map(function (c) { if (!opt.coll) return 1; var n = opt.coll[c.id] || 0; return !n ? 3 : n >= deckLimit(c.id) ? 0.2 : c.r === "r" ? 0.5 : 1; }), tot = w.reduce(function (a, b) { return a + b; }, 0), x = r() * tot;
       for (var i = 0; i < pool.length; i++) { x -= w[i]; if (x < 0) break; }
       var id = pool[Math.min(i, pool.length - 1)].id; got.push(id); return id;
     }
@@ -359,7 +359,7 @@
       var rest = left.filter(function (id) { return want(D.BY[id].c); });
       for (var i = deck.length - 1; i >= 0 && cnt(want) < n && rest.length; i--) if (worse(D.BY[deck[i]].c)) { var nw = rest.shift(); left.splice(left.indexOf(nw), 1); left.push(deck[i]); deck[i] = nw; }
     };
-    fix(function (c) { return c <= 2; }, 7, function (c) { return c >= 4; });
+    fix(function (c) { return c <= 2; }, 7, function (c) { return c >= 3; }); // 0.39.0: med flere 3-lys-kort (sæt 1c) må en 3'er også vige
     fix(function (c) { return c <= 1; }, 2, function (c) { return c >= 3; });
     while (deck.length < size && left.length) { var k = left.findIndex(function (id) { return D.BY[id].c < 4; }); deck.push(left.splice(k < 0 ? 0 : k, 1)[0]); }
     return deck;

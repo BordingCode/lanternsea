@@ -647,3 +647,6 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 /* 0.39.1 (nat 26, dommer: "kortet er en smal kolonne med meget tom plads på 820 px"): på tablet står søkortet og øens info side om side. */
 .homemid{flex:1;min-height:0;display:flex;flex-direction:column}
 @media (min-width:700px) and (min-height:700px){.homemid{flex-direction:row;align-items:center;gap:18px;padding:0 6px}.homemid .map{flex:none;height:100%;aspect-ratio:100/162;max-width:62%}.homemid .map .chart{max-width:none}.homemid .info{flex:1;align-self:center;font-size:16px;line-height:1.5;max-height:100%;overflow:auto}}
+
+/* 0.40.0 tryk spoler fjendens tur frem */
+.hurry .card.lunge0,.hurry .card.lunge1{animation-duration:.12s}.hurry .card.hitfx{animation-duration:.1s}.hurry .card.die{animation-duration:.14s}.hurry .card.drop{animation-duration:.12s}

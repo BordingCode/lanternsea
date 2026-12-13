@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.39.2";
+  var VERSION = "0.40.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -100,12 +100,16 @@
   function h(html) { var d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   // 0.16.2 (dommer: "fjendens tur føles langsom"): » i kampen spiller animationerne i dobbelt tempo. Huskes i egen nøgle.
-  var FAST = false; try { FAST = localStorage.getItem("lanternsea_fast") === "1"; } catch (e) {}
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, FAST ? ms * 0.5 : ms); }); }
+  // 0.40.0 (nat 27, dommer: "fjendens tur langsom ved 1×"): 2× er standard efter første sejr, indtil spilleren selv vælger (Balatro/StS: en
+  // hastighed gemt i en menu finder nye spillere ikke). HURRY: et tryk under fjendens tur spoler resten af turen frem (×0,3).
+  var FASTSET = null; try { FASTSET = localStorage.getItem("lanternsea_fast"); } catch (e) {}
+  var FAST = FASTSET === "1", HURRY = false;
+  function fastDefault(wins) { if (FASTSET == null) { FAST = wins > 0; document.body.classList.toggle("fast", FAST); } }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms * (FAST ? 0.5 : 1) * (HURRY ? 0.3 : 1)); }); }
   function fastBtn() { return '<button class="pill fastb' + (FAST ? " on" : "") + '" aria-label="Battle speed">' + (FAST ? "»" : "›") + " " + (FAST ? "2×" : "1×") + "</button>"; }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".fastb"); if (!b) return; e.stopPropagation();
-    FAST = !FAST; try { localStorage.setItem("lanternsea_fast", FAST ? "1" : "0"); } catch (x) {}
+    FAST = !FAST; FASTSET = FAST ? "1" : "0"; try { localStorage.setItem("lanternsea_fast", FASTSET); } catch (x) {}
     document.body.classList.toggle("fast", FAST); b.outerHTML = fastBtn(); SFX.tap();
   }, true);
   if (FAST) document.body.classList.add("fast");
@@ -473,7 +477,7 @@
   function packScreen(first) {
     if (S.packs < 1) return home();
     var ptype = S.packq && S.packq.length ? S.packq[0] : null;
-    var el = h('<div class="screen"><div class="hud"><span class="pill">Packs: ' + S.packs + '</span><span class="pill" id="ucount">' + uniqueOwned() + "/" + D.CARDS.length + ' spirits</span></div>' +
+    var el = h('<div class="screen"><div class="hud"><span class="pill">' + packPill(1) + '</span><span class="pill" id="ucount">' + uniqueOwned() + "/" + D.CARDS.length + ' spirits</span></div>' +
       '<div class="packzone"><div class="pack"><div class="lbl">' + (ptype ? PACKNAME[ptype] : "THE DARK SEA") + '<br><span style="font-size:13px;color:#dfe3ff">5 light-spirits</span></div></div></div>' +
       '<div class="bottom"><div class="dim" style="text-align:center" id="hint">Tap the pack to tear it open</div><div class="row" id="btns"></div></div></div>');
     var pack = el.querySelector(".pack"), zone = el.querySelector(".packzone");
@@ -494,7 +498,7 @@
     function reveal() {
       if (revealed) return; revealed = true; el.querySelector("#hint").onclick = null;
       S.packs--; if (ptype) S.packq.shift();
-      el.querySelector(".hud .pill").textContent = "Packs: " + S.packs;
+      el.querySelector(".hud .pill").textContent = packPill();
       // 0.13.0 (dommer: "vis kombinationer tidligt"): den allerførste pakke er Blaze og giver Coalcub nr. 2 — Kin kan mærkes i første kamp.
       var veryFirst = first && !S.seen.firstpack; if (veryFirst) S.seen.firstpack = 1;
       var fl = S.seen.firstlight || "glod";
@@ -590,7 +594,7 @@
         }
         if (veryFirst) el.querySelector("#hint").innerHTML += "<br><span class='trait'>Kin:</span> +1 attack for each other spirit of yours with the same light — for " + D.BY[FIRSTKIN[S.seen.firstlight || "glod"]].n + ", that’s " + D.lightName(D.BY[FIRSTKIN[S.seen.firstlight || "glod"]]) + ".";
         var got = claimMiles();
-        el.querySelector(".hud .pill").textContent = "Packs: " + S.packs; // 0.38.0: dommer så "Packs: 0" ved siden af "Next pack (1)"
+        el.querySelector(".hud .pill").textContent = packPill(); // 0.38.0: dommer så "Packs: 0" ved siden af "Next pack (1)"
         if (got.length) {
           el.querySelector("#hint").innerHTML += "<br><b style='color:var(--m)'>🏆 Milestone: " + got[got.length - 1] + " spirits!</b> Bonus pack" + (got.reduce(function (a, m) { return a + mileReward(m); }, 0) > 1 ? "s" : "") + " earned.";
           SFX.win();
@@ -971,7 +975,11 @@
 
   // ---------- kamp ----------
   // enc: et vildt møde på havet (VOY.wildEncounter); ellers øens vogter.
+  // 0.40.0 (dommer: "'Packs: 2' lige efter første pakke — forvirrende"): sig hvad tallet betyder.
+  // pre = før denne pakke er åbnet (S.packs tæller den med); ellers = pakker tilbage efter den åbnede.
+  function packPill(pre) { return pre ? "📦 " + S.packs + " to open" : S.packs > 0 ? "📦 " + S.packs + " more to open" : "📦 no more packs"; }
   function battleScreen(enc) {
+    fastDefault(S.wins || 0); HURRY = false; document.body.classList.remove("hurry");
     var wild = !!enc, isl = enc || E.warden(S.island, S.dark), opt = null;
     if (!wild && S.voy && S.voy.to === S.island && S.voy.boon) { opt = S.voy.boon; S.voy.boon = null; save(); }
     var glass = (S.ship && S.ship.glass) || 0; // Lantern Glass (skibet): +1 lygteliv pr. niveau i alle kampe
@@ -1298,6 +1306,8 @@
     function idleHint() {
       var p0 = b.s[0], best = idleBest();
       if (!best) return null;
+      // 0.40.0 (nat 27, nedtrapning — Renkl/George Fan): kun lektionen siger HVILKET kort og HVOR. Bagefter kun påmindelsen; valget er dit.
+      if (!b.lesson) return "<b style='color:var(--gold)'>You still have " + p0.lys + " light</b> — unused light is lost. <span class='dim'>Tap <b>End turn</b> again to end anyway.</span>";
       return (b.lesson ? "<b style='color:var(--gold)'>Psst — you still have " + p0.lys + " light.</b> " : "<b style='color:var(--gold)'>You still have " + p0.lys + " light.</b> ") + esc(D.BY[best.id].n) + (best.thr ? " can block " + (function (f) { return f && f !== "?" ? "the " + esc(D.BY[f].n) : "that lane"; })(b.s[1].board[best.k] ? b.s[1].board[best.k].id : ghostAt(best.k)) + " — tap it, then the space in front of it." : " can still join the fight.") + "<br><button class='chip helpplay' aria-label='Play the suggested spirit'>▶ Play it for me</button> <span class='dim'>or tap <b>End turn</b> again to end anyway.</span>";
     }
     // 0.24.1 (dommer: "lad tutorialen guide den første placering"): allerførste kamp, før du har lagt et kort.
@@ -1466,7 +1476,13 @@
       });
       return p.then(function () { busy = false; });
     }
+    // 0.40.0: tryk hvor som helst i kampen, mens den spiller af (ikke dit eget kort der lander) → resten af turen ×0,3.
+    el.addEventListener("pointerdown", function (ev) {
+      if (!busy || playing || HURRY || b.over || (ev.target.closest && ev.target.closest(".fastb,.mute,#quit"))) return;
+      HURRY = true; document.body.classList.add("hurry");
+    }, true);
     function after() {
+      if (HURRY) { HURRY = false; document.body.classList.remove("hurry"); }
       if (b.over) return finish();
       full();
     }
@@ -1493,8 +1509,8 @@
       animate(b.log.slice(start)).then(tallyEnd).then(function () {
         starCheck(b.log.slice(myStart));
         if (b.over) return finish();
-        mid.textContent = wild ? "The wild spirits move…" : isl.foe + "'s turn…";
-        return wait(350).then(function () {
+        mid.innerHTML = esc(wild ? "The wild spirits move…" : isl.foe + "'s turn…") + (HURRY ? "" : " <span class='dim' style='font-size:12px'>· tap to hurry</span>");
+        return wait(150).then(function () { // 0.40.0: 350 → 150 ms (Runeterra 0.9.1: fjern buffere mellem animationer)
           var s2 = b.log.length; E.aiTurn(b);
           return animate(b.log.slice(s2)).then(function () { turnShown = {}; starCheck([], b.log.slice(s2)); foeRecap = recapFoe(b.log.slice(s2)); myStart = b.log.length; });
         }).then(function () {
@@ -1515,6 +1531,7 @@
       });
     };
     function finish(fled) {
+      HURRY = false; document.body.classList.remove("hurry");
       busy = true; mid.textContent = ""; lanesEl.innerHTML = "";
       if (b.over === "win") el.querySelector(".scene").classList.add("lit");
       var won = b.over === "win";

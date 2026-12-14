@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.42.0";
+  var VERSION = "0.43.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -104,7 +104,9 @@
   // hastighed gemt i en menu finder nye spillere ikke). HURRY: et tryk under fjendens tur spoler resten af turen frem (×0,3).
   var FASTSET = null; try { FASTSET = localStorage.getItem("lanternsea_fast"); } catch (e) {}
   var FAST = FASTSET === "1", HURRY = false;
-  function fastDefault(wins) { if (FASTSET == null) { FAST = wins > 0; document.body.classList.toggle("fast", FAST); } }
+  // 0.43.0 (nat 28): 2× fra allerførste kamp. Første kamp er det eneste, en ny spiller (og dommeren, 7 domme i træk: "langsomt ved 1×")
+  // når at se; skæbnemærker og tur-linjen bliver stående, så intet går tabt ved at animationen er kortere.
+  function fastDefault(wins) { if (FASTSET == null) { FAST = true; document.body.classList.toggle("fast", FAST); } }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms * (FAST ? 0.5 : 1) * (HURRY ? 0.3 : 1)); }); }
   function fastBtn() { return '<button class="pill fastb' + (FAST ? " on" : "") + '" aria-label="Battle speed">' + (FAST ? "»" : "›") + " " + (FAST ? "2×" : "1×") + "</button>"; }
   document.addEventListener("click", function (e) {
@@ -353,11 +355,11 @@
   }
 
   function home() {
-    if (S.seen.predraft && S.wins && S.packs < 1) return firstDeckScreen(); // afbrudt før "Your first deck" → tilbage dertil
+    if (S.seen.predraft && S.wins && (S.packs < 1 || S.seen.pw)) return firstDeckScreen(); // afbrudt før "Your first deck" → tilbage dertil
     var caught = claimMiles();
     var el = h('<div class="screen"><div class="hud"><div class="flames">' + flamesHTML() + '</div><div class="row">' + muteBtn() + '<span class="pill">✦ ' + S.embers + '</span><button class="pill" id="binder">📖 ' + uniqueOwned() + "/" + D.CARDS.length + " spirits</button></div></div>" +
       '<h2 style="margin-top:10px" id="seaname">' + esc(D.SEA.n) + (seasOpen() ? ' <span class="seaswap">⇄</span>' : "") + (S.runs > 1 ? ' <span class="dim" style="font-size:14px">· voyage ' + S.runs + "</span>" : "") + (S.dark ? ' <span class="darkpill">Darkness ' + ROMAN[S.dark] + "</span>" : "") + '</h2><div class="homemid"><div class="map"></div><div class="homeside"><div class="info" id="islinfo" style="min-height:64px"></div><div class="voylog"></div></div></div>' +
-      '<div class="bottom"><div class="row"><button class="btn sec" id="deck">Deck (' + S.deck.length + ')</button><button class="btn sec" id="packs">Packs (' + S.packs + ')</button><button class="btn sec" id="ship">⚓ Ship' + (shipReady() ? '<i class="dot"></i>' : "") + "</button></div>" +
+      '<div class="bottom"><div class="row"><button class="btn sec" id="deck">Deck (' + S.deck.length + ')</button><button class="btn sec" id="packs">Packs (' + S.packs + ')' + (S.packs > 0 ? '<i class="dot"></i>' : "") + '</button><button class="btn sec" id="ship">⚓ Ship' + (shipReady() ? '<i class="dot"></i>' : "") + "</button></div>" +
       '<button class="btn" id="sail">' + (legDone() ? "Land on " : "Set sail for ") + esc(D.ISLANDS[S.island].n) + "</button></div></div>");
     var map = el.querySelector(".map");
     map.innerHTML = seaChart();
@@ -506,6 +508,7 @@
     function reveal() {
       if (revealed) return; revealed = true; el.querySelector("#hint").onclick = null;
       S.packs--; if (ptype) S.packq.shift();
+      if (!first && S.seen.predraft && S.wins) S.seen.pw = 1; // 0.43.0: en pakke efter første sejr er åbnet → "Your first deck" er næste
       el.querySelector(".hud .pill").textContent = packPill();
       // 0.13.0 (dommer: "vis kombinationer tidligt"): den allerførste pakke er Blaze og giver Coalcub nr. 2 — Kin kan mærkes i første kamp.
       var veryFirst = first && !S.seen.firstpack; if (veryFirst) S.seen.firstpack = 1;
@@ -610,6 +613,9 @@
         var next = h('<button class="btn">' + (S.packs > 0 ? "Next pack (" + S.packs + ")" : "Continue") + "</button>");
         next.onclick = function () {
           SFX.tap();
+          // 0.43.0 (nat 28, vindue.py): deck-valget kom først efter 44–47 tryk (2–3 pakker efter sejren) — i kanten af hvad en ny
+          // spiller når. Nu: én pakke efter sejren, så "Your first deck"; resten venter under Packs og kan byttes ind bagefter.
+          if (!first && S.seen.predraft && S.wins) return firstDeckScreen();
           if (S.packs > 0) return packScreen(first);
           // 0.29.0 (nat 20, dommer: "lad spilleren selv tage de første deck-valg"): de sidste 3 kort vælger du selv.
           // Det automatiske deck gemmes først, så en afbrudt vælger aldrig efterlader et dårligt deck.
@@ -678,7 +684,7 @@
     function finish() {
       while (deck.length < 15) { var f = E.draftPair(deck, S.coll); if (!f.length) break; deck.push(f[0]); }
       if (E.validDeck(deck, S.coll)) S.deck = deck.slice();
-      delete S.seen.predraft; save(); T("progress", { step: "firstdeck", n: S.deck.length });
+      delete S.seen.predraft; delete S.seen.pw; save(); T("progress", { step: "firstdeck", n: S.deck.length });
       el.querySelector("#fdq").textContent = "Your deck is ready!";
       // 0.29.1: hvad kan decket nu? Én linje pr. kombination, så valgene peger frem mod kampen.
       var C = deck.map(function (x) { return D.BY[x]; }), kw = function (k) { return C.filter(function (c) { return c.kw[k]; }).length; };
@@ -692,7 +698,7 @@
       if (kw("taage")) sum.push("<b>" + kw("taage") + "</b> Veil — they survive the first blow");
       if (kw("rod")) sum.push("<b>" + kw("rod") + "</b> Mend — they heal your lantern");
       pairEl.innerHTML = sum.length ? "<div class='fdsum'>✦ " + sum.join("<br>✦ ") + "</div>" : "";
-      el.querySelector("#fdhint").innerHTML = "You can change it any time under <b>Deck</b>.";
+      el.querySelector("#fdhint").innerHTML = (S.packs > 0 ? "<b>" + S.packs + " more pack" + (S.packs > 1 ? "s" : "") + "</b> wait for you — new spirits can join this deck.<br>" : "") + "You can change it any time under <b>Deck</b>.";
       var go = h('<button class="btn">Set sail</button>');
       go.onclick = function () { SFX.tap(); home(); };
       el.querySelector("#btns").appendChild(go);

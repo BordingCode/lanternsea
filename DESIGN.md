@@ -50,7 +50,10 @@ deck-grænsen smeltes til **gløder**; 12 gløder = en ekstra pakke.
 (0.38.0, nat 25 — dommer: "5 pakker i træk før første kamp")
 1. Kort intro → vælg dit lys → åbn ÉN pakke i dit lys (ritual).
 2. Startdecket lægges automatisk → første kamp mod Mågen (lektionen; hånden er styret, så decket betyder lidt).
-3. Sejr → 2 pakker (dit lys + en blandet milepæls-pakke) → "Your first deck": 5 valg, nu med en kamp i baghovedet.
+3. Sejr → **én** pakke → "Your first deck": 5 valg, nu med en kamp i baghovedet. De øvrige pakker (milepæl m.m.) venter
+   under Packs og kan byttes ind bagefter (0.43.0, nat 28: `vindue.py` målte deck-valget ved tryk 44–47 — i kanten af hvad en
+   ny spiller når; nu ~32). Afbrudt efter pakken (`S.seen.pw`) → tilbage til valget.
+   Kampfart: **2× fra første kamp** (0.43.0); spilleren kan selv vælge 1×, og valget huskes.
 4. Milepæle (10/15/20 … ånder) giver højst én bonuspakke pr. vundet vogterkamp (`S.mtok`); resten venter. Gamle gemte uden `mtok` er uændrede.
 
 ## Vogter-evner (0.4.0, nat 2)

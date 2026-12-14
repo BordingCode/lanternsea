@@ -376,6 +376,7 @@ button.pill{min-height:40px;min-width:44px;display:inline-flex;align-items:cente
 .seaswap{font-size:16px;color:var(--dyb);background:#2a1a3a;border-radius:10px;padding:1px 8px;vertical-align:middle;border:1px solid #f06bd066}
 #seaname{cursor:pointer}
 #ship{position:relative}#ship .dot{position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+#packs{position:relative}#packs .dot{position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
 .ship .boatbox{width:min(100%,360px);margin:6px auto 0}.boatsvg{width:100%;display:block}
 .ship .goal{text-align:center;font-size:15px;margin:6px 0 10px;padding:8px 10px;background:#1a1530;border-radius:12px;border:1px solid #f06bd033}
 .ship .ups{display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1;min-height:0}

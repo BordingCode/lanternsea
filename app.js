@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.40.0";
+  var VERSION = "0.41.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -989,6 +989,9 @@
     // ingen vogter-evne endnu, og "Not yet!" hvis du vil slutte turen med en ånd, du kunne have lagt (viden/foerste-kamp.md).
     var lesson = !wild && !S.wins && S.island === 0 && !S.sea && !S.dark;
     if (lesson) { var o3 = {}; for (var ok3 in (opt || {})) o3[ok3] = opt[ok3]; o3.lesson = 1; opt = o3; }
+    // 0.41.0 (nat 27): kampen lige efter lektionen er "testen" — samme dilemma-tur som lektionen, kun advarslen, ingen løsning.
+    var testFight = !lesson && S.wins === 1 && !S.losses && !S.seen.testfight && !S.sea && !S.dark;
+    if (testFight) { var o4 = {}; for (var ok4 in (opt || {})) o4[ok4] = opt[ok4]; o4.test = 1; opt = o4; S.seen.testfight = 1; save(); }
     var b = E.newBattle(S.deck, isl, (R() * 1e9) >>> 0, opt);
     b.drift = !b.lesson; // 0.27.0 Drift: ikke i den allerførste kamp (ét begreb ad gangen)
     // 0.29.0 Stjernejagt (nat 19): ét uopdaget billede, som decket kan nå, står som sidemål i hver kamp efter den første.
@@ -1217,6 +1220,8 @@
     function teachKw() {
       if (info.dataset.lock) { delete info.dataset.lock; return; } // synergi-lektionen står lige nu — nye ord venter til næste gang
       if (sel >= 0 || b.over || b.who !== 0) return;
+      // 0.41.0: testkampens dilemma-tur er stille — ingen "New ·"-boks (drift-lektionen pegede på løsningen). Den kommer næste tur.
+      if (b.test && b.pincer) return;
       // Stjernejagten præsenteres i tur 1, før nye ord (ellers kom den, efter målet var nået).
       if (hunt && !S.seen.hunt && !busy && !(S.stars && S.stars[hunt])) { S.seen.hunt = 1; save(); info.innerHTML = huntText().replace("✦ Star hunt · ", "New · ✦ Star hunt · "); info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); return; }
       if (b.drift && !S.seen.drift && !busy) {
@@ -1516,7 +1521,8 @@
         }).then(function () {
           mid.textContent = b.over ? "" : b.trait === "fog" ? "Fog hides the pilot's plan" : (b.plan && b.plan.length ? "Faded cards: " + (wild ? "the spirits’" : "the warden’s") + " next move" : "Your turn — light: " + b.s[0].lys);
           // 0.37.0 dilemma-turen i første kamp: to små ånder på vej, lys til at stoppe én. Turen efter puster vogteren ud.
-          var dil = !b.over && b.lesson && b.pincer ? "<b style='color:var(--gold)'>⚠ Two are coming — you have light to stop one.</b> Which lane will you guard? (Or hit its lantern instead.)" :
+          var dil = !b.over && b.test && b.pincer ? "<b style='color:var(--gold)'>⚠ Two are coming.</b>" :
+            !b.over && b.lesson && b.pincer ? "<b style='color:var(--gold)'>⚠ Two are coming — you have light to stop one.</b> Which lane will you guard? (Or hit its lantern instead.)" :
             !b.over && b.lesson && b.hadPincer && b.turn === 3 && !(b.plan || []).length ? "<b style='color:var(--gold)'>" + esc(isl.foe) + " circles, catching its breath.</b> No faded cards — open lanes hit its lantern." : "";
           if (dil) { mid.innerHTML = (foeRecap ? foeRecap + "<br>" : "") + dil; if (b.pincer) { SFX.tap && SFX.tap(); T("pincer", { turn: b.turn }); } }
           else if (!b.over && foeRecap) mid.innerHTML = foeRecap + "<br>" + esc(mid.textContent);

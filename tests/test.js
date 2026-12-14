@@ -306,4 +306,10 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
   ok(E.doomed(b).me.join() === "0", "rescue: Moth er dødsdømt uden hjælp");
   const f = E.fate(b, 0, 2); ok(f && f.rescues.join() === "0", "rescue: Spark Mote redder Moth via Kindle (" + JSON.stringify(f) + ")");
   const g = E.fate(b, 1, 2); ok(g && !g.rescues.length, "rescue: Mist Eel (andet lys) redder ikke"); }
+// 0.41.0 (nat 27) testkampen: første vilde møde med {test:1} får dilemma-turen HVER gang (spilleren lægger én ånd i tur 1)
+{ const V = require("../voyage.js"); let pin = 0, n = 0;
+  for (let g = 0; g < 200; g++) { const b = E.newBattle(["g1","g1","g2","g3","t1","t2","t3","r1","r2","r3","n1","n1","g1","t1","r1"], V.wildEncounter(1, E.rng(g * 7 + 3)), g + 1, { test: 1 }); E.startTurn(b);
+    for (let k = 0; k < 40 && !b.over && b.turn <= 2; k++) { if (b.who === 1) { if (b.pincer) ok(b.plan.length === 2 && b.plan.every(m => D.BY[m.id].a >= 1), "testkamp: begge dilemma-ånder kan slå"); E.aiTurn(b); } else { const hi = b.s[0].hand.findIndex((id, x) => E.canPlay(b, x, g % 4)); if (hi >= 0 && b.turn === 1) E.play(b, hi, g % 4); E.endTurn(b); } }
+    n++; if (b.hadPincer) pin++; }
+  ok(pin === n, "testkamp: dilemma i " + pin + " af " + n); console.log("testkamp: dilemma i", pin, "af", n); }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

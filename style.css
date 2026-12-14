@@ -650,3 +650,6 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 
 /* 0.40.0 tryk spoler fjendens tur frem */
 .hurry .card.lunge0,.hurry .card.lunge1{animation-duration:.12s}.hurry .card.hitfx{animation-duration:.1s}.hurry .card.die{animation-duration:.14s}.hurry .card.drop{animation-duration:.12s}
+/* 0.41.0 (nat 27, skærmbillede): stjernejagt-chippen dækkede fjendens opsummering, når midten har to linjer → tekst under chippen */
+.midwrap:has(.hunt) .mid{padding-top:40px}
+@media (min-width:700px){.midwrap:has(.hunt) .mid{padding-top:48px}}

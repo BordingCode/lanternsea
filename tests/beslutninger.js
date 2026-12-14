@@ -8,6 +8,7 @@
 //   - kløften tænker − grådig (sejrsrate): hvor meget det betaler sig at tænke
 //   - "enig %": hvor tit tænkerens træk er præcis det samme som det grådige (høj = valget er trivielt)
 //   - "reelle valg": gennemsnitligt antal træk-sæt pr. tur, der ender i en mærkbart forskellig stilling
+// WILD=1: første vilde møde (overfart til ø 2) i stedet for vogteren; TEST=1: testkampen (nat 27).
 // Brug: node tests/beslutninger.js [N] [--regel=navn]   (regler: se RULES nederst — prøves KUN her, ikke i spillet)
 const E = require("../engine.js"), D = require("../cards.js");
 const STARTER = ["g1","g1","g2","g3","t1","t2","t3","r1","r2","r3","n1","n1"];
@@ -123,7 +124,7 @@ function run(kind, N, islands) {
   islands.forEach(i => {
     let w = 0;
     for (let g = 0; g < N; g++) {
-      const deck = DECKS ? DECKS[g % DECKS.length] : deckAfter(2 + i, g * 31 + i), b = E.newBattle(deck, i, g + 1000 * i + 1); b.drift = DRIFT; E.startTurn(b);
+      const deck = DECKS ? DECKS[g % DECKS.length] : deckAfter(2 + i, g * 31 + i), b = E.newBattle(deck, process.env.WILD ? require("../voyage.js").wildEncounter(1, E.rng(g * 7 + 3)) : i, g + 1000 * i + 1, process.env.TEST ? { test: 1 } : null); b.drift = DRIFT; E.startTurn(b);
       let n = 0;
       while (!b.over && n < 200) {
         if (b.who === 1) E.aiTurn(b);

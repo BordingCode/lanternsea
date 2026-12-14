@@ -26,7 +26,11 @@
     var isl = typeof island === "number" ? D.ISLANDS[island] : island;
     var b = { r: r, turn: 1, who: 0, over: null, log: [], plan: null, trait: isl.trait || null, dark: isl.dark || 0,
       s: [side(playerDeck, Math.max(1, 15 + (opt.hp || 0)), r), side(isl.deck, isl.hp, r)] };
-    if (opt.lesson) { lessonOrder(b.s[0]); b.lesson = 1; b.trait = null; } // første kamp: vogterens evne kommer først næste gang (ét begreb ad gangen)
+    if (opt.lesson) { lessonOrder(b.s[0]); b.lesson = 1; b.trait = null; }
+    // ^ første kamp: vogterens evne kommer først næste gang (ét begreb ad gangen)
+    // 0.41.0 (nat 27, forskning: introducér → test): kampen efter lektionen får samme dilemma-tur, men uden hjælpetekst.
+    // Har modstanderen færre end tre 1-lys-ånder (én går ofte i tur 1), lægges dens eget lys' små almindelige i bunken — så dilemmaet sker HVER gang (lektion nat 24).
+    if (opt.test) { b.test = 1; testOnes(b.s[1]); }
     for (var k = 0; k < (opt.draw || 0) && b.s[0].deck.length; k++) b.s[0].hand.push(b.s[0].deck.shift());
     fairHand(b.s[0]);
     // Darkness V — Deep Night: vogteren starter med 2 ekstra kort på hånden.
@@ -52,6 +56,14 @@
   // Første kamp (0.25.0, nat 17 — forskning: viden/foerste-kamp.md). Som Hearthstones tutorial er trækket ikke tilfældigt:
   // starthånden får en kurve (1 + 2 + 2 + ≤3 lys, gerne samme lys, så Kin/Kindle ses), og de første 6 kort i decket
   // stiger i pris én tur ad gangen. Kort til 5+ lys lægges nederst — de sidder ikke fast i hånden i din første kamp.
+  function testOnes(F) {
+    var all = F.deck.concat(F.hand), cnt = {};
+    all.forEach(function (id) { var e = D.BY[id].el; cnt[e] = (cnt[e] || 0) + 1; });
+    var el = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; })[0];
+    // kun ånder der kan slå (a ≥ 1): en 0-angrebs-ånd i den ene bane er ingen trussel, og så er dilemmaet falsk (skærmbillede nat 27: Mossprout 0/3)
+    var small = D.CARDS.filter(function (c) { return c.c === 1 && c.r === "c" && c.el === el && !c.star && c.a >= 1; }).map(function (c) { return c.id; });
+    for (var i = 0; all.filter(function (id) { return D.BY[id].c === 1 && D.BY[id].a >= 1; }).length < 3 && small.length && i < 3; i++) { var id = small[i % small.length]; F.deck.push(id); all.push(id); }
+  }
   function lessonOrder(p) {
     var all = p.hand.concat(p.deck), r = function (id) { return D.BY[id].c; }, out = [];
     var cnt = {}; all.forEach(function (id) { D.lights(D.BY[id]).forEach(function (e) { cnt[e] = (cnt[e] || 0) + 1; }); });
@@ -210,6 +222,7 @@
   // tests/nybegynder.js --forste: én-kort-nybegynder 36 → 76 %, med dommerens deck 9 → 44 %.
   function planFoe(b) {
     b.plan = b.over ? [] : chooseMoves(b, 1, Math.min(b.turn, MAXLYS)); b.pincer = 0;
+    if (b.test && !b.hadPincer && b.turn === 2 && !b.over) { var t2 = pincer(b); if (t2) { b.plan = t2; b.pincer = 1; b.hadPincer = 1; } }
     if (b.lesson) { var two = b.turn === 2 && !b.over ? pincer(b) : null; if (two) { b.plan = two; b.pincer = 1; } else b.plan = b.plan.slice(0, b.turn === 3 && b.hadPincer ? 0 : 1); if (two) b.hadPincer = 1; }
   }
   // Dilemma-turen (0.37.0, nat 24 — dommer: "giv kampene tidligere reelle dilemmaer: to gode placeringer, der udelukker hinanden").
@@ -219,12 +232,13 @@
     var F = b.s[1], P = b.s[0];
     var open = [0, 1, 2, 3].filter(function (k) { return !P.board[k] && !F.board[k] && !closed(b, k); });
     // Har vogteren ikke to 1-lys-kort på hånden, bytter den et dyrere kort med et 1-lys-kort fra sit deck (kun her, kun i lektionen).
-    for (var g = 0; g < 2 && F.hand.filter(function (id) { return D.BY[id].c === 1; }).length < 2; g++) {
-      var j = -1, k = -1; F.deck.forEach(function (id, x) { if (j < 0 && D.BY[id].c === 1) j = x; });
-      F.hand.forEach(function (id, x) { if (D.BY[id].c > 1 && (k < 0 || D.BY[id].c > D.BY[F.hand[k]].c)) k = x; });
+    var one = function (id) { return D.BY[id].c === 1 && (!b.test || D.BY[id].a >= 1); };
+    for (var g = 0; g < 2 && F.hand.filter(one).length < 2; g++) {
+      var j = -1, k = -1; F.deck.forEach(function (id, x) { if (j < 0 && one(id)) j = x; });
+      F.hand.forEach(function (id, x) { if ((D.BY[id].c > 1 || (b.test && !one(id))) && (k < 0 || D.BY[id].c > D.BY[F.hand[k]].c)) k = x; });
       if (j < 0 || k < 0) break; var t = F.hand[k]; F.hand[k] = F.deck[j]; F.deck[j] = t;
     }
-    var ones = F.hand.filter(function (id) { return D.BY[id].c === 1; }).sort(function (x, y) { return (D.BY[x].a + D.BY[x].h) - (D.BY[y].a + D.BY[y].h); }); // de svageste: et dilemma, ikke en straf
+    var ones = F.hand.filter(function (id) { return D.BY[id].c === 1 && (!b.test || D.BY[id].a >= 1); }).sort(function (x, y) { return (D.BY[x].a + D.BY[x].h) - (D.BY[y].a + D.BY[y].h); }); // de svageste: et dilemma, ikke en straf
     if (open.length < 2 || ones.length < 2 || Math.min(b.turn, MAXLYS) < 2) return null;
     // To baner så langt fra hinanden som muligt — så én ånd aldrig kan stå i vejen for begge.
     return [{ id: ones[0], slot: open[0] }, { id: ones[1], slot: open[open.length - 1] }];

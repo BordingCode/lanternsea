@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.41.0";
+  var VERSION = "0.42.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -356,7 +356,7 @@
     if (S.seen.predraft && S.wins && S.packs < 1) return firstDeckScreen(); // afbrudt før "Your first deck" → tilbage dertil
     var caught = claimMiles();
     var el = h('<div class="screen"><div class="hud"><div class="flames">' + flamesHTML() + '</div><div class="row">' + muteBtn() + '<span class="pill">✦ ' + S.embers + '</span><button class="pill" id="binder">📖 ' + uniqueOwned() + "/" + D.CARDS.length + " spirits</button></div></div>" +
-      '<h2 style="margin-top:10px" id="seaname">' + esc(D.SEA.n) + (seasOpen() ? ' <span class="seaswap">⇄</span>' : "") + (S.runs > 1 ? ' <span class="dim" style="font-size:14px">· voyage ' + S.runs + "</span>" : "") + (S.dark ? ' <span class="darkpill">Darkness ' + ROMAN[S.dark] + "</span>" : "") + '</h2><div class="homemid"><div class="map"></div><div class="info" id="islinfo" style="min-height:64px"></div></div>' +
+      '<h2 style="margin-top:10px" id="seaname">' + esc(D.SEA.n) + (seasOpen() ? ' <span class="seaswap">⇄</span>' : "") + (S.runs > 1 ? ' <span class="dim" style="font-size:14px">· voyage ' + S.runs + "</span>" : "") + (S.dark ? ' <span class="darkpill">Darkness ' + ROMAN[S.dark] + "</span>" : "") + '</h2><div class="homemid"><div class="map"></div><div class="homeside"><div class="info" id="islinfo" style="min-height:64px"></div><div class="voylog"></div></div></div>' +
       '<div class="bottom"><div class="row"><button class="btn sec" id="deck">Deck (' + S.deck.length + ')</button><button class="btn sec" id="packs">Packs (' + S.packs + ')</button><button class="btn sec" id="ship">⚓ Ship' + (shipReady() ? '<i class="dot"></i>' : "") + "</button></div>" +
       '<button class="btn" id="sail">' + (legDone() ? "Land on " : "Set sail for ") + esc(D.ISLANDS[S.island].n) + "</button></div></div>");
     var map = el.querySelector(".map");
@@ -373,6 +373,14 @@
       map.querySelectorAll(".mi").forEach(function (g) { g.classList.toggle("picked", +g.dataset.i === i); });
     }
     map.onclick = function (ev) { var g = ev.target.closest(".mi"); if (g) { SFX.tap(); showIsl(+g.dataset.i); } };
+    // 0.42.0 (nat 27, dommer: "tablet: info-panelet svæver tomt" + "vis fremgang og langsigtet mål tydeligere"): rejselog under øens info (kun tablet, CSS).
+    var vlog = el.querySelector(".voylog"), seenTo = Math.max(S.island, S.best || 0), nI = D.ISLANDS.length;
+    vlog.innerHTML = "<div class='vlh'>Your voyage · " + Math.min(S.island, nI) + "/" + nI + " lit</div>" + D.ISLANDS.map(function (is, i) {
+      var st = i < S.island ? "lit" : i === S.island ? "next" : "dark", known = i <= seenTo;
+      return "<button class='vlr " + st + "' data-i='" + i + "'><span class='vli'>" + (st === "lit" ? "✦" : st === "next" ? "⛵" : i === nI - 1 ? "★" : "·") + "</span>" +
+        "<span class='vln'>" + (i + 1) + ". " + (known || i === nI - 1 ? esc(is.n) : "???") + "</span><span class='vls'>" + (st === "lit" ? "lit" : st === "next" ? "next" : i === nI - 1 ? "your goal" : "") + "</span></button>";
+    }).join("") + "<div class='vlf'>📖 " + uniqueOwned() + "/" + D.CARDS.length + " spirits · ✦ " + Object.keys(duoFoundIds()).length + "/" + D.DUOS.length + " duos</div>";
+    vlog.onclick = function (ev) { var r = ev.target.closest(".vlr"); if (r) { SFX.tap(); showIsl(+r.dataset.i); } };
     showIsl(S.island);
     el.querySelector("#deck").onclick = function () { SFX.tap(); deckScreen(); };
     el.querySelector("#binder").onclick = function () { SFX.tap(); binderScreen(); };

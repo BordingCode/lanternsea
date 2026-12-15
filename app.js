@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.43.0";
+  var VERSION = "0.43.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -161,8 +161,10 @@
       (o.unit ? "" : '<i class="gem" title="' + D.RAR[c.r] + '"></i>') +
       (o.isNew ? '<div class="new">NEW!</div>' : "") + (o.syn ? '<div class="synb">✧</div>' : "") + "</div>";
   }
-  function cardInfo(id) {
-    var c = D.BY[id], s = "<b>" + esc(c.n) + "</b> · " + D.lightName(c) + " · " + D.RAR[c.r] + " · costs " + c.c + " light<br>";
+  // 0.43.1 (nat 28, vindue.py: hvert tryk på et håndkort gentog "· Common · costs 2 light"): i kampen (kort=true) står pris og
+  // sjældenhed allerede på kortet — kun navn, lys og hvad det gør.
+  function cardInfo(id, kort) {
+    var c = D.BY[id], s = "<b>" + esc(c.n) + "</b> · " + D.lightName(c) + (kort ? "" : " · " + D.RAR[c.r] + " · costs " + c.c + " light") + "<br>";
     var k = c.kw, parts = [];
     Object.keys(k).forEach(function (key) { parts.push(D.KW[key].replace(/\bN\b/g, k[key])); });
     if (c.el2) parts.push(c.el2 === "*" ? "Every light: it counts as Blaze, Mist, Root and Deep — for Kin." : D.TWIN);
@@ -1183,7 +1185,8 @@
         c.onclick = function () {
           if (busy && !playing) return;
           sel = sel === hi ? -1 : hi; SFX.tap(); queued = null; endArmed = false; dsel = -1;
-          info.innerHTML = sel >= 0 ? cardInfo(id) + (D.BY[id].c > p.lys ? "<br><span style='color:#ff8a8a'>Not enough light yet.</span>" : "<br><span style='color:var(--gold)'>Tap an empty space.</span>") : "";
+          if (sel >= 0) { Object.keys(D.BY[id].kw).forEach(function (k) { S.seen["kw_" + k] = 1; }); if (D.BY[id].el2) S.seen.kw_twin = 1; save(); } // læst ved tryk → ingen "New word"-boks bagefter
+          info.innerHTML = sel >= 0 ? cardInfo(id, true) + (D.BY[id].c > p.lys ? "<br><span style='color:#ff8a8a'>Not enough light yet.</span>" : "<br><span style='color:var(--gold)'>Tap an empty space.</span>") : "";
           drawHand(); drawBoards();
         };
         hand.appendChild(c);
@@ -1236,6 +1239,9 @@
       if (sel >= 0 || b.over || b.who !== 0) return;
       // 0.41.0: testkampens dilemma-tur er stille — ingen "New ·"-boks (drift-lektionen pegede på løsningen). Den kommer næste tur.
       if (b.test && b.pincer) return;
+      // 0.43.1 (nat 28; dommer: "tekstmassen i hjælpeboksen"): i lektionskampen ingen "New word"-boks ved turens start — ordet
+      // forklares, når kortet trykkes (og tæller så som lært). Tur 1 havde 92 nye ord på skærmen.
+      if (lesson) return;
       // Stjernejagten præsenteres i tur 1, før nye ord (ellers kom den, efter målet var nået).
       if (hunt && !S.seen.hunt && !busy && !(S.stars && S.stars[hunt])) { S.seen.hunt = 1; save(); info.innerHTML = huntText().replace("✦ Star hunt · ", "New · ✦ Star hunt · "); info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); return; }
       if (b.drift && !S.seen.drift && !busy) {
@@ -1605,7 +1611,8 @@
     }
     show(el); full();
     if (boonOpt && VOY.boonText(boonOpt)) toast("✧ Voyage: " + VOY.boonText(boonOpt));
-    if (!wild && isl.say) { var sp = h('<div class="speech"><b>' + esc(isl.foe) + ':</b> “' + esc(isl.say) + '”</div>'); var mw = el.querySelector(".midwrap"); mw.appendChild(sp); mw.classList.add("talking"); setTimeout(function () { sp.classList.add("gone"); }, 4200); setTimeout(function () { sp.remove(); mw.classList.remove("talking"); }, 4800); }
+    if (!wild && isl.say) { var sp = h('<div class="speech"><b>' + esc(isl.foe) + ':</b> “' + esc(isl.say) + '”</div>'); var mw = el.querySelector(".midwrap"); mw.appendChild(sp); mw.classList.add("talking"); var spGo = function () { if (!sp.parentNode || sp.classList.contains("gone")) return; sp.classList.add("gone"); setTimeout(function () { sp.remove(); mw.classList.remove("talking"); }, 600); };
+      setTimeout(spGo, 4200); el.addEventListener("click", spGo, { once: true }); } // 0.43.1: første tryk fjerner boblen (den dækkede "First fight", når et kort blev valgt)
     if (wild) mid.innerHTML = "<div>Win, and one of them joins you.</div>";
     else if (b.trait || b.dark >= 2) { mid.innerHTML = (b.trait ? "<div><span class='trait'>⚑ " + D.TRAITS[b.trait].n + ":</span> " + esc(D.TRAITS[b.trait].t) + "</div>" : "") + (b.trait === "dive" && !S.wins ? "<div class='dim' style='font-size:12px;margin-top:2px'>Put spirits in front of its faded cards.</div>" : "") + (b.dark >= 2 ? "<div class='dim' style='font-size:12px;margin-top:2px'>Darkness " + ROMAN[b.dark] + ": " + darkRules(b.dark) + "</div>" : ""); }
     else if (b.lesson) mid.innerHTML = "<div><b>First fight.</b> Light left over is light wasted.</div><div class='dim' style='font-size:12px;margin-top:2px'>Put spirits in front of its faded cards — an open lane lets them hit your lantern.</div>";

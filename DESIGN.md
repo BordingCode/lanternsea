@@ -54,6 +54,8 @@ deck-grænsen smeltes til **gløder**; 12 gløder = en ekstra pakke.
    under Packs og kan byttes ind bagefter (0.43.0, nat 28: `vindue.py` målte deck-valget ved tryk 44–47 — i kanten af hvad en
    ny spiller når; nu ~32). Afbrudt efter pakken (`S.seen.pw`) → tilbage til valget.
    Kampfart: **2× fra første kamp** (0.43.0); spilleren kan selv vælge 1×, og valget huskes.
+   Lektionskampen (0.43.1): ingen "New word"-boks ved turens start — ordet forklares, når kortet trykkes, og tæller så som lært
+   (`S.seen.kw_*`). Kortinfo i kamp uden sjældenhed/pris. Vogterens taleboble forsvinder ved første tryk.
 4. Milepæle (10/15/20 … ånder) giver højst én bonuspakke pr. vundet vogterkamp (`S.mtok`); resten venter. Gamle gemte uden `mtok` er uændrede.
 
 ## Vogter-evner (0.4.0, nat 2)

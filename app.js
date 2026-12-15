@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.43.1";
+  var VERSION = "0.44.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -159,7 +159,7 @@
       (o.unit && c.kw.kindle ? '<div class="kpips">' + [0, 1, 2].map(function (k) { return "<i" + (k < (o.unit.kd || 0) ? ' class="on"' : "") + "></i>"; }).join("") + "</div>" : "") +
       (o.badge ? '<div class="badge">' + o.badge + "</div>" : "") +
       (o.unit ? "" : '<i class="gem" title="' + D.RAR[c.r] + '"></i>') +
-      (o.isNew ? '<div class="new">NEW!</div>' : "") + (o.syn ? '<div class="synb">✧</div>' : "") + "</div>";
+      (o.isNew ? '<div class="new">NEW!</div>' : "") + (o.duo ? '<div class="duob' + (o.duo === "q" ? " q" : "") + '">✦</div>' : o.syn ? '<div class="synb">✧</div>' : "") + "</div>";
   }
   // 0.43.1 (nat 28, vindue.py: hvert tryk på et håndkort gentog "· Common · costs 2 light"): i kampen (kort=true) står pris og
   // sjældenhed allerede på kortet — kun navn, lys og hvad det gør.
@@ -662,7 +662,9 @@
     if (!same && !C.kw.flok) out.push("The only " + LN + " spirit in your deck");
     if (!out.length) out.push("<b>" + C.a + "/" + C.h + "</b> for " + C.c + " — solid and simple");
     if (duoL.length) out.splice(1, 0, duoL[0]);
-    return out.slice(0, 2).join("<br>");
+    // 0.44.0 (dommer nat 28: "Mythic (6 lys) sad fast i hånden i 3 ture — advar allerede ved deckbygning")
+    var late = C.c >= 5 ? "<br><span class='fdlate'>⏳ Costs " + C.c + " light — you can’t play it before turn " + C.c + ".</span>" : "";
+    return out.slice(0, 2).join("<br>") + late;
   }
   function firstDeckScreen() {
     var L = S.seen.firstlight || "glod", PICKS = 5, deck = E.draftCore(S.coll, L, PICKS), picks = 0, busy = false, passed = [];
@@ -1181,7 +1183,7 @@
       p.hand.forEach(function (id, hi) {
         addHoles();
         var cc = D.BY[id].c, later = cc > Math.min(b.turn, 8); // 0.22.1 (dommer): vis tydeligt, hvornår et dyrt kort kan betales
-        var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (cc > p.lys ? "cant" : "") + (later ? " later" : "") + (guiding() && sel < 0 && cc <= p.lys ? " guide" : ""), badge: later ? "turn " + cc : null, syn: !busy && b.who === 0 && !later && linksIfPlayed(id) }));
+        var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (cc > p.lys ? "cant" : "") + (later ? " later" : "") + (guiding() && sel < 0 && cc <= p.lys ? " guide" : ""), badge: later ? "turn " + cc : null, syn: !busy && b.who === 0 && !later && linksIfPlayed(id), duo: !busy && b.who === 0 && !later ? duoChance(id) : null }));
         c.onclick = function () {
           if (busy && !playing) return;
           sel = sel === hi ? -1 : hi; SFX.tap(); queued = null; endArmed = false; dsel = -1;
@@ -1239,6 +1241,17 @@
       if (sel >= 0 || b.over || b.who !== 0) return;
       // 0.41.0: testkampens dilemma-tur er stille — ingen "New ·"-boks (drift-lektionen pegede på løsningen). Den kommer næste tur.
       if (b.test && b.pincer) return;
+      // 0.44.0: første gang en ånd på hånden glimter guld (✦ — en uopdaget duo-partner står på brættet): én linje, ingen regel.
+      // Hvem og hvor finder spilleren selv; pladsen viser "✦ ?", når kortet vælges. Ikke på lektionens dilemma-tur (ét begreb ad gangen).
+      if (!S.seen.duoglint && !b.pincer && !busy) {
+        var gi = -1; b.s[0].hand.forEach(function (id, k) { if (gi < 0 && D.BY[id].c <= b.s[0].lys && duoChance(id) === "q") gi = k; });
+        if (gi >= 0) {
+          S.seen.duoglint = 1; save();
+          info.innerHTML = "<b style='color:#fff1a8'>✦ " + esc(D.BY[b.s[0].hand[gi]].n) + " is shimmering…</b><br><span class='dim'>Something on your board knows it. Tap it and look for a glowing <b style='color:#fff1a8'>✦ ?</b></span>";
+          info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach");
+          return;
+        }
+      }
       // 0.43.1 (nat 28; dommer: "tekstmassen i hjælpeboksen"): i lektionskampen ingen "New word"-boks ved turens start — ordet
       // forklares, når kortet trykkes (og tæller så som lært). Tur 1 havde 92 nye ord på skærmen.
       if (lesson) return;
@@ -1414,6 +1427,16 @@
     // 0.35.0: duo-partnere lige ved siden af pladsen (samme regel som motoren: kun din række, kun naboer).
     function duoAt(id, slot) {
       return D.duosOf(id).filter(function (d) { var pid = D.partner(d, id); return [slot - 1, slot + 1].some(function (j) { var v = view.s[0].board[j]; return v && v.id === pid; }); });
+    }
+    // 0.44.0 (nat 29; telemetri: 1 duo fundet på 14 dage, selvom 91 % af første kampe har en mulighed — den gemte sig under
+    // det grønne ✧ sammen med Kin/Kindle): kan kortet lande lige ved siden af en duo-partner NU? "q" = uopdaget, "f" = kendt.
+    function duoChance(id) {
+      var F = duoFoundIds(), best = null;
+      for (var k = 0; k < 4; k++) {
+        if (view.s[0].board[k] || E.closed(b, k)) continue;
+        duoAt(id, k).forEach(function (d) { if (!F[d.id]) best = "q"; else if (!best) best = "f"; });
+      }
+      return best;
     }
     // 0.21.0: hvilke af dine Kindle-ånder vokser, hvis kortet lægges (samme regel som motoren).
     function kindleTargets(id, slot) {

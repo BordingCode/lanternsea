@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.44.0";
+  var VERSION = "0.44.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1018,7 +1018,7 @@
     var sel = -1, busy = false;
     // 0.23.0 (nat 16, dommeren tabte 2 nætter i træk "med lys tilbage"): mens DIT kort lander (playing), bliver tryk ikke
     // længere slugt — et kort kan vælges, og et tryk på en plads/"End turn" sættes i kø og udføres, når animationen er færdig.
-    var playing = false, queued = null, endArmed = false;
+    var playing = false, queued = null, endArmed = false, endPhase = "";
     // 0.26.0 (dommer: "håndens layout flytter sig, når kort spilles — let at ramme forkert kort"): et lagt kort efterlader et
     // tomt hul i hånden resten af turen, så de andre kort bliver, hvor de var. holes = visningspladser; nulstilles ved ny tur.
     var holes = [], holesTurn = -1;
@@ -1208,6 +1208,8 @@
         };
       } else dn.textContent = "Turn " + b.turn + " · " + p.deck.length + " in deck";
       el.querySelector("#end").disabled = busy && !playing; el.querySelector("#end").classList.toggle("armed", endArmed);
+      // 0.44.1 (dommer nat 28: "End turn er grå, uden synlig grund"): knappen siger, hvad der sker, mens den er låst.
+      el.querySelector("#end").textContent = busy && !playing && !b.over ? (endPhase || "Wait…") : "End turn";
       var canAny = p.hand.some(function (id, hi) { for (var k = 0; k < 4; k++) if (E.canPlay(b, hi, k)) return true; return false; });
       el.querySelector("#end").classList.toggle("ready", !busy && !b.over && b.who === 0 && !canAny);
     }
@@ -1531,6 +1533,7 @@
     }, true);
     function after() {
       if (HURRY) { HURRY = false; document.body.classList.remove("hurry"); }
+      endPhase = "";
       if (b.over) return finish();
       full();
     }
@@ -1553,11 +1556,13 @@
       // 0.20.2: kun kort der var for dyre for HELE turens lys (ikke bare det, der var tilbage). 0.20.3: kommentaren stod før midt i linjen og slog tællingen fra.
       else if (openL) p0.hand.forEach(function (id) { if (id != null && D.BY[id].c >= 4 && D.BY[id].c > Math.min(b.turn, 8)) hurt.stuck[id] = (hurt.stuck[id] || 0) + 1; });
       var start = b.log.length; E.endTurn(b);
-      mid.textContent = "Your spirits attack…"; tally = { n: 0, k: 0, links: 0 };
+      mid.textContent = "Your spirits attack…"; tally = { n: 0, k: 0, links: 0 }; endPhase = "Attacking…";
       animate(b.log.slice(start)).then(tallyEnd).then(function () {
         starCheck(b.log.slice(myStart));
         if (b.over) return finish();
         mid.innerHTML = esc(wild ? "The wild spirits move…" : isl.foe + "'s turn…") + (HURRY ? "" : " <span class='dim' style='font-size:12px'>· tap to hurry</span>");
+        // 0.44.1: mellem dit angreb og fjendens tur var busy falsk i ~150 ms — End turn blev trykbar midt i turskiftet (fundet nat 29).
+        endPhase = wild ? "Their turn…" : "Its turn…"; busy = true; drawHand();
         return wait(150).then(function () { // 0.40.0: 350 → 150 ms (Runeterra 0.9.1: fjern buffere mellem animationer)
           var s2 = b.log.length; E.aiTurn(b);
           return animate(b.log.slice(s2)).then(function () { turnShown = {}; starCheck([], b.log.slice(s2)); foeRecap = recapFoe(b.log.slice(s2)); myStart = b.log.length; });

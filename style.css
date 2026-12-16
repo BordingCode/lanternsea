@@ -677,3 +677,10 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .hero.foe .bark{position:absolute;left:12px;top:calc(100% + 4px);z-index:8;max-width:70%;background:#0b1020f0;border:1px solid #b46bff88;border-radius:12px;padding:4px 10px;font-size:13px;font-style:italic;color:#e8d8ff;pointer-events:none;box-shadow:0 2px 10px #000a;animation:bark 2.2s ease-out forwards}
 .hero.foe .bark::before{content:"";position:absolute;left:18px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#b46bff88}
 @keyframes bark{0%{opacity:0;transform:translateY(-4px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+/* 0.46.0: kort vejledning i bunden uden mørk skærm; færdigt første deck med læselige kort */
+#modal.coach{background:linear-gradient(transparent 45%,#000a)}
+@media (min-width:700px){#modal.coach{align-items:flex-end}}
+#modal.coach .sheet{gap:8px;padding:14px 16px;box-shadow:0 -6px 30px #000c;background:#151c36;border:1px solid #ffffff1a}
+.fdstrip.done{grid-template-columns:repeat(5,1fr);gap:6px}
+.fdstrip.done .card{font-size:8px}
+@media (min-width:700px){.fdstrip.done{grid-template-columns:repeat(8,1fr)}.fdstrip.done .card{font-size:10px}}

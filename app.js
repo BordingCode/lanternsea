@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.45.0";
+  var VERSION = "0.46.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -117,8 +117,8 @@
   if (FAST) document.body.classList.add("fast");
   var toastT;
   function toast(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); toastT = setTimeout(function () { t.textContent = ""; }, 350); }, 2200); }
-  function modal(html, buttons) {
-    var m = document.getElementById("modal");
+  function modal(html, buttons, kind) {
+    var m = document.getElementById("modal"); m.classList.toggle("coach", kind === "coach");
     m.innerHTML = '<div class="sheet">' + html + '<div class="row" style="width:100%"></div></div>';
     var row = m.querySelector(".row");
     return new Promise(function (res) {
@@ -329,7 +329,7 @@
     el.querySelector("div[style*='140px']").innerHTML = '<img src="icon.svg" alt="" style="width:140px;filter:drop-shadow(0 0 30px #ffb34788)">';
     el.querySelector("#go").onclick = function () {
       SFX.tap();
-      S = E.newSave(); STARTER.forEach(function (id) { S.coll[id] = (S.coll[id] || 0) + 1; }); S.seen.tide1c = 1;
+      S = E.newSave(); STARTER.forEach(function (id) { S.coll[id] = (S.coll[id] || 0) + 1; }); S.seen.tide1c = 1; S.seen.duonews = 1; // 0.46.0: nye spillere møder duoerne i kampen (glimt), ikke i en boks
       S.deck = STARTER.slice(); save(); T("progress", { step: "start" });
       lightPick();
     };
@@ -690,6 +690,7 @@
       if (E.validDeck(deck, S.coll)) S.deck = deck.slice();
       delete S.seen.predraft; delete S.seen.pw; save(); T("progress", { step: "firstdeck", n: S.deck.length });
       el.querySelector("#fdq").textContent = "Your deck is ready!";
+      strip.classList.add("done"); // 0.46.0 (dommer: "kortene i deck-oversigten er for små", "stor tom plads"): færdigt deck vises stort
       // 0.29.1: hvad kan decket nu? Én linje pr. kombination, så valgene peger frem mod kampen.
       var C = deck.map(function (x) { return D.BY[x]; }), kw = function (k) { return C.filter(function (c) { return c.kw[k]; }).length; };
       var ec2 = {}; C.forEach(function (c) { ec2[c.el] = (ec2[c.el] || 0) + 1; }); var top = Object.keys(ec2).sort(function (a, b) { return ec2[b] - ec2[a]; })[0];
@@ -1323,7 +1324,11 @@
         } else if (b.s[0].board[i]) { info.innerHTML = cardInfo(b.s[0].board[i].id) + whyAtk(0, i); }
         else toast(E.closed(b, i) ? "This lane is closed (Gale)" : D.BY[b.s[0].hand[sel]].c > b.s[0].lys ? "Not enough light — you have " + b.s[0].lys : "You can’t play there");
       } else if (b.s[0].board[i]) info.innerHTML = cardInfo(b.s[0].board[i].id) + whyAtk(0, i);
-      else if (!b.over) info.innerHTML = "<span class='dim'>First tap a spirit in your hand — then a glowing space.</span>";
+      else if (!b.over) { // 0.46.0 (dommer nat 29: "tryk på et tomt felt uden valgt kort gør ingenting") — sig det, og lad hånden vinke
+        SFX.tap(); info.innerHTML = b.who === 0 ? "<b style='color:var(--gold)'>First pick a spirit from your hand</b> ↓ — then tap this space." : "<span class='dim'>Wait — it’s the warden’s turn.</span>";
+        info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach");
+        if (b.who === 0) hand.querySelectorAll(".card:not(.cant):not(.hole)").forEach(function (c) { c.classList.remove("nudge"); void c.offsetWidth; c.classList.add("nudge"); });
+      }
     };
     el.querySelector(".hero.foe").onclick = function () {
       info.innerHTML = "<b>" + esc(isl.foe) + "</b> · " + isl.hp + " life" + (b.trait ? "<br><span class='trait'>⚑ " + D.TRAITS[b.trait].n + ":</span> " + esc(D.TRAITS[b.trait].t) : "") + (b.dark ? "<br><span class='darkpill'>Darkness " + ROMAN[b.dark] + "</span> " + darkRules(b.dark) : "");
@@ -1658,7 +1663,8 @@
     else mid.textContent = "Pick a card and place it on an empty space";
     if (!S.seen.battlehint) {
       S.seen.battlehint = 1; save();
-      modal("<h2>How to fight</h2><p style='line-height:1.5'>1. Tap a card in your hand, then tap an empty space.<br>2. Cards cost <b>light</b> — you get more light every turn.<br>3. Tap <b>End turn</b>: each of your spirits attacks the spirit straight across — or the enemy lantern if that space is empty.<br>4. <b>Faded cards</b> show where the warden will play next turn.<br><br><b>Where</b> you place your spirits is the whole art.</p>", [{ t: "Got it", v: 1 }]);
+      // 0.46.0 (dommer nat 29: "vejledningsbokse dækker store dele af skærmen"): kort ark i bunden, brættet ses ovenover.
+      modal("<h2 style='margin:0'>How to fight</h2><p style='line-height:1.45;margin:0'>Tap a card, then an empty space. <b>End turn</b>: each spirit hits the one straight across — or the lantern, if that lane is open.<br><span class='dim'>Faded cards = where the warden plays next.</span></p>", [{ t: "Got it", v: 1 }], "coach");
     }
   }
 

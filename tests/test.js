@@ -271,10 +271,10 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
     const deck = E.draftCore(coll, L, 5); ok(deck.length === 10, "første deck: kerne på 10 (" + deck.length + ")");
     ok(E.autoDeck(coll, L).every((id, i, a) => D.BY[id].r !== "r" || a.indexOf(id) === i), "auto-deck: højst ét af hvert sjældent kort");
     const passed = [];
-    for (let k = 0; k < 5; k++) { const pr = E.draftNext(deck, coll, passed); ok(pr.length >= 2 && new Set(pr).size === pr.length, "første deck: 2–3 forskellige at vælge imellem (" + pr + ")"); trio3 += pr.length === 3; trioN++; const pk = pr[(g + k) % pr.length]; deck.push(pk); pr.forEach(x => x !== pk && passed.push(x)); }
+    for (let k = 0; k < 5; k++) { const pr = E.draftNext(deck, coll, passed); ok(pr.length >= 2 && new Set(pr).size === pr.length, "første deck: 2–3 forskellige at vælge imellem (" + pr + ")"); trio3 += pr.length === 3; trioN++; const pk = pr[(g + k) % pr.length]; if (!coll[pk]) { ok(D.BY[pk].r === "c" || D.BY[pk].r === "u", "første deck: nye kort er c/u (" + pk + ")"); coll[pk] = 1; } deck.push(pk); pr.forEach(x => x !== pk && passed.push(x)); }
     ok(deck.length === 15 && E.validDeck(deck, coll), "første deck: 15 kort og gyldigt");
     ok(deck.every((id, i, a) => D.BY[id].r !== "r" || a.indexOf(id) === i), "første deck: højst ét af hvert sjældent (" + deck.filter(id => D.BY[id].r === "r") + ")");
-    ok(deck.filter(id => D.BY[id].c >= 5).length <= 2 && deck.filter(id => D.BY[id].c >= 4).length <= 4, "første deck: kurven holder");
+    ok(deck.filter(id => D.BY[id].c >= 5).length <= 2 && deck.filter(id => D.BY[id].c >= 4).length <= 5, "første deck: kurven holder (0.47.0: højst 5 sene, så \"sen\" findes som valg)");
     ok(deck.filter(id => D.BY[id].c <= 2).length >= 5, "første deck: mindst 5 billige kort");
   }
   ok(trio3 / trioN >= 0.9, "første deck (0.36.0): tre at vælge imellem i mindst 90 % af valgene (" + trio3 + "/" + trioN + ")"); }

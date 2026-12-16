@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.46.0";
+  var VERSION = "0.47.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -664,12 +664,16 @@
     if (duoL.length) out.splice(1, 0, duoL[0]);
     // 0.44.0 (dommer nat 28: "Mythic (6 lys) sad fast i hånden i 3 ture — advar allerede ved deckbygning")
     var late = C.c >= 5 ? "<br><span class='fdlate'>⏳ Costs " + C.c + " light — you can’t play it before turn " + C.c + ".</span>" : "";
-    return out.slice(0, 2).join("<br>") + late;
+    // 0.47.0 (nat 30): valgene er nu ét billigt · ét mellem · ét dyrt kort — skriv prisen og gevinsten, så afvejningen kan ses.
+    var tag = C.c <= 2 ? "<span class='fdtag fdt-e'>Early</span> on the board from turn " + Math.max(1, C.c) + " — but small"
+      : C.c === 3 ? "<span class='fdtag fdt-m'>Middle</span> from turn 3"
+      : "<span class='fdtag fdt-l'>Late</span> waits until turn " + C.c + " — but hits hard";
+    return "<span class='fdcost'>" + tag + "</span>" + (S.coll[id] ? "" : "<span class='fdnewc'>✧ New spirit — joins your collection</span>") + out.slice(0, 2).join("<br>") + late;
   }
   function firstDeckScreen() {
     var L = S.seen.firstlight || "glod", PICKS = 5, deck = E.draftCore(S.coll, L, PICKS), picks = 0, busy = false, passed = [];
     var el = h('<div class="screen fdeck"><div class="hud"><h2 style="margin:0">Your first deck</h2><span class="pill" id="fdn"></span></div>' +
-      '<div class="dim fdlead">' + (S.wins ? "You’ve seen a fight — now make the deck your own. " : "") + 'Pick the last ' + PICKS + ' spirits yourself — one of three each time. Each choice changes how your deck fights.</div>' +
+      '<div class="dim fdlead">' + (S.wins ? "You’ve seen a fight — now make the deck your own. " : "") + 'Pick the last ' + PICKS + ' spirits yourself. <b>Early</b> spirits come out fast, <b>late</b> ones hit hard — speed or strength?</div>' +
       '<div class="fdstrip"></div><div id="elmix" class="elmix"></div>' +
       '<div class="fdq" id="fdq"></div><div class="fdpair"></div>' +
       '<div class="bottom"><div class="dim" style="text-align:center" id="fdhint"></div><div class="row" id="btns"></div></div></div>');
@@ -723,6 +727,7 @@
           b.classList.add("chosen"); pairEl.querySelectorAll(".fdopt").forEach(function (o) { if (o !== b) o.classList.add("gone"); });
           T("first_draft", { pick: id, from: pr, n: picks + 1 }); pr.forEach(function (x) { if (x !== id) passed.push(x); });
           setTimeout(function () {
+            if (!S.coll[id]) { S.coll[id] = 1; save(); toast("✧ " + C.n + " joins your collection"); } // 0.47.0: valget kan være en ny ånd
             deck.push(id); picks++; drawDeck(true, id); busy = false;
             var ns = deck.filter(function (x, i) { return i < deck.length - 1 && syn(C, D.BY[x]); }).length;
             el.querySelector("#fdhint").innerHTML = ns ? "<span style='color:#8dffb0'>✦ " + esc(C.n) + " works with " + ns + " glowing spirit" + (ns === 1 ? "" : "s") + "</span>" : "";

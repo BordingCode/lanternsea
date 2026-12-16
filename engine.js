@@ -432,11 +432,37 @@
     var C3 = duo[0] || fresh[0] || cands[0];
     return C3 ? pr.concat([C3.id]) : pr;
   }
+  // 0.47.0 (nat 30): tre kort i deckets lys, ét pr. prisklasse (≤2 · 3 · 4+) — tempo mod styrke. Målt (forstedeck+beslutninger,
+  // 1000 kampe ø 2–4): før var "tag altid A" 17 point bedre end B (fremmede lys tynder Kin ud, og samlingen er for lille til at give
+  // et rigtigt valg); nu ≤9 point mellem bedste og værste klasse. Også kort, du ikke ejer endnu (almindelige/ualmindelige fra
+  // grundsættet): de kommer i samlingen, hvis du vælger dem. Mangler en klasse, fyldes op fra draftTrio.
+  function draftCurve(deck, coll, skip, strict) {
+    var have = {}, cnt = {}, heavy = 0, big = 0; deck.forEach(function (id) { have[id] = (have[id] || 0) + 1; var c = D.BY[id].c; if (c >= 4) heavy++; if (c >= 5) big++; D.lights(D.BY[id]).forEach(function (e) { cnt[e] = (cnt[e] || 0) + 1; }); });
+    var main = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
+    var RO = { c: 0, u: 1, r: 2, m: 3 }, sc = function (C) { return RO[C.r] * 3 + C.a + C.h - C.c * 1.6 + (C.kw.flok || C.kw.kindle ? 2 : 0); };
+    var cands = D.CARDS.filter(function (C) {
+      var n = have[C.id] || 0, own = coll[C.id] || 0;
+      if (!own && (C.sea || C.set || C.r === "r" || C.r === "m")) return false; // nye: kun almindelige/ualmindelige fra grundsættet
+      if (n >= Math.min(own || 1, C.r === "r" ? 1 : deckLimit(C.id)) || (skip && skip.indexOf(C.id) >= 0)) return false;
+      if (C.c >= 5 && (big >= 2 || heavy >= 5)) return false;
+      if (C.c === 4 && heavy >= 5) return false; // én mere end ellers, så "sen" findes
+      return main && D.hasLight(C, main);
+    }).sort(function (a, b) { return sc(b) - sc(a); });
+    var out = [];
+    [function (C) { return C.c <= 2; }, function (C) { return C.c === 3; }, function (C) { return C.c >= 4; }].forEach(function (f) { var x = cands.filter(f)[0]; if (x) out.push(x.id); });
+    if (strict && out.length < 3) return [];
+    var br = function (id) { var c = D.BY[id].c; return c <= 2 ? 0 : c === 3 ? 1 : 2; }, fill = draftTrio(deck, coll, skip).filter(function (id) { return out.indexOf(id) < 0; });
+    fill.sort(function (a, b) { var ha = out.some(function (o) { return br(o) === br(a); }), hb = out.some(function (o) { return br(o) === br(b); }); return ha - hb; }); // helst en anden prisklasse
+    fill.forEach(function (id) { if (out.length < 3) out.push(id); });
+    return out.sort(function (a, b) { return D.BY[a].c - D.BY[b].c; });
+  }
   // Næste valg i 'Your first deck': kort, du har sagt nej til, kommer helst ikke igen. Med en lille samling løber puljen tør —
   // så glemmes de ældste nej'er først (kun sidste runde huskes), og til sidst alle.
   function draftNext(deck, coll, passed) {
     var tries = [passed, passed.slice(-2), []];
-    for (var i = 0; i < tries.length; i++) { var t = draftTrio(deck, coll, tries[i]); if (t.length >= 3 || (i === 2 && t.length)) return t; }
+    // Helst en ren tidlig/mellem/sen-trio uden kort, du lige har sagt nej til; dernæst en blandet; først til sidst kommer fravalg igen.
+    var order = [[0, 1], [1, 1], [0, 0], [1, 0], [2, 1], [2, 0]];
+    for (var i = 0; i < order.length; i++) { var t = draftCurve(deck, coll, tries[order[i][0]], !!order[i][1]); if (t.length >= 3 || (i === order.length - 1 && t.length)) return t; }
     return [];
   }
   // Kernen: autoDeck(15) minus de 3 svageste kort i dit lys, der koster 2+ — de kommer tilbage som valg (mod et kort fra et andet lys).
@@ -494,6 +520,6 @@
     setSea(s.sea);
     return s;
   }
-  var api = { simulate: simulate, fate: fate, doomed: doomed, maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, canDrift: canDrift, drift: drift, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, draftCore: draftCore, draftPair: draftPair, draftTrio: draftTrio, draftNext: draftNext, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, firstFight: firstFight, lessonOrder: lessonOrder, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
+  var api = { simulate: simulate, fate: fate, doomed: doomed, maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, canDrift: canDrift, drift: drift, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, draftCore: draftCore, draftPair: draftPair, draftTrio: draftTrio, draftNext: draftNext, draftCurve: draftCurve, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, firstFight: firstFight, lessonOrder: lessonOrder, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
   if (typeof module !== "undefined") module.exports = api; else root.ENG = api;
 })(this);

@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.48.0";
+  var VERSION = "0.49.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1739,7 +1739,8 @@
     });
     if (!S.seen.voyhint && !done) {
       S.seen.voyhint = 1; save();
-      modal("<h2>The open sea</h2><p style='line-height:1.5'>Between the islands lies open water.<br><br>At each fork, <b>choose your course</b> — you can see what waits on both paths.<br><br>⚔️ Wild spirits can join you, but they fight back.<br>🌊 Some spirits are <b>only found at sea</b>.</p>", [{ t: "Set sail", v: 1 }]);
+      // 0.49.0 (dommer nat 29: "Open sea"-boksen dækker skærmen): kort ark i bunden, så ruten kan ses ovenover.
+      modal("<h2 style='margin:0'>The open sea</h2><p style='line-height:1.45;margin:0'>At each fork, <b>choose your course</b> — you can see what waits on both paths.<br><span class='dim'>⚔️ Wild spirits can join you · 🌊 some live only at sea.</span></p>", [{ t: "Set sail", v: 1 }], "coach");
     }
     var land = el.querySelector("#land");
     if (land) land.onclick = function () { SFX.tap(); if (!E.validDeck(S.deck, S.coll)) { toast("Your deck needs 12–20 cards"); deckScreen(); return; } battleScreen(); };

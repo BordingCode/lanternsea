@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.49.0";
+  var VERSION = "0.50.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -124,12 +124,15 @@
     return new Promise(function (res) {
       buttons.forEach(function (b) {
         var el = h('<button class="btn ' + (b.sec ? "sec" : "") + " " + (b.cls || "") + '" style="flex:1">' + b.t + "</button>");
-        el.onclick = function () { SFX.tap(); m.classList.add("hidden"); res(b.v); };
+        el.onclick = function () { SFX.tap(); hideModal(m); res(b.v); };
         row.appendChild(el);
       });
       m.classList.remove("hidden");
     });
   }
+  // 0.50.0 (dommer nat 30: "et skjult #modal holder gammel Defeat-tekst i DOM'en"): en lukket boks tømmes, når den er gledet væk,
+  // så skærmlæsere og en ny kamp ikke møder den gamle tekst. (Er den åbnet igen imellem, røres den ikke.)
+  function hideModal(m) { m.classList.add("hidden"); setTimeout(function () { if (m.classList.contains("hidden")) m.innerHTML = ""; }, 400); }
   function hash(s) { var x = 2166136261; for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; }
 
   // Procedural ånde-kunst: hvert kort får sit eget lille lysvæsen.
@@ -477,10 +480,10 @@
       outs.map(function (i) { return '<button class="swapout" data-i="' + i + '" aria-label="Swap out ' + esc(D.BY[S.deck[i]].n) + '">' + cardHTML(S.deck[i], {}) + "<span>Take out</span></button>"; }).join("") +
       '</div><div class="row" style="width:100%"><button class="btn sec" id="swapno" style="flex:1">Not now</button></div></div>';
     m.classList.remove("hidden");
-    m.querySelector("#swapno").onclick = function () { SFX.tap(); m.classList.add("hidden"); };
+    m.querySelector("#swapno").onclick = function () { SFX.tap(); hideModal(m); };
     m.querySelectorAll(".swapout").forEach(function (bt) {
       bt.onclick = function () {
-        var i = +bt.dataset.i, old = S.deck[i]; S.deck[i] = id; save(); SFX.chime(); m.classList.add("hidden");
+        var i = +bt.dataset.i, old = S.deck[i]; S.deck[i] = id; save(); SFX.chime(); hideModal(m);
         T("swap", { inn: id, out: old }); toast(c.n + " joins your deck · " + D.BY[old].n + " rests in your binder");
         if (sc) { sc.classList.add("swapped"); sc.classList.toggle("canswap", swapable(id)); var bd = h('<div class="indeck">IN DECK</div>'); sc.appendChild(bd); }
       };
@@ -516,6 +519,8 @@
       var veryFirst = first && !S.seen.firstpack; if (veryFirst) S.seen.firstpack = 1;
       var fl = S.seen.firstlight || "glod";
       var ids = E.openPack(R, veryFirst ? fl : ptype, first && ptype === fl, { first: veryFirst ? FIRSTKIN[fl] : null, coll: S.coll });
+      // 0.50.0: en almindelig plads, der blev opgraderet (du havde alle lysets almindelige ånder) — siges højt i pakkens slutlinje.
+      var upg = ptype && PACKNAME[ptype] && ptype !== "star" && ptype !== "deep" ? ids.slice(0, 3).filter(function (id) { return D.BY[id].r === "u"; }).length : 0;
       ids = ids.sort(function (a, b) { return RORD[D.BY[a].r] - RORD[D.BY[b].r]; });
       var newOnes = {}, newAt = [], melted = 0, shownU = uniqueOwned(); // 0.11.2 (dommer): tælleren stiger, efterhånden som nye ånder vendes
       ids.forEach(function (id, i) {
@@ -597,7 +602,7 @@
         var nNew = Object.keys(newOnes).length;
         // 0.35.1: en ny ånd, hvis duo-partner du allerede ejer (og parret er ikke fundet) — en lille hemmelighed at gå efter.
         var dnew = Object.keys(newOnes).filter(function (id) { return D.duosOf(id).some(function (d) { return !duoFoundIds()[d.id] && owned(D.partner(d, id)); }); });
-        el.querySelector("#hint").innerHTML = (nNew ? "<b style='color:var(--gold)'>" + nNew + (nNew === 1 ? " new spirit!" : " new spirits!") + "</b> " : "") + (melted ? "Duplicates melted into <b>" + melted + " ✦ glimmer</b>." : "") + (!nNew && !melted ? "More spirits for your collection." : "") + (dnew.length ? "<br><span class='duotxt q' style='display:inline'>✦ " + esc(D.BY[dnew[0]].n) + " has a duo partner in your collection…</span>" : "");
+        el.querySelector("#hint").innerHTML = (nNew ? "<b style='color:var(--gold)'>" + nNew + (nNew === 1 ? " new spirit!" : " new spirits!") + "</b> " : "") + (melted ? "Duplicates melted into <b>" + melted + " ✦ glimmer</b>." : "") + (!nNew && !melted ? "More spirits for your collection." : "") + (upg ? "<br><span style='color:#8dffb0'>⬆ All common " + esc(D.lightName({ el: ptype })) + " spirits found — " + (upg === 1 ? "an uncommon" : upg + " uncommons") + " instead!</span>" : "") + (dnew.length ? "<br><span class='duotxt q' style='display:inline'>✦ " + esc(D.BY[dnew[0]].n) + " has a duo partner in your collection…</span>" : "");
         btns.innerHTML = "";
         // 0.22.0 (nat 15, plateau "beslutninger"): efter en pakke må du sætte ét kort ind i decket — du vælger hvad der ryger ud.
         if (!first && !S.seen.predraft && S.deck.length >= 12 && ids.some(swapable)) { // 0.38.2: ikke før 'Your first deck' (det bygger decket forfra)
@@ -717,7 +722,7 @@
       // Et kort, du har sagt nej til, kommer ikke igen (hvis der er andre at vælge imellem).
       var pr = E.draftNext(deck, S.coll, passed); // 0.36.0: tre at vælge imellem
       if (!pr.length) return finish();
-      el.querySelector("#fdq").innerHTML = "Choice <b>" + (picks + 1) + "</b> of " + PICKS + " — which one joins your deck?";
+      el.querySelector("#fdq").innerHTML = "Pick <b>" + (picks + 1) + "</b> of " + PICKS + " — which of these three joins your deck?";
       pairEl.innerHTML = ""; pairEl.classList.toggle("trio", pr.length > 2);
       pr.forEach(function (id) {
         var C = D.BY[id];

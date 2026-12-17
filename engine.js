@@ -332,6 +332,16 @@
         if (unseen.length) pool = unseen;
       }
       var fresh = pool.filter(function (c) { return got.indexOf(c.id) < 0; }); if (fresh.length) pool = fresh;
+      // 0.50.0 (nat 31, dommer: "mange kort er dubletter af samme få Blaze-kort"): et lys har kun 6–7 almindelige ånder, så
+      // lyspakken efter første sejr gav i snit kun 3,1 nye af 5. Har du allerede alle lysets almindelige, bliver pladsen
+      // opgraderet til en ualmindelig ånd fra samme lys, som du mangler — løftet "all that light" holder, og fundet er større.
+      if (opt.coll && rar === "c" && el && el !== "star" && el !== "deep" && pool.every(function (c) { return opt.coll[c.id] || got.indexOf(c.id) >= 0; })) {
+        var up = D.CARDS.filter(function (c) { return c.r === "u" && c.el === el && !c.sea && !c.set && !opt.coll[c.id] && got.indexOf(c.id) < 0; });
+        if (up.length) pool = up;
+      } else if (opt.coll && (rar === "c" || rar === "u") && el && el !== "star" && el !== "deep") {
+        // …og mangler du stadig nogle af lysets ånder i denne sjældenhed, kommer en af dem før en kopi (kopier kommer, når lyset er samlet).
+        var miss = pool.filter(function (c) { return !opt.coll[c.id]; }); if (miss.length) pool = miss;
+      }
       // 0.29.0: har du allerede fuldt op af ALLE lysets kort i denne sjældenhed, kommer en ånd fra et andet lys i stedet for en dublet.
       // (Gælder kun almindelige/ualmindelige pladser; den sjældne finale har sin egen regel ovenfor.)
       if (opt.coll && (rar === "c" || rar === "u") && el !== "star" && el !== "deep" && pool.every(function (c) { return (opt.coll[c.id] || 0) >= deckLimit(c.id); })) {

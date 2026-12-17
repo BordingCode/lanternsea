@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.50.0";
+  var VERSION = "0.50.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1229,7 +1229,7 @@
       } else dn.textContent = "Turn " + b.turn + " · " + p.deck.length + " in deck";
       el.querySelector("#end").disabled = busy && !playing; el.querySelector("#end").classList.toggle("armed", endArmed);
       // 0.44.1 (dommer nat 28: "End turn er grå, uden synlig grund"): knappen siger, hvad der sker, mens den er låst.
-      el.querySelector("#end").textContent = busy && !playing && !b.over ? (endPhase || "Wait…") : "End turn";
+      el.querySelector("#end").textContent = busy && !playing && !b.over ? (endPhase || "Wait…") : endArmed ? "End anyway" : "End turn";
       var canAny = p.hand.some(function (id, hi) { for (var k = 0; k < 4; k++) if (E.canPlay(b, hi, k)) return true; return false; });
       el.querySelector("#end").classList.toggle("ready", !busy && !b.over && b.who === 0 && !canAny);
     }
@@ -1371,8 +1371,8 @@
       var p0 = b.s[0], best = idleBest();
       if (!best) return null;
       // 0.40.0 (nat 27, nedtrapning — Renkl/George Fan): kun lektionen siger HVILKET kort og HVOR. Bagefter kun påmindelsen; valget er dit.
-      if (!b.lesson) return "<b style='color:var(--gold)'>You still have " + p0.lys + " light</b> — unused light is lost. <span class='dim'>Tap <b>End turn</b> again to end anyway.</span>";
-      return (b.lesson ? "<b style='color:var(--gold)'>Psst — you still have " + p0.lys + " light.</b> " : "<b style='color:var(--gold)'>You still have " + p0.lys + " light.</b> ") + esc(D.BY[best.id].n) + (best.thr ? " can block " + (function (f) { return f && f !== "?" ? "the " + esc(D.BY[f].n) : "that lane"; })(b.s[1].board[best.k] ? b.s[1].board[best.k].id : ghostAt(best.k)) + " — tap it, then the space in front of it." : " can still join the fight.") + "<br><button class='chip helpplay' aria-label='Play the suggested spirit'>▶ Play it for me</button> <span class='dim'>or tap <b>End turn</b> again to end anyway.</span>";
+      if (!b.lesson) return "<b style='color:var(--gold)'>You still have " + p0.lys + " light</b> — unused light is lost. <span class='dim'>Tap <b>End anyway</b> to end your turn.</span>";
+      return (b.lesson ? "<b style='color:var(--gold)'>Psst — you still have " + p0.lys + " light.</b> " : "<b style='color:var(--gold)'>You still have " + p0.lys + " light.</b> ") + esc(D.BY[best.id].n) + (best.thr ? " can block " + (function (f) { return f && f !== "?" ? "the " + esc(D.BY[f].n) : "that lane"; })(b.s[1].board[best.k] ? b.s[1].board[best.k].id : ghostAt(best.k)) + " — tap it, then the space in front of it." : " can still join the fight.") + "<br><button class='chip helpplay' aria-label='Play the suggested spirit'>▶ Play it for me</button> <span class='dim'>or tap <b>End anyway</b>.</span>";
     }
     // 0.24.1 (dommer: "lad tutorialen guide den første placering"): allerførste kamp, før du har lagt et kort.
     function guiding() { return !wild && !S.wins && !S.losses && !busy && b.who === 0 && !b.over && b.s[0].board.every(function (u) { return !u; }) && b.turn <= 2; }
@@ -1578,10 +1578,12 @@
       // 0.23.0 (nat 16): i de første kampe advarer første tryk, hvis du kan lægge en ånd i en åben bane — andet tryk slutter turen.
       // Som "ubrugte enheder"-advarslen i taktikspil: et nederlag skal være dit valg, ikke en glemt tur.
       var warnIdle = (S.wins || 0) < 3 && !endArmed && idleHint();
-      if (warnIdle) { endArmed = true; SFX.tap(); info.innerHTML = warnIdle;
+      // 0.50.1 (nat 31, dommer tabte lektionen 2× — "ended 4 turns with light to spend"): advarslen var kun en stiplet kant, så andet
+      // tryk kom uden at man så den. Nu skifter knappen selv til "End anyway", og andet tryk er et valg.
+      if (warnIdle) { endArmed = true; SFX.tap(); info.innerHTML = warnIdle; el.querySelector("#end").textContent = "End anyway";
         // 0.26.0 (dommer: "Not yet! spærrer End turn gentagne gange"): andet tryk slutter altid turen, og "▶ Play it for me" lægger forslaget.
         var hb = info.querySelector(".helpplay"); if (hb) hb.onclick = function () { var bb = idleBest(); if (busy || !bb) return; endArmed = false; sel = bb.hi; playAt(bb.k); }; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); el.querySelector("#end").classList.toggle("armed", endArmed); hand.querySelectorAll(".card:not(.cant)").forEach(function (c) { c.classList.remove("nudge"); void c.offsetWidth; c.classList.add("nudge"); }); return; }
-      endArmed = false; el.querySelector("#end").classList.remove("armed");
+      endArmed = false; el.querySelector("#end").classList.remove("armed"); el.querySelector("#end").textContent = "End turn";
       SFX.tap(); sel = -1; info.innerHTML = "";
       // 0.19.2 (dommer: "dyre kort hænger i hånden", "svært at gennemskue hvorfor jeg tabte"): tæl ture, hvor en bane stod åben,
       // mens et dyrt kort (4+) ventede på hånden — så nederlags-rådet kan pege på decket.

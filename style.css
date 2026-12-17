@@ -689,3 +689,8 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .fdtag{display:inline-block;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:8px;margin-right:4px;color:#10142a}
 .fdt-e{background:#8dffb0}.fdt-m{background:#9fd8ff}.fdt-l{background:#ffc861}
 .fdnewc{display:block;font-size:12px;color:#fff1a8;margin-bottom:3px}
+/* 0.48.0: duo-glød uden tekst — pladsen ved siden af partneren og partneren selv glimter guld, mens kortet er valgt */
+.slot.duospot{box-shadow:0 0 0 2px #fff1a8,0 0 18px #ffd27a99;animation:duospot 1.4s ease-in-out infinite}
+@keyframes duospot{50%{box-shadow:0 0 0 2px #fff1a8,0 0 28px #ffd27acc}}
+.slot .card.duoecho{animation:duoecho 1.4s ease-in-out infinite}
+@keyframes duoecho{50%{filter:brightness(1.25) drop-shadow(0 0 8px #fff1a8)}}

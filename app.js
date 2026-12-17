@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.47.0";
+  var VERSION = "0.48.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1123,8 +1123,9 @@
       bits.push(f.falls ? "<span class='fate fall'>☠ falls" + q + "</span>" : "<span class='fate live'>✓ lives" + q + "</span>");
       return bits.join("");
     }
+    var duoLinks = [], duoTetherKey = "";
     function drawBoards() {
-      fbase = sel >= 0 && !busy ? E.simulate(b) : null;
+      fbase = sel >= 0 && !busy ? E.simulate(b) : null; duoLinks = [];
       var doom = !busy && !b.over && b.who === 0 ? E.doomed(b) : { me: [], foe: [] };
       if (dsel >= 0 && (busy || !b.s[0].board[dsel] || !driftsFrom(dsel).length)) dsel = -1;
       [b0, b1].forEach(function (bd, si) {
@@ -1138,10 +1139,18 @@
           sl.classList.toggle("target", tgt);
           sl.classList.toggle("guide", tgt && guiding() && !!(b.s[1].board[i] || ghostAt(i)));
           if (tgt) sl.innerHTML = previewHTML(b.s[0].hand[sel], i);
+          // 0.48.0 (dommer nat 29: "lad spilleren opdage duoer visuelt — glød/linje — i stedet for tekst"): pladsen ved siden af
+          // en duo-partner gløder guld, og partneren på brættet glimter med, mens kortet er valgt.
+          var dspot = tgt && duoAt(b.s[0].hand[sel], i).length > 0; sl.classList.toggle("duospot", dspot);
+          if (dspot) duoAt(b.s[0].hand[sel], i).forEach(function (d) { var pid = D.partner(d, b.s[0].hand[sel]); [i - 1, i + 1].forEach(function (j) { var v = view.s[0].board[j]; if (v && v.id === pid) duoLinks.push([j, i]); }); });
           sl.classList.toggle("closed", E.closed(b, i));
           if (si === 0) { sl.classList.toggle("dsel", dsel === i && !!u); sl.classList.toggle("drifto", dsel >= 0 && !busy && E.canDrift(b, dsel, i)); }
         });
       });
+      duoLinks.forEach(function (l) { var pc = slotEl(0, l[0]).querySelector(".card"); if (pc) pc.classList.add("duoecho"); });
+      var dk = sel >= 0 && duoLinks.length ? b.turn + ":" + sel + ":" + b.s[0].hand[sel] : "";
+      if (dk && dk !== duoTetherKey) duoLinks.forEach(function (l, n) { tether(slotEl(0, l[0]), slotEl(0, l[1]), "#fff1a8", 120 + n * 120); });
+      duoTetherKey = dk;
       // Forhåndsvisning pr. bane: hvad sker der, når du trykker "Slut tur"?
       var lanes = "";
       for (var L = 0; L < 4; L++) {

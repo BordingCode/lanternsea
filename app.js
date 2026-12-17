@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.50.1";
+  var VERSION = "0.50.2";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -562,7 +562,9 @@
             if (spot) { spot.classList.add("off"); setTimeout(function () { spot.remove(); }, 600); }
             sc.classList.remove("charge"); sc.classList.add("open"); SFX.flip(c.r); sc.setAttribute("aria-label", c.n + " — " + D.RAR[c.r] + ". Tap to read it.");
             if (newAt[i]) { var uc = el.querySelector("#ucount"); uc.textContent = ++shownU + "/" + D.CARDS.length + " spirits"; uc.classList.remove("bump"); void uc.offsetWidth; uc.classList.add("bump"); }
-            if (c.r === "m" || c.r === "r") { var f = h('<div class="flash"></div>'); if (c.r === "r") f.style.background = "radial-gradient(#ffc861aa,#ffc86100 60%)"; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 800); burst(sc, c.r); }
+            if (c.r === "m" || c.r === "r") { var f = h('<div class="flash"></div>'); if (c.r === "r") f.style.background = "radial-gradient(#ffc861aa,#ffc86100 60%)"; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 800); burst(sc, c.r);
+              // 0.50.2 (dommer nat 30: "en tydeligere sjælden-åbning med lyd/skærmryst"): pakkefeltet ryster kort — mytisk mere end sjælden.
+              zone.classList.remove("quake", "quakem"); void zone.offsetWidth; zone.classList.add(c.r === "m" ? "quakem" : "quake"); }
             if (navigator.vibrate && c.r !== "c") try { navigator.vibrate(c.r === "m" ? [30, 40, 60] : 25); } catch (e) {}
             left--; if (!left) done();
             else if (left === 1 && finale) {
@@ -1149,6 +1151,10 @@
           var dspot = tgt && duoAt(b.s[0].hand[sel], i).length > 0; sl.classList.toggle("duospot", dspot);
           if (dspot) duoAt(b.s[0].hand[sel], i).forEach(function (d) { var pid = D.partner(d, b.s[0].hand[sel]); [i - 1, i + 1].forEach(function (j) { var v = view.s[0].board[j]; if (v && v.id === pid) duoLinks.push([j, i]); }); });
           sl.classList.toggle("closed", E.closed(b, i));
+          // 0.50.2: pladserne kan også nås som knapper (skærmlæser/tastatur) — din side: "Your lane N", modstanderens: "Enemy lane N".
+          sl.setAttribute("role", "button"); sl.tabIndex = 0;
+          sl.setAttribute("aria-label", (si ? "Enemy lane " : "Your lane ") + (i + 1) + ": " + (u ? D.BY[u.id].n + ", attack " + (u.a + bonus) + ", health " + u.h : g && g !== "?" ? "empty — " + D.BY[g].n + " is coming" : "empty") + (tgt ? " — tap to play here" : ""));
+          if (!sl.onkeydown) sl.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sl.click(); } };
           if (si === 0) { sl.classList.toggle("dsel", dsel === i && !!u); sl.classList.toggle("drifto", dsel >= 0 && !busy && E.canDrift(b, dsel, i)); }
         });
       });
@@ -1211,6 +1217,10 @@
           info.innerHTML = sel >= 0 ? cardInfo(id, true) + (D.BY[id].c > p.lys ? "<br><span style='color:#ff8a8a'>Not enough light yet.</span>" : "<br><span style='color:var(--gold)'>Tap an empty space.</span>") : "";
           drawHand(); drawBoards();
         };
+        // 0.50.2 (dommer nat 30: "hånd-kortene kan ikke nås som knapper"): knap-rolle, navn og Enter/mellemrum, som pakkens kort.
+        var C0 = D.BY[id]; c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-pressed", hi === sel ? "true" : "false");
+        c.setAttribute("aria-label", C0.n + " — costs " + cc + " light, attack " + C0.a + ", health " + C0.h + (cc > p.lys ? " (not enough light yet)" : ""));
+        c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.click(); } };
         hand.appendChild(c);
       });
       if (p.hand.length) addHoles(); else holes = [];

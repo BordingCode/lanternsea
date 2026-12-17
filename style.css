@@ -697,3 +697,9 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 @keyframes duospot{50%{box-shadow:0 0 0 2px #fff1a8,0 0 28px #ffd27acc}}
 .slot .card.duoecho{animation:duoecho 1.4s ease-in-out infinite}
 @keyframes duoecho{50%{filter:brightness(1.25) drop-shadow(0 0 8px #fff1a8)}}
+
+/* 0.50.2: skærmryst ved sjælden/mytisk i pakken (kun pakkefeltet; slået fra ved reduceret bevægelse) */
+.packzone.quake{animation:quake .38s cubic-bezier(.36,.07,.19,.97)}
+.packzone.quakem{animation:quake .6s cubic-bezier(.36,.07,.19,.97) 2}
+@keyframes quake{10%,90%{transform:translate(-1px,0)}20%,80%{transform:translate(3px,1px)}30%,50%,70%{transform:translate(-5px,-1px)}40%,60%{transform:translate(5px,1px)}}
+@media (prefers-reduced-motion:reduce){.packzone.quake,.packzone.quakem{animation:none}}

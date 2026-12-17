@@ -261,3 +261,13 @@ Dommeren klagede over dubletter i 6 domme. Roden (målt, `spilsmedjen/vaerktoeje
   glimter (`.card.duoecho`), og en gylden tråd løber fra partneren til pladsen (én gang pr. valg).
 - "How to fight" er et kort ark i bunden (`modal(..., "coach")`); tryk på tomt felt uden valgt kort → hint + hånden vinker.
   Nye spillere får ikke Duos-nyhedsboksen (S.seen.duonews sættes ved ny start).
+
+## Nat 31 (0.50.0 → 0.50.2) — friske pakker, "End anyway"
+- **Lyspakker (openPack):** almindelige/ualmindelige pladser tager en lys-ånd, du mangler, før en kopi. Ejer du alle lysets almindelige,
+  bliver en almindelig plads en ualmindelig fra lyset, du mangler (pakkens slutlinje siger det). Pakke 2 (efter første sejr): 3,1 → 4,98 nye
+  af 5. Over 8 pakker ca. 1,5 flere forskellige ånder (milepæle lidt tidligere). Startdeck-styrke og lektion uændret (målt).
+- **End turn med ubrugt lys** (første 3 sejre): første tryk advarer, og knappen skifter selv til **"End anyway"** (før kun en stiplet kant —
+  dommeren tabte lektionen 2× med "ended 4 turns with light to spend").
+- Lave skærme (`max-height:700px`): bræt maks 280 px bredt, hånd 66 px kort, så hjælpeteksten + "Play it for me" kan ses.
+- Lukket `#modal` tømmes (`hideModal`). Håndkort og pladser er knapper med navn (skærmlæser/tastatur). Sjælden/mytisk ryster pakkefeltet.
+- 'Your first deck': "Pick 1 of 5 — which of these three joins your deck?"

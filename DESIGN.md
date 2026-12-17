@@ -250,3 +250,14 @@ Dommeren klagede over dubletter i 6 domme. Roden (målt, `spilsmedjen/vaerktoeje
 - 7 nye duoer (ikke de sjældne). Erstatnings-fanger: hver ø tager den næste i rækken (før valgte alle øer samme nye sjældne).
 - Kendt: balance-botten på ø 5 (Mist Sound, Veil-tung) 67 → 55 % — fælder virker ikke mod Veil. Hold øje.
 - Tablet (0.39.1): søkort og ø-info side om side (`.homemid`), søkortet får sin naturlige bredde ud fra højden.
+
+## Nat 30 (0.46.0 → 0.48.0) — tidlig · mellem · sen, og duoer man kan se
+- **Første deck (E.draftCurve):** hvert af de 5 valg er det bedste kort i deckets lys i hver prisklasse (≤2 Early · 3 Middle · 4+ Late),
+  sorteret efter pris. Også almindelige/ualmindelige grundsæt-kort, man ikke ejer — vælges de, kommer de i samlingen ("✧ New spirit").
+  Mangler en klasse, fyldes op fra draftTrio (helst en anden prisklasse). Fravalg kommer først igen, når intet andet findes. Højst 5 kort til 4+.
+  Grund: med de gamle valg (dit lys / andet lys / duo) var "tag altid dit lys" 17 point bedre — falsk valg. Nu vinder billig på én ø og
+  dyr på en anden (se viden/pakke-og-deck-principper.md, nat 30).
+- **Duo-glød:** vælger du et kort, hvis duo-partner står på din række ved en ledig plads, gløder pladsen guld (`.slot.duospot`), partneren
+  glimter (`.card.duoecho`), og en gylden tråd løber fra partneren til pladsen (én gang pr. valg).
+- "How to fight" er et kort ark i bunden (`modal(..., "coach")`); tryk på tomt felt uden valgt kort → hint + hånden vinker.
+  Nye spillere får ikke Duos-nyhedsboksen (S.seen.duonews sættes ved ny start).

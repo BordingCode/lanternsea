@@ -312,4 +312,24 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
     for (let k = 0; k < 40 && !b.over && b.turn <= 2; k++) { if (b.who === 1) { if (b.pincer) ok(b.plan.length === 2 && b.plan.every(m => D.BY[m.id].a >= 1), "testkamp: begge dilemma-ånder kan slå"); E.aiTurn(b); } else { const hi = b.s[0].hand.findIndex((id, x) => E.canPlay(b, x, g % 4)); if (hi >= 0 && b.turn === 1) E.play(b, hi, g % 4); E.endTurn(b); } }
     n++; if (b.hadPincer) pin++; }
   ok(pin === n, "testkamp: dilemma i " + pin + " af " + n); console.log("testkamp: dilemma i", pin, "af", n); }
+// Nat 31 (0.50.0): lyspakker — en lys-ånd, du mangler, kommer før en kopi; ejer du alle lysets almindelige, bliver pladsen en ualmindelig.
+{
+  const ST = ["g1","g1","g2","g3","t1","t2","t3","r1","r2","r3","n1","n1"], KIN = { glod: "g2", taage: "t3", rod: "r3" };
+  let few = 0, badUp = 0, badMiss = 0;
+  for (let g = 0; g < 300; g++) {
+    const L = ["glod","taage","rod"][g % 3], r = E.rng(g * 31 + 7), coll = {};
+    const add = id => coll[id] = Math.min(E.deckLimit(id), (coll[id] || 0) + 1);
+    ST.forEach(add); E.openPack(r, L, true, { first: KIN[L], coll }).forEach(add);
+    const snap = Object.assign({}, coll), ids = E.openPack(r, L, false, { coll });
+    if (ids.filter(id => !snap[id]).length < 4) few++;
+    const commons = D.CARDS.filter(c => c.r === "c" && c.el === L && !c.sea && !c.set), missC = commons.filter(c => !snap[c.id]).map(c => c.id);
+    ids.slice(0, 3).forEach(id => {
+      if (D.BY[id].r === "u" && missC.some(m => !ids.includes(m))) badUp++;       // opgraderet, selv om der manglede en almindelig
+      if (D.BY[id].r === "c" && snap[id] && missC.some(m => !ids.includes(m))) badMiss++; // kopi, selv om en manglende almindelig var ledig
+    });
+  }
+  ok(few <= 6, "lyspakke 2 gav under 4 nye ånder i " + few + " af 300");
+  ok(!badUp, "opgraderet til ualmindelig, mens en almindelig manglede: " + badUp);
+  ok(!badMiss, "kopi af en almindelig, mens en manglende var ledig: " + badMiss);
+}
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

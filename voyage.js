@@ -49,7 +49,10 @@
     // Fra ø 4: nogle flokke har en leder — en sjælden ånd, man kan vinde (0.9.3).
     var leader = null;
     if (to >= 3 && r() < 0.4) { leader = pick(D.CARDS.filter(function (c) { return native(c, el) && c.r === "r"; }), r).id; deck.push(leader); }
-    return { el: el, n: "Open sea", foe: WILDNAME[el], hp: 7 + to * 2 + (dark || 0) * 2 + (leader ? 3 : 0), deck: deck, trait: null, wild: true, leader: leader };
+    // 0.51.0 (nat 32, forskning: viden/moeder-der-kraever-valg.md): én bane har en fyrstrøm — en åben bane dér rammer lygten +1,
+    // for BEGGE sider (fordel og pris: angrib dér, eller bloker dér). Dusøren: slut med højst 3 tabt liv → to ånder slutter sig til dig.
+    var lanes = [null, null, null, null]; lanes[Math.floor(r() * 4)] = "beacon";
+    return { el: el, n: "Open sea", foe: WILDNAME[el], hp: 7 + to * 2 + (dark || 0) * 2 + (leader ? 3 : 0), deck: deck, trait: null, wild: true, leader: leader, lanes: lanes, bounty: 3 };
   }
 
   // Tre ånder at vælge imellem: en ukendt drifter (hvis der er nogen), ellers en sjælden, + to fra flokkens lys.

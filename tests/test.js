@@ -332,4 +332,19 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
   ok(!badUp, "opgraderet til ualmindelig, mens en almindelig manglede: " + badUp);
   ok(!badMiss, "kopi af en almindelig, mens en manglende var ledig: " + badMiss);
 }
+// Nat 32 (0.51.0): fyrstrømmen — hvert vildt møde har præcis én beacon-bane; en åben bane dér rammer lygten +1 for begge sider.
+{
+  const V = require("../voyage.js"); let bad = 0;
+  for (let g = 0; g < 200; g++) { const e = V.wildEncounter(1 + g % 5, E.rng(g + 1)); if (!e.lanes || e.lanes.filter(x => x === "beacon").length !== 1 || e.bounty !== 3) bad++; }
+  ok(!bad, "vilde møder uden præcis én fyrstrøm/dusør: " + bad);
+  const enc = V.wildEncounter(1, E.rng(5)), L = enc.lanes.indexOf("beacon"), other = (L + 1) % 4;
+  [[L, 3], [other, 2]].forEach(([slot, want]) => {
+    const b = E.newBattle(["t1","t1","t1","t1","t1","t1","t1","t1","t1","t1","t1","t1"], enc, 3); E.startTurn(b);
+    b.s[0].board[slot] = { id: "g1", a: 2, h: 5, mh: 5, el: "glod" }; const hp = b.s[1].hp; E.endTurn(b);
+    ok(hp - b.s[1].hp === want, "spiller-ånd i bane " + slot + (slot === L ? " (fyr)" : "") + " ramte " + (hp - b.s[1].hp) + ", ventede " + want);
+    const b2 = E.newBattle(["t1","t1","t1","t1","t1","t1","t1","t1","t1","t1","t1","t1"], enc, 3); b2.who = 1;
+    b2.s[1].board[slot] = { id: "g1", a: 2, h: 5, mh: 5, el: "glod" }; const hp2 = b2.s[0].hp; E.endTurn(b2);
+    ok(hp2 - b2.s[0].hp === want, "flok-ånd i bane " + slot + " ramte " + (hp2 - b2.s[0].hp) + ", ventede " + want);
+  });
+}
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

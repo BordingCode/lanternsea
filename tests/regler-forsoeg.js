@@ -99,3 +99,26 @@ function bloodDim(n) {
   ]);
 }
 module.exports.blodsvag2 = bloodDim(2); module.exports.blodsvag3 = bloodDim(3);
+// Nat 32 (forskning: moeder-der-kraever-valg.md): havbund i de vilde møder — baner med en regel, der gælder begge sider.
+// beacon: åben bane rammer lygten +1 · reef: ånd der lander får +1 liv. Kun via WILD=1.
+function vildBaner(fn, hp) {
+  return () => { const V = require("../voyage.js"), w0 = V.wildEncounter; V.wildEncounter = function (to, r, dark) { const e = w0(to, r, dark); e.lanes = fn(r); if (hp) e.hp += hp; return e; }; };
+}
+const tom = () => [null, null, null, null];
+const en = k => r => { const L = tom(); L[Math.floor(r() * 4)] = k; return L; };
+const to = (a, b) => r => { const L = tom(), i = Math.floor(r() * 4); let j = Math.floor(r() * 3); if (j >= i) j++; L[i] = a; L[j] = b; return L; };
+Object.assign(module.exports, {
+  v_beacon: vildBaner(en("beacon")), v_reef: vildBaner(en("reef")), v_beacon_reef: vildBaner(to("beacon", "reef")),
+  v_2beacon: vildBaner(to("beacon", "beacon")),
+  v_hp2: vildBaner(tom, 2), v_beacon_hp2: vildBaner(en("beacon"), 2), v_beacon_reef_hp2: vildBaner(to("beacon", "reef"), 2),
+  v_2beacon_hp2: vildBaner(to("beacon", "beacon"), 2),
+});
+// Sværere flok: hp-tillæg + ualmindelige i puljen (som 'to >= 2').
+function vildStaerk(fn, hp, to) {
+  return () => { const V = require("../voyage.js"), w0 = V.wildEncounter; V.wildEncounter = function (t, r, dark) { const e = w0(to || t, r, dark); e.lanes = fn(r); e.hp = 7 + t * 2 + (hp || 0); return e; }; };
+}
+Object.assign(module.exports, {
+  s_hp4: vildStaerk(tom, 4), s_hp6: vildStaerk(tom, 6), s_u: vildStaerk(tom, 0, 2), s_u_hp3: vildStaerk(tom, 3, 2), s_u_hp5: vildStaerk(tom, 5, 2),
+  s_u_hp3_b: vildStaerk(en("beacon"), 3, 2), s_u_hp3_br: vildStaerk(to("beacon", "reef"), 3, 2), s_u_hp5_br: vildStaerk(to("beacon", "reef"), 5, 2),
+  s_hp6_br: vildStaerk(to("beacon", "reef"), 6), s_hp6_b: vildStaerk(en("beacon"), 6),
+});

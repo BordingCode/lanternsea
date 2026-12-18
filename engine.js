@@ -24,7 +24,7 @@
   function newBattle(playerDeck, island, seed, opt) {
     var r = rng(seed || Date.now()); opt = opt || {};
     var isl = typeof island === "number" ? D.ISLANDS[island] : island;
-    var b = { r: r, turn: 1, who: 0, over: null, log: [], plan: null, trait: isl.trait || null, dark: isl.dark || 0,
+    var b = { r: r, turn: 1, who: 0, over: null, log: [], plan: null, trait: isl.trait || null, dark: isl.dark || 0, lanes: isl.lanes || null,
       s: [side(playerDeck, Math.max(1, 15 + (opt.hp || 0)), r), side(isl.deck, isl.hp, r)] };
     if (opt.lesson) { lessonOrder(b.s[0]); b.lesson = 1; b.trait = null; }
     // ^ første kamp: vogterens evne kommer først næste gang (ét begreb ad gangen)
@@ -131,6 +131,7 @@
     var p = b.s[b.who], u = p.board[from]; p.board[from] = null; p.board[to] = u; u.dr = 1; p.lys -= 1;
     ev(b, { t: "drift", si: b.who, from: from, to: to }); return true;
   }
+  function laneIs(b, slot, k) { return !!b.lanes && b.lanes[slot] === k; }
   function closed(b, slot) { return b.trait === "gale" && slot === 0; }
   function canPlay(b, hi, slot) {
     var p = b.s[b.who], id = p.hand[hi];
@@ -140,6 +141,8 @@
     if (!canPlay(b, hi, slot)) return false;
     var p = b.s[b.who], id = p.hand.splice(hi, 1)[0], c = D.BY[id];
     p.lys -= c.c; p.board[slot] = unit(id); ev(b, { t: "play", si: b.who, slot: slot, id: id });
+    // Havbund (nat 32, forskning: viden/moeder-der-kraever-valg.md): Reef — en ånd, der lander her (begge sider), får +1 liv.
+    if (laneIs(b, slot, "reef")) { p.board[slot].h++; p.board[slot].mh++; ev(b, { t: "reef", si: b.who, slot: slot }); }
     // Ambush: en ånd overfor rammer den, der lander (svaret på vogterens synlige plan).
     var opp = b.s[1 - b.who].board[slot], amb = opp && kwOf(b, 1 - b.who, opp.id, "ambush");
     if (amb) { ev(b, { t: "ambush", si: 1 - b.who, slot: slot }); if (damageUnit(b, b.who, slot, amb)) return true; }
@@ -180,7 +183,7 @@
         var killed = damageUnit(b, o, i, a);
         if (back > 0 && P.board[i]) damageUnit(b, me, i, back);
         if (killed && P.board[i] && kwOf(b, me, u.id, "sluger")) { u.a++; u.h++; u.mh++; ev(b, { t: "grow", si: me, slot: i }); }
-      } else damageHero(b, o, a + (me === 1 && b.trait === "dive" ? 1 : 0)); // Dive (Skerrystone): mågens ånder rammer åbne baner hårdere
+      } else damageHero(b, o, a + (me === 1 && b.trait === "dive" ? 1 : 0) + (laneIs(b, i, "beacon") ? 1 : 0)); // Beacon: åben bane rammer lygten +1 (begge sider) // Dive (Skerrystone): mågens ånder rammer åbne baner hårdere
     }
     P.board.forEach(function (u, i) { if (u && D.BY[u.id].kw.bloom && (u.bl || 0) < 3) { u.bl = (u.bl || 0) + 1; u.a++; u.h++; u.mh++; ev(b, { t: "grow", si: me, slot: i, bloom: 1 }); } });
     P.board.forEach(function (u, i) { if (u && D.BY[u.id].kw.rod) { var n = D.BY[u.id].kw.rod; P.hp = Math.min(P.mhp, P.hp + n); ev(b, { t: "heal", si: me, n: n, slot: i }); } });
@@ -205,7 +208,8 @@
           var foe = opp.board[s], sc = c.c * 10, amb = foe && kwOf(b, 1 - si, foe.id, "ambush");
           if (amb) sc -= c.h <= amb && !c.kw.taage ? 25 : 4;
           if (foe) { sc += (c.a >= foe.h ? 8 : 0) + (c.h > foe.a ? 4 : -3) + (c.kw.gnist ? 6 : 0); }
-          else sc += 3;
+          else sc += 3 + (laneIs(b, s, "beacon") ? 4 : 0);
+          if (laneIs(b, s, "reef")) sc += 2;
           if (c.kw.shine) [s - 1, s + 1].forEach(function (j) { if (j >= 0 && j < SLOTS && p.board[j]) sc += 3 * c.kw.shine; });
           if (sc > bestScore) { bestScore = sc; best = hi; bestSlot = s; }
         }
@@ -530,6 +534,6 @@
     setSea(s.sea);
     return s;
   }
-  var api = { simulate: simulate, fate: fate, doomed: doomed, maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, canDrift: canDrift, drift: drift, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, draftCore: draftCore, draftPair: draftPair, draftTrio: draftTrio, draftNext: draftNext, draftCurve: draftCurve, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, firstFight: firstFight, lessonOrder: lessonOrder, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
+  var api = { simulate: simulate, fate: fate, doomed: doomed, maxFlames: maxFlames, kwOf: kwOf, setSea: setSea, SEAFIELDS: SEAFIELDS, switchSea: switchSea, MAXDARK: MAXDARK, warden: warden, SLOTS: SLOTS, closed: closed, laneIs: laneIs, chooseMoves: chooseMoves, planFoe: planFoe, rng: rng, newBattle: newBattle, startTurn: startTurn, canPlay: canPlay, play: play, canDrift: canDrift, drift: drift, endTurn: endTurn, aiTurn: aiTurn, attackOf: attackOf, openPack: openPack, autoDeck: autoDeck, draftCore: draftCore, draftPair: draftPair, draftTrio: draftTrio, draftNext: draftNext, draftCurve: draftCurve, swapOut: swapOut, canRedraw: canRedraw, redraw: redraw, firstFight: firstFight, lessonOrder: lessonOrder, deckLimit: deckLimit, validDeck: validDeck, newSave: newSave, migrate: migrate, SAVE_VERSION: SAVE_VERSION };
   if (typeof module !== "undefined") module.exports = api; else root.ENG = api;
 })(this);

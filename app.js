@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.50.2";
+  var VERSION = "0.51.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1009,6 +1009,14 @@
   // 0.40.0 (dommer: "'Packs: 2' lige efter første pakke — forvirrende"): sig hvad tallet betyder.
   // pre = før denne pakke er åbnet (S.packs tæller den med); ellers = pakker tilbage efter den åbnede.
   function packPill(pre) { return pre ? "📦 " + S.packs + " to open" : S.packs > 0 ? "📦 " + S.packs + " more to open" : "📦 no more packs"; }
+  // 0.51.0 (nat 32): de vilde møders to regler — fyrstrømmen (én bane, begge veje) og dusøren (slut med højst 3 tabt liv → to ånder).
+  function bountyAt(b, enc) { return b.s[0].mhp - (enc.bounty || 0); }
+  function wildRules(b, enc) {
+    var out = "";
+    if (b.lanes && b.lanes.indexOf("beacon") >= 0) out += "<div><span class='trait'>🔆 Beacon lane:</span> open hits <b>+1</b>, both ways</div>";
+    if (enc.bounty) out += "<div class='dim' style='font-size:12px;margin-top:2px'>★ Win with <b style='color:var(--gold)'>♥ " + bountyAt(b, enc) + "+</b>: <b>two</b> join you</div>";
+    return out || "<div>Win, and one of them joins you.</div>";
+  }
   function battleScreen(enc) {
     fastDefault(S.wins || 0); HURRY = false; document.body.classList.remove("hurry");
     var wild = !!enc, isl = enc || E.warden(S.island, S.dark), opt = null;
@@ -1151,6 +1159,7 @@
           var dspot = tgt && duoAt(b.s[0].hand[sel], i).length > 0; sl.classList.toggle("duospot", dspot);
           if (dspot) duoAt(b.s[0].hand[sel], i).forEach(function (d) { var pid = D.partner(d, b.s[0].hand[sel]); [i - 1, i + 1].forEach(function (j) { var v = view.s[0].board[j]; if (v && v.id === pid) duoLinks.push([j, i]); }); });
           sl.classList.toggle("closed", E.closed(b, i));
+          sl.classList.toggle("beacon", E.laneIs(b, i, "beacon"));
           // 0.50.2: pladserne kan også nås som knapper (skærmlæser/tastatur) — din side: "Your lane N", modstanderens: "Enemy lane N".
           sl.setAttribute("role", "button"); sl.tabIndex = 0;
           sl.setAttribute("aria-label", (si ? "Enemy lane " : "Your lane ") + (i + 1) + ": " + (u ? D.BY[u.id].n + ", attack " + (u.a + bonus) + ", health " + u.h : g && g !== "?" ? "empty — " + D.BY[g].n + " is coming" : "empty") + (tgt ? " — tap to play here" : ""));
@@ -1169,13 +1178,14 @@
         if (mine) {
           var am = E.attackOf(view.s[0], L);
           if (am <= 0) txt = "<span class='dim'>—</span>";
-          else if (!theirs) txt = "<b style='color:var(--gold)'>↑" + am + "</b><br><span class='dim'>lantern</span>";
+          else if (!theirs) txt = "<b style='color:var(--gold)'>↑" + (am + (E.laneIs(b, L, "beacon") ? 1 : 0)) + "</b><br><span class='dim'>lantern</span>";
           else if (theirs.shield) txt = "↑" + am + "<br><span style='color:var(--taage)'>veiled</span>";
           else txt = "↑" + am + "<br>" + (am >= theirs.h ? "<span style='color:#8dffb0'>kills</span>" : "<span class='dim'>" + theirs.h + " life</span>");
-        } else if (theirs && (theirs.a > 0 || E.kwOf(b, 1, theirs.id, "ambush"))) { var amb = E.kwOf(b, 1, theirs.id, "ambush"); var fa = E.attackOf(view.s[1], L); txt = "<span style='color:#ff8a8a'>↓" + (fa + (b.trait === "dive" && fa > 0 ? 1 : 0)) + "</span><br><span class='" + (amb ? "trait" : "dim") + "'>" + (amb ? "ambush " + amb : "open") + "</span>"; }
+        } else if (theirs && (theirs.a > 0 || E.kwOf(b, 1, theirs.id, "ambush"))) { var amb = E.kwOf(b, 1, theirs.id, "ambush"); var fa = E.attackOf(view.s[1], L); txt = "<span style='color:#ff8a8a'>↓" + (fa + (b.trait === "dive" && fa > 0 ? 1 : 0) + (E.laneIs(b, L, "beacon") && fa > 0 ? 1 : 0)) + "</span><br><span class='" + (amb ? "trait" : "dim") + "'>" + (amb ? "ambush " + amb : "open") + "</span>"; }
         else if (gh === "?") txt = "<span style='color:#ff8a8a'>⚠ ?</span><br><span class='dim'>shrouded</span>";
-        else if (gh && D.BY[gh].a > 0) txt = "<span style='color:#ff8a8a'>⚠ ↓" + (D.BY[gh].a + (b.trait === "dive" ? 1 : 0)) + "</span><br><span class='dim'>next turn</span>";
-        lanes += "<div>" + txt + "</div>";
+        else if (gh && D.BY[gh].a > 0) txt = "<span style='color:#ff8a8a'>⚠ ↓" + (D.BY[gh].a + (b.trait === "dive" ? 1 : 0) + (E.laneIs(b, L, "beacon") ? 1 : 0)) + "</span><br><span class='dim'>next turn</span>";
+        var bcn = E.laneIs(b, L, "beacon"); // fyrstrømmen (0.51.0) står altid i sin bane — også når der ellers intet er at sige
+        lanes += "<div" + (bcn ? " class='beam'" : "") + ">" + (bcn ? "<i class='bcn'>🔆+1</i>" : "") + (txt || (bcn ? "<span class='dim'>beacon</span>" : "")) + "</div>";
       }
       lanesEl.innerHTML = lanes;
       [["foe", 1], ["me", 0]].forEach(function (x) {
@@ -1360,7 +1370,7 @@
       }
     };
     el.querySelector(".hero.foe").onclick = function () {
-      info.innerHTML = "<b>" + esc(isl.foe) + "</b> · " + isl.hp + " life" + (b.trait ? "<br><span class='trait'>⚑ " + D.TRAITS[b.trait].n + ":</span> " + esc(D.TRAITS[b.trait].t) : "") + (b.dark ? "<br><span class='darkpill'>Darkness " + ROMAN[b.dark] + "</span> " + darkRules(b.dark) : "");
+      info.innerHTML = "<b>" + esc(isl.foe) + "</b> · " + isl.hp + " life" + (wild ? "<br>" + wildRules(b, enc) : "") + (b.trait ? "<br><span class='trait'>⚑ " + D.TRAITS[b.trait].n + ":</span> " + esc(D.TRAITS[b.trait].t) : "") + (b.dark ? "<br><span class='darkpill'>Darkness " + ROMAN[b.dark] + "</span> " + darkRules(b.dark) : "");
     };
     b1.onclick = function (ev) {
       var sl = ev.target.closest(".slot"); if (!sl) return;
@@ -1637,7 +1647,7 @@
       if (b.over === "win") el.querySelector(".scene").classList.add("lit");
       var won = b.over === "win";
       T("battle_end", { won: won, fled: !!fled, island: S.island, sea: S.sea || 0, turns: b.turn, deck: S.deck, hp: b.s[0].hp, wild: wild ? enc.el : undefined });
-      if (wild) return finishWild(won, enc, won || fled ? "" : recapHTML());
+      if (wild) return finishWild(won, enc, won || fled ? "" : recapHTML(), b);
       var msg;
       var freed = won ? freePrize(S.island) : null;
       if (won) {
@@ -1684,11 +1694,13 @@
         } else modal(msg, [{ t: won ? "Open the pack" : "To the map", v: 1 }]).then(function () { if (won) packScreen(false); else home(); });
       }, 500);
     }
+    // Dusørmærket (0.51.0): en guld-stjerne på din lygtebjælke, hvor dusøren går — så målet kan ses hele kampen, også på små skærme.
+    if (wild && enc.bounty) { var bb = el.querySelector(".hero.me .hpbar"); bb.style.position = "relative"; bb.appendChild(h("<i class='bmark' style='left:" + (100 * bountyAt(b, enc) / b.s[0].mhp) + "%' title='Bounty'></i>")); }
     show(el); full();
     if (boonOpt && VOY.boonText(boonOpt)) toast("✧ Voyage: " + VOY.boonText(boonOpt));
     if (!wild && isl.say) { var sp = h('<div class="speech"><b>' + esc(isl.foe) + ':</b> “' + esc(isl.say) + '”</div>'); var mw = el.querySelector(".midwrap"); mw.appendChild(sp); mw.classList.add("talking"); var spGo = function () { if (!sp.parentNode || sp.classList.contains("gone")) return; sp.classList.add("gone"); setTimeout(function () { sp.remove(); mw.classList.remove("talking"); }, 600); };
       setTimeout(spGo, 4200); el.addEventListener("click", spGo, { once: true }); } // 0.43.1: første tryk fjerner boblen (den dækkede "First fight", når et kort blev valgt)
-    if (wild) mid.innerHTML = "<div>Win, and one of them joins you.</div>";
+    if (wild) mid.innerHTML = wildRules(b, enc);
     else if (b.trait || b.dark >= 2) { mid.innerHTML = (b.trait ? "<div><span class='trait'>⚑ " + D.TRAITS[b.trait].n + ":</span> " + esc(D.TRAITS[b.trait].t) + "</div>" : "") + (b.trait === "dive" && !S.wins ? "<div class='dim' style='font-size:12px;margin-top:2px'>Put spirits in front of its faded cards.</div>" : "") + (b.dark >= 2 ? "<div class='dim' style='font-size:12px;margin-top:2px'>Darkness " + ROMAN[b.dark] + ": " + darkRules(b.dark) + "</div>" : ""); }
     else if (b.lesson) mid.innerHTML = "<div><b>First fight.</b> Light left over is light wasted.</div><div class='dim' style='font-size:12px;margin-top:2px'>Put spirits in front of its faded cards — an open lane lets them hit your lantern.</div>";
     else mid.textContent = "Pick a card and place it on an empty space";
@@ -1787,7 +1799,7 @@
     if (type === "wild") {
       var enc = VOY.wildEncounter(S.island, R, S.dark);
       var rumour = D.CARDS.some(function (c) { return c.sea && c.el === enc.el && c.r !== "m" && !owned(c.id); });
-      el = stopScreen("wild", enc.foe + "!", "Wild spirits block your way. <b>Win</b>, and one joins you." + (enc.leader ? "<br><span style='color:var(--r)'>👑 Led by " + esc(D.BY[enc.leader].n) + "</span>" : "") + (rumour ? "<br><span style='color:#6fc3ff'>🌊 A drifter swims with them…</span>" : "") + "<br><span style='color:#ff8a8a'>Lose, and a flame goes out.</span>");
+      el = stopScreen("wild", enc.foe + "!", "Wild spirits block your way. <b>Win</b>, and one joins you — <b style='color:var(--gold)'>lose 3 life or less, and two do.</b>" + (enc.leader ? "<br><span style='color:var(--r)'>👑 Led by " + esc(D.BY[enc.leader].n) + "</span>" : "") + (rumour ? "<br><span style='color:#6fc3ff'>🌊 A drifter swims with them…</span>" : "") + "<br><span style='color:#ff8a8a'>Lose, and a flame goes out.</span>");
       el.querySelector(".stopcards").innerHTML = '<div class="peek">' + (enc.leader ? [enc.leader] : []).concat(enc.deck.filter(function (id, i, a) { return a.indexOf(id) === i && id !== enc.leader; })).slice(0, 4).map(function (id) { return cardHTML(id); }).join("") + "</div>";
       var fb = h('<button class="btn">Fight · ' + enc.hp + " life</button>");
       fb.onclick = function () { SFX.tap(); battleScreen(enc); };
@@ -1879,24 +1891,29 @@
     }
   }
   // Efter en kamp mod vilde ånder.
-  function finishWild(won, enc, recap) {
+  function finishWild(won, enc, recap, b) {
     save();
     if (won) {
       SFX.win();
       var ch = VOY.rewardChoices(enc.el, S.coll, R, enc.leader);
+      // Dusøren (0.51.0): lygten på ♥ (maks − 3) eller mere → vælg TO. Ellers siges det ærligt, hvor tæt du var.
+      var need = b && enc.bounty ? bountyAt(b, enc) : 0, hp = b ? b.s[0].hp : 0, picks = need && hp >= need ? 2 : 1;
+      T("voyage_bounty", { got: picks === 2, hp: hp, need: need });
       setTimeout(function () {
-        var el = stopScreen("wild", "Victory!", "The shoal scatters — but one spirit stays, curious. <b>Choose who joins you.</b>");
+        var el = stopScreen("wild", "Victory!", picks === 2 ? "<b style='color:var(--gold)'>★ Bounty! Your lantern kept ♥ " + hp + ".</b> Two spirits stay, curious. <b>Choose two.</b>" :
+          "The shoal scatters — but one spirit stays, curious. <b>Choose who joins you.</b>" + (need ? "<br><span class='dim'>Bounty missed: ♥ " + hp + " of " + need + " — guard your lantern a little better, and two will come.</span>" : ""));
         var box = el.querySelector(".stopcards"); box.innerHTML = '<div class="shop"></div>';
         ch.forEach(function (id) {
           var w = h('<div class="ware">' + cardHTML(id, { isNew: !owned(id) }) + "</div>");
           w.onclick = function () {
-            if (el.dataset.took) return; el.dataset.took = 1;
+            if (w.classList.contains("bought") || +(el.dataset.took || 0) >= picks) return; el.dataset.took = +(el.dataset.took || 0) + 1;
             var m = VOY.give(S, id); save(); T("voyage_catch", { id: id, el: enc.el });
-            box.querySelectorAll(".ware").forEach(function (x) { if (x !== w) x.classList.add("gone"); });
+            var last = +el.dataset.took >= picks;
+            if (last) box.querySelectorAll(".ware").forEach(function (x) { if (x !== w && !x.classList.contains("bought")) x.classList.add("gone"); });
             w.classList.add("bought"); SFX.flip(D.BY[id].r);
             if (D.BY[id].r === "r" || D.BY[id].r === "m") burst(w, D.BY[id].r); else particles(w, ELCOL[D.BY[id].el], 16, 90);
-            el.querySelector(".result").innerHTML = esc(D.BY[id].n) + " joins you!" + (D.BY[id].sea ? " <span style='color:#6fc3ff'>🌊 A drifter — never found in packs.</span>" : "") + (m ? " (A spare — melted into " + m + " ✦.)" : "") + (swapable(id) && S.deck.length >= 12 ? "" : "<br><span class='dim'>Add it to your deck under ‘Deck’.</span>");
-            continueBtn(el);
+            el.querySelector(".result").innerHTML = (last ? "" : "<b style='color:var(--gold)'>Pick one more.</b><br>") + esc(D.BY[id].n) + " joins you!" + (D.BY[id].sea ? " <span style='color:#6fc3ff'>🌊 A drifter — never found in packs.</span>" : "") + (m ? " (A spare — melted into " + m + " ✦.)" : "") + (swapable(id) && S.deck.length >= 12 ? "" : "<br><span class='dim'>Add it to your deck under ‘Deck’.</span>");
+            if (last) continueBtn(el);
             // 0.28.1: som ved vogterens fange — sæt den i decket med det samme (byt-arket), primærknappen står stadig sidst.
             if (swapable(id) && S.deck.length >= 12) {
               var sb = el.querySelector("#sbtns"), pb = h('<button class="btn sec freedbtn" aria-label="Put ' + esc(D.BY[id].n) + ' in your deck">Put ' + esc(D.BY[id].n) + " in your deck</button>");

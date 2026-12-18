@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.51.0";
+  var VERSION = "0.51.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -344,7 +344,7 @@
   var LIGHTPICK = [["glod", "Blaze", "Hit hard. Burn them before they land."], ["taage", "Mist", "Slip past blows. Strike from the fog."], ["rod", "Root", "Hold the line. Heal your lantern."]];
   function lightPick() {
     var el = h('<div class="screen lightpick"><div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:10px">' +
-      '<h2 style="text-align:center;margin:0">Which light calls to you?</h2><p class="dim" style="text-align:center;margin:0">Your first two packs are all that light.<br>You’ll find the others on your voyage.</p>' +
+      '<h2 style="text-align:center;margin:0">Which light calls to you?</h2><p class="dim" style="text-align:center;margin:0">Your first packs come in that light.<br>You’ll find the others on your voyage.</p>' +
       '<div class="lpicks">' + LIGHTPICK.map(function (L) { return '<button class="lpick" data-el="' + L[0] + '" aria-label="Choose ' + L[1] + '"><div class="pack p-' + L[0] + '"><div class="lbl">' + PACKNAME[L[0]] + "</div></div><b>" + L[1] + "</b><small>" + L[2] + "</small></button>"; }).join("") + "</div>" +
       '<p class="dim" id="lpinfo" style="text-align:center;margin:0;min-height:2.6em"></p></div></div>');
     el.querySelectorAll(".lpick").forEach(function (b2) {
@@ -1569,7 +1569,7 @@
             SFX.chime(); var dd = D.DUOS.filter(function (x) { return x.id === e.duo; })[0]; if (dd) duoFound(dd, mid);
             return wait(560); }
           if (e.t === "shine") { var u6 = V[e.si].board[e.slot]; if (u6) { u6.a += e.n; u6.h += e.n; u6.mh += e.n; } drawBoards(); var c6 = slotEl(e.si, e.slot).querySelector(".card"); if (c6) particles(c6, ["#fff1a8", "#ffffff", "#ffd27a"], 10, 50); floatTxt(slotEl(e.si, e.slot), "✧ +" + e.n + "/+" + e.n, "g"); SFX.heal(); return wait(320); }
-          if (e.t === "face") { V[e.si].hp -= e.n; drawBoards(); if (e.si === 0) bark(1); else if (V[1].hp > 0 && V[1].hp <= V[1].mhp * 0.3) bark(2); var he = el.querySelector(e.si ? ".hero.foe" : ".hero.me"); he.classList.remove("hit"); void he.offsetWidth; he.classList.add("hit"); floatTxt(he, "−" + e.n + (e.si === 0 && b.trait === "dive" && e.n > 1 ? " dive!" : "")); SFX.face(); tallyAdd(e);
+          if (e.t === "face") { V[e.si].hp -= e.n; drawBoards(); if (e.si === 0) bark(1); else if (V[1].hp > 0 && V[1].hp <= V[1].mhp * 0.3) bark(2); var he = el.querySelector(e.si ? ".hero.foe" : ".hero.me"); he.classList.remove("hit"); void he.offsetWidth; he.classList.add("hit"); floatTxt(he, "−" + e.n + (e.bcn ? " 🔆" : "") + (e.si === 0 && b.trait === "dive" && e.n > 1 ? " dive!" : "")); SFX.face(); tallyAdd(e);
             if (e.si === 0) { var vg = h('<div class="vignette"></div>'); document.body.appendChild(vg); setTimeout(function () { vg.remove(); }, 520); app.classList.remove("quake"); void app.offsetWidth; app.classList.add("quake"); }
             else particles(he, ["#ffc861", "#fff1c9", "#ff9a3d"], 10, 60); if (navigator.vibrate && e.si === 0) try { navigator.vibrate(30); } catch (x) {} return wait(300); }
           if (e.t === "echo") { if (e.si === 0) drawHand(); floatTxt(el.querySelector(e.si ? ".hero.foe" : ".hero.me"), "echo ↺", "b"); SFX.dodge(); return wait(280); }
@@ -1898,10 +1898,13 @@
       var ch = VOY.rewardChoices(enc.el, S.coll, R, enc.leader);
       // Dusøren (0.51.0): lygten på ♥ (maks − 3) eller mere → vælg TO. Ellers siges det ærligt, hvor tæt du var.
       var need = b && enc.bounty ? bountyAt(b, enc) : 0, hp = b ? b.s[0].hp : 0, picks = need && hp >= need ? 2 : 1;
+      // Bekræft valget (forskning nat 32, princip 8): hvad gav fyrstrømmen hver side?
+      var bc = [0, 0]; if (b) b.log.forEach(function (e) { if (e.t === "face" && e.bcn) bc[e.si] += e.bcn; });
+      var bcLine = b && b.lanes && b.lanes.indexOf("beacon") >= 0 ? "<br><span class='dim'>🔆 Beacon lane: you hit <b style='color:var(--gold)'>+" + bc[1] + "</b> · they hit <b style='color:#ff8a8a'>+" + bc[0] + "</b></span>" : "";
       T("voyage_bounty", { got: picks === 2, hp: hp, need: need });
       setTimeout(function () {
-        var el = stopScreen("wild", "Victory!", picks === 2 ? "<b style='color:var(--gold)'>★ Bounty! Your lantern kept ♥ " + hp + ".</b> Two spirits stay, curious. <b>Choose two.</b>" :
-          "The shoal scatters — but one spirit stays, curious. <b>Choose who joins you.</b>" + (need ? "<br><span class='dim'>Bounty missed: ♥ " + hp + " of " + need + " — guard your lantern a little better, and two will come.</span>" : ""));
+        var el = stopScreen("wild", "Victory!", picks === 2 ? "<b style='color:var(--gold)'>★ Bounty! Your lantern kept ♥ " + hp + ".</b> Two spirits stay, curious. <b>Choose two.</b>" + bcLine :
+          "The shoal scatters — but one spirit stays, curious. <b>Choose who joins you.</b>" + (need ? "<br><span class='dim'>Bounty missed: ♥ " + hp + " of " + need + " — guard your lantern a little better, and two will come.</span>" : "") + bcLine);
         var box = el.querySelector(".stopcards"); box.innerHTML = '<div class="shop"></div>';
         ch.forEach(function (id) {
           var w = h('<div class="ware">' + cardHTML(id, { isNew: !owned(id) }) + "</div>");

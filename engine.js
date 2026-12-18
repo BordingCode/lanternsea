@@ -108,8 +108,8 @@
     if (g && !b.over) { ev(b, { t: "glow", si: si, n: g }); damageHero(b, 1 - si, g); }
     if (si === 0 && b.trait === "feast" && !b.over && b.s[1].hp < b.s[1].mhp) { b.s[1].hp = Math.min(b.s[1].mhp, b.s[1].hp + 2); ev(b, { t: "heal", si: 1, n: 2 }); }
   }
-  function damageHero(b, si, n) {
-    b.s[si].hp -= n; ev(b, { t: "face", si: si, n: n });
+  function damageHero(b, si, n, bcn) {
+    b.s[si].hp -= n; ev(b, bcn ? { t: "face", si: si, n: n, bcn: bcn } : { t: "face", si: si, n: n });
     if (b.s[si].hp <= 0 && !b.over) { b.over = si === 1 ? "win" : "lose"; ev(b, { t: "over", res: b.over }); }
   }
   function startTurn(b) {
@@ -183,7 +183,7 @@
         var killed = damageUnit(b, o, i, a);
         if (back > 0 && P.board[i]) damageUnit(b, me, i, back);
         if (killed && P.board[i] && kwOf(b, me, u.id, "sluger")) { u.a++; u.h++; u.mh++; ev(b, { t: "grow", si: me, slot: i }); }
-      } else damageHero(b, o, a + (me === 1 && b.trait === "dive" ? 1 : 0) + (laneIs(b, i, "beacon") ? 1 : 0)); // Beacon: åben bane rammer lygten +1 (begge sider) // Dive (Skerrystone): mågens ånder rammer åbne baner hårdere
+      } else { var bc = laneIs(b, i, "beacon") ? 1 : 0; damageHero(b, o, a + (me === 1 && b.trait === "dive" ? 1 : 0) + bc, bc); } // Beacon: åben bane rammer lygten +1 (begge sider) // Dive (Skerrystone): mågens ånder rammer åbne baner hårdere
     }
     P.board.forEach(function (u, i) { if (u && D.BY[u.id].kw.bloom && (u.bl || 0) < 3) { u.bl = (u.bl || 0) + 1; u.a++; u.h++; u.mh++; ev(b, { t: "grow", si: me, slot: i, bloom: 1 }); } });
     P.board.forEach(function (u, i) { if (u && D.BY[u.id].kw.rod) { var n = D.BY[u.id].kw.rod; P.hp = Math.min(P.mhp, P.hp + n); ev(b, { t: "heal", si: me, n: n, slot: i }); } });

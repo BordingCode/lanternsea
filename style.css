@@ -115,7 +115,7 @@ h2{margin:4px 0 8px;font-size:20px}
 .lys{display:flex;gap:6px;align-items:center}
 .lysn{font-size:26px;font-weight:900;color:var(--gold);text-shadow:0 0 10px #ffb34799;line-height:1}
 .lysn small{font-size:14px;color:var(--dim);text-shadow:none}
-.lysw{display:flex;flex-direction:column;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;line-height:1.1}
+.lysw{display:flex;flex-direction:column;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;line-height:1.1}
 .lys .dots{display:flex;gap:3px;margin-top:2px}
 .lys i{width:9px;height:9px;border-radius:50%;background:#2a3256}
 .lys i.on{background:radial-gradient(#fff6d8,#ffb347);box-shadow:0 0 6px #ffb347}

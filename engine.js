@@ -41,6 +41,15 @@
       var open = [0, 1, 2, 3].filter(function (k) { return !closed(b, k); }), at = open[Math.floor(r() * open.length)];
       F.board[at] = unit(F.hand.splice(lo, 1)[0]);
     }
+    // 0.53.0 (nat 33, dommer: "kampene er i praksis ét åbent-bane-puslespil — giv mål ud over at blokere baner"): en vild flok har en
+    // fører 👑, der står på brættet fra tur 1 (ikke i fyrstrømmen). Fæld den, og flokken spredes = sejr. To veje til sejr → et valg hver tur:
+    // jag føreren (den står fast og slår igen) eller bloker og ram lygten.
+    if (isl.lead) {
+      var FL = b.s[1], hx = FL.hand.indexOf(isl.lead), dx = FL.deck.indexOf(isl.lead);
+      var lid = hx >= 0 ? FL.hand.splice(hx, 1)[0] : dx >= 0 ? FL.deck.splice(dx, 1)[0] : isl.lead;
+      var free = [0, 1, 2, 3].filter(function (k) { return !closed(b, k) && !FL.board[k] && !laneIs(b, k, "beacon"); });
+      if (free.length) { var lu = unit(lid); lu.lead = 1; lu.a = 0; FL.board[free[Math.floor(r() * free.length)]] = lu; b.lead = lid; } // føreren slår ikke — den vogter (prøvet med angreb: tilfældig 78 → 43 %)
+    }
     planFoe(b);
     return b;
   }
@@ -97,7 +106,11 @@
     var u = b.s[si].board[slot]; if (!u || n <= 0) return false;
     if (u.shield) { u.shield = false; ev(b, { t: "dodge", si: si, slot: slot }); return false; }
     u.h -= n; ev(b, { t: "hit", si: si, slot: slot, n: n });
-    if (u.h <= 0) { b.s[si].board[slot] = null; ev(b, { t: "die", si: si, slot: slot, id: u.id }); onDeath(b, si, u); return true; }
+    if (u.h <= 0) {
+      b.s[si].board[slot] = null; ev(b, { t: "die", si: si, slot: slot, id: u.id });
+      if (si === 1 && u.lead && !b.over) { b.over = "win"; b.scatter = 1; ev(b, { t: "over", res: "win", scatter: 1 }); } // 0.53.0: føreren falder → flokken spredes
+      onDeath(b, si, u); return true;
+    }
     return false;
   }
   // Deep (0.15.0): Echo (første gang den dør i kampen → tilbage på hånden), Afterglow N (N skade på fjendens lygte), Feast (vogter-evne).
@@ -116,6 +129,8 @@
     var p = b.s[b.who];
     p.lys = Math.min(b.turn, MAXLYS);
     p.board.forEach(function (u) { if (u) delete u.dr; });
+    // 0.53.0: flokkens fører 👑 rejser sig hel ved starten af din tur — den skal fældes på ÉN tur (Spark + angreb, Kin, Rally …).
+    if (b.who === 0) b.s[1].board.forEach(function (u, k) { if (u && u.lead && u.h < u.mh) { u.h = u.mh; ev(b, { t: "lheal", si: 1, slot: k }); } });
     var draws = b.who === 1 && b.trait === "night" ? 2 : 1;
     if (!(b.turn === 1 && b.who === 0)) for (var k = 0; k < draws; k++) { if (p.deck.length) p.hand.push(p.deck.shift()); else damageHero(b, b.who, 1); }
   }

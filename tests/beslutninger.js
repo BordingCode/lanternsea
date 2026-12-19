@@ -137,6 +137,7 @@ function run(kind, N, islands) {
         n++;
       }
       if (b.over === "win") w++;
+      if (process.env.KVAL) { const z = (global.SC = global.SC || {})[kind] = global.SC[kind] || { sc: 0, lt: 0, l: 0 }; if (b.scatter) z.sc++; if (b.over === "lose") { z.l++; z.lt += b.turn; } } // nat 33: sejre ved at fælde føreren, tabenes tur
       if (process.env.KVAL) { (global.KV = global.KV || {})[kind] = global.KV[kind] || { hp: 0, t: 0, n: 0, h10: 0, t5: 0 }; const q = global.KV[kind]; q.n++; if (b.over === "win") { q.hp += b.s[0].hp; q.t += b.turn; if (b.s[0].hp >= 12) q.h10++; if (b.turn <= 5) q.t5++; } }
     }
     res.push(Math.round(100 * w / N));
@@ -163,4 +164,5 @@ console.log(`kløft tænker−grådig: ${(avg(th) - avg(gr)).toFixed(1)} point �
 console.log(`enig med grådig: ${(100 * stats.agree / stats.turns).toFixed(0)}% af ${stats.turns} ture · reelle valg pr. tur: ${(stats.real / stats.turns).toFixed(2)}`);
 if (stats.blod) console.log(`tænkeren betaler blodpris i ${(100 * stats.blod / stats.tt).toFixed(0)}% af sine ture`);
 console.log(`(${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+if (global.SC) for (const k in global.SC) { const z = global.SC[k], q = global.KV[k]; console.log(k.padEnd(10), "fører-sejre", Math.round(100 * z.sc / q.n) + "%", "tab ved tur", z.l ? (z.lt / z.l).toFixed(1) : "-"); }
 if (global.KV) for (const k in global.KV) { const q = global.KV[k]; console.log(k.padEnd(10), "lygte", (q.hp / q.n).toFixed(1), "ture", (q.t / q.n).toFixed(1), "lygte≥12", Math.round(100 * q.h10 / q.n) + "%", "sejr≤tur5", Math.round(100 * q.t5 / q.n) + "%"); }

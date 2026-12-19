@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.52.0";
+  var VERSION = "0.53.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1011,8 +1011,11 @@
   function packPill(pre) { return pre ? "📦 " + S.packs + " to open" : S.packs > 0 ? "📦 " + S.packs + " more to open" : "📦 no more packs"; }
   // 0.51.0 (nat 32): de vilde møders to regler — fyrstrømmen (én bane, begge veje) og dusøren (slut med højst 3 tabt liv → to ånder).
   function bountyAt(b, enc) { return b.s[0].mhp - (enc.bounty || 0); }
+  // 0.53.0 (nat 33): flokkens fører 👑 — en anden vej til sejr end at slukke lygten.
+  var LEADT = "<b style='color:#ffd27a'>👑 Leader</b> — it never attacks, and it rises whole at the start of your turn. Strike it down in <b>one turn</b>, and the whole flock scatters: you win.";
   function wildRules(b, enc) {
     var out = "";
+    if (b.lead) out += "<div><span class='trait'>👑 Leader:</span> fell it in one turn — the flock scatters</div>";
     if (b.lanes && b.lanes.indexOf("beacon") >= 0) out += "<div><span class='trait'>🔆 Beacon lane:</span> open hits <b>+1</b>, both ways</div>";
     if (enc.bounty) out += "<div class='dim' style='font-size:12px;margin-top:2px'>★ Win with <b style='color:var(--gold)'>♥ " + bountyAt(b, enc) + "+</b>: <b>two</b> join you</div>";
     return out || "<div>Win, and one of them joins you.</div>";
@@ -1150,6 +1153,7 @@
           var bonus = u ? E.attackOf(side, i) - u.a : 0;
           var g = !u && si === 1 ? ghostAt(i) : null;
           sl.innerHTML = u ? cardHTML(u.id, { unit: u, bonus: bonus }) + (si === 0 && doom.me.indexOf(i) >= 0 ? '<div class="doom" title="Falls if you end your turn now">☠ falls</div>' : "") : g === "?" ? '<div class="card ghost shroud"><div class="q">?</div><div class="badge">next</div></div>' : g ? cardHTML(g, { cls: "ghost", badge: "next" }) : "";
+          if (u && u.lead && sl.firstChild) { sl.firstChild.classList.add("leadc"); sl.firstChild.insertAdjacentHTML("beforeend", '<div class="lcrown" aria-label="Leader">👑</div>'); }
           var tgt = si === 0 && sel >= 0 && !u && !busy && E.canPlay(b, sel, i);
           sl.classList.toggle("target", tgt);
           sl.classList.toggle("guide", tgt && guiding() && !!(b.s[1].board[i] || ghostAt(i)));
@@ -1293,6 +1297,7 @@
       if (sel >= 0 || b.over || b.who !== 0) return;
       // 0.41.0: testkampens dilemma-tur er stille — ingen "New ·"-boks (drift-lektionen pegede på løsningen). Den kommer næste tur.
       if (b.test && b.pincer) return;
+      if (b.lead && !S.seen.lead && b.s[1].board.some(function (u) { return u && u.lead; })) { S.seen.lead = 1; save(); info.innerHTML = "<span class='trait'>New · </span>" + LEADT; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); return; }
       // 0.44.0: første gang en ånd på hånden glimter guld (✦ — en uopdaget duo-partner står på brættet): én linje, ingen regel.
       // Hvem og hvor finder spilleren selv; pladsen viser "✦ ?", når kortet vælges. Ikke på lektionens dilemma-tur (ét begreb ad gangen).
       if (!S.seen.duoglint && !b.pincer && !busy) {
@@ -1387,7 +1392,7 @@
       if (busy) { if (playing && sel >= 0) { queued = { si: 1, slot: +sl.dataset.s }; SFX.tap(); } return; }
       if (!b.over && b.who === 0 && sel >= 0 && slotTap(1, +sl.dataset.s)) return;
       var u = b.s[1].board[+sl.dataset.s], g = ghostAt(+sl.dataset.s);
-      if (u) info.innerHTML = cardInfo(u.id) + whyAtk(1, +sl.dataset.s);
+      if (u) info.innerHTML = u.lead ? "<b>" + esc(D.BY[u.id].n) + "</b> · " + u.h + " life<br>" + LEADT : cardInfo(u.id) + whyAtk(1, +sl.dataset.s);
       else if (g === "?") info.innerHTML = "<b>Shrouded</b> <span class='dim'>(Darkness " + ROMAN[3] + ")</span><br>Something arrives here next turn — the Dark hides what.";
       else if (g) info.innerHTML = cardInfo(g) + "<br><span style='color:#ff8a8a'>Arrives here next turn.</span>";
     };
@@ -1564,6 +1569,8 @@
           }
           if (e.t === "hit") { var u = V[e.si].board[e.slot]; if (u) u.h -= e.n; drawBoards(); var se = slotEl(e.si, e.slot), c3 = se.querySelector(".card"); if (c3) c3.classList.add("hitfx"); floatTxt(se, "−" + e.n, e.n >= 4 ? "big" : ""); SFX.hit(e.n >= 4); tallyAdd(e); return wait(260); }
           if (e.t === "dodge") { var u2 = V[e.si].board[e.slot]; if (u2) u2.shield = false; drawBoards(); floatTxt(slotEl(e.si, e.slot), "veiled!", "b"); SFX.dodge(); return wait(260); }
+          if (e.t === "die" && e.si === 1 && V[1].board[e.slot] && V[1].board[e.slot].lead) { floatTxt(el.querySelector(".hero.foe"), "👑 The flock scatters!", "g"); SFX.heal(); }
+          if (e.t === "lheal") { var ul = V[e.si].board[e.slot]; if (ul) ul.h = ul.mh; drawBoards(); floatTxt(slotEl(e.si, e.slot), "👑 rises", "g"); SFX.heal(); return wait(260); }
           if (e.t === "die") { if (e.si === 1) bark(0); var c4 = slotEl(e.si, e.slot).querySelector(".card"); if (c4) { c4.classList.add("die"); particles(c4, ELCOL[D.BY[e.id].el], 12, 70); } SFX.die(); return wait(330).then(function () { V[e.si].board[e.slot] = null; drawBoards(); }); }
           if (e.t === "grow") { var u3 = V[e.si].board[e.slot]; if (u3) { u3.a++; u3.h++; u3.mh++; } drawBoards(); floatTxt(slotEl(e.si, e.slot), e.bloom ? "bloom +1/+1" : "+1/+1", "g"); SFX.heal(); return wait(e.bloom ? 300 : 260); }
           if (e.t === "kindle") { var uk = V[e.si].board[e.slot]; if (uk) { uk.a++; uk.h++; uk.mh++; uk.kd = (uk.kd || 0) + 1; } drawBoards(); var ck = slotEl(e.si, e.slot).querySelector(".card"), kc = ELCOL[D.BY[(uk || { id: "n1" }).id].el];
@@ -1656,7 +1663,7 @@
       busy = true; mid.textContent = ""; lanesEl.innerHTML = "";
       if (b.over === "win") el.querySelector(".scene").classList.add("lit");
       var won = b.over === "win";
-      T("battle_end", { won: won, fled: !!fled, island: S.island, sea: S.sea || 0, turns: b.turn, deck: S.deck, hp: b.s[0].hp, wild: wild ? enc.el : undefined });
+      T("battle_end", { scatter: b.scatter ? 1 : undefined, won: won, fled: !!fled, island: S.island, sea: S.sea || 0, turns: b.turn, deck: S.deck, hp: b.s[0].hp, wild: wild ? enc.el : undefined });
       if (wild) return finishWild(won, enc, won || fled ? "" : recapHTML(), b);
       var msg;
       var freed = won ? freePrize(S.island) : null;
@@ -1810,8 +1817,8 @@
     if (type === "wild") {
       var enc = VOY.wildEncounter(S.island, R, S.dark);
       var rumour = D.CARDS.some(function (c) { return c.sea && c.el === enc.el && c.r !== "m" && !owned(c.id); });
-      el = stopScreen("wild", enc.foe + "!", "Wild spirits block your way. <b>Win</b>, and one joins you — <b style='color:var(--gold)'>lose 3 life or less, and two do.</b>" + (enc.leader ? "<br><span style='color:var(--r)'>👑 Led by " + esc(D.BY[enc.leader].n) + "</span>" : "") + (rumour ? "<br><span style='color:#6fc3ff'>🌊 A drifter swims with them…</span>" : "") + "<br><span style='color:#ff8a8a'>Lose, and a flame goes out.</span>");
-      el.querySelector(".stopcards").innerHTML = '<div class="peek">' + (enc.leader ? [enc.leader] : []).concat(enc.deck.filter(function (id, i, a) { return a.indexOf(id) === i && id !== enc.leader; })).slice(0, 4).map(function (id) { return cardHTML(id); }).join("") + "</div>";
+      el = stopScreen("wild", enc.foe + "!", "Wild spirits block your way. <b>Win</b>, and one joins you — <b style='color:var(--gold)'>lose 3 life or less, and two do.</b>" + (enc.lead ? "<br><span style='color:#ffd27a'>👑 Led by " + esc(D.BY[enc.lead].n) + " — strike it down in one turn, and they scatter.</span>" : "") + (rumour ? "<br><span style='color:#6fc3ff'>🌊 A drifter swims with them…</span>" : "") + "<br><span style='color:#ff8a8a'>Lose, and a flame goes out.</span>");
+      el.querySelector(".stopcards").innerHTML = '<div class="peek">' + (enc.lead ? [enc.lead] : []).concat(enc.deck.filter(function (id, i, a) { return a.indexOf(id) === i && id !== enc.lead; })).slice(0, 4).map(function (id, k) { return k === 0 && enc.lead ? cardHTML(id).replace(/^<div class="card/, '<div class="card leadc').replace(/<\/div>$/, '<div class="lcrown" aria-label="Leader">👑</div></div>') : cardHTML(id); }).join("") + "</div>";
       var fb = h('<button class="btn">Fight · ' + enc.hp + " life</button>");
       fb.onclick = function () { SFX.tap(); battleScreen(enc); };
       el.querySelector("#sbtns").appendChild(fb);
@@ -1914,8 +1921,9 @@
       var bcLine = b && b.lanes && b.lanes.indexOf("beacon") >= 0 ? "<br><span class='dim'>🔆 Beacon lane: you hit <b style='color:var(--gold)'>+" + bc[1] + "</b> · they hit <b style='color:#ff8a8a'>+" + bc[0] + "</b></span>" : "";
       T("voyage_bounty", { got: picks === 2, hp: hp, need: need });
       setTimeout(function () {
-        var el = stopScreen("wild", "Victory!", picks === 2 ? "<b style='color:var(--gold)'>★ Bounty! Your lantern kept ♥ " + hp + ".</b> Two spirits stay, curious. <b>Choose two.</b>" + bcLine :
-          "The shoal scatters — but one spirit stays, curious. <b>Choose who joins you.</b>" + (need ? "<br><span class='dim'>Bounty missed: ♥ " + hp + " of " + need + " — guard your lantern a little better, and two will come.</span>" : "") + bcLine);
+        var lw = b && b.scatter ? "<b style='color:#ffd27a'>👑 Their leader fell — the flock scatters!</b><br>" : ""; // 0.53.0
+        var el = stopScreen("wild", "Victory!", lw + (picks === 2 ? "<b style='color:var(--gold)'>★ Bounty! Your lantern kept ♥ " + hp + ".</b> Two spirits stay, curious. <b>Choose two.</b>" + bcLine :
+          "The shoal scatters — but one spirit stays, curious. <b>Choose who joins you.</b>" + (need ? "<br><span class='dim'>Bounty missed: ♥ " + hp + " of " + need + " — guard your lantern a little better, and two will come.</span>" : "") + bcLine));
         var box = el.querySelector(".stopcards"); box.innerHTML = '<div class="shop catch"></div>';
         ch.forEach(function (id) {
           var w = h('<div class="ware">' + cardHTML(id, { isNew: !owned(id) }) + "</div>");

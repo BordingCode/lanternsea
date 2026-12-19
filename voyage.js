@@ -40,6 +40,7 @@
   // Deepreach (0.15.0): i det andet hav er de fleste vilde flokke Deep-ånder, og havet er farligere (som om man var 3 øer længere ude).
   function deep() { return !!(D.SEA && D.SEA.id === "deep"); }
   function native(c, el) { return el === "dyb" ? c.set === 3 && c.el === "dyb" : c.el === el && !c.sea && !c.set; }
+  var LEADHP = +(typeof process !== "undefined" && process.env && process.env.LEADHP || 2); // 0.53.0: føreren står allerede på brættet → lygten lidt mindre
   function wildEncounter(to, r, dark) {
     var el = deep() && r() < 0.65 ? "dyb" : pick(["glod", "taage", "rod"], r);
     if (deep()) to += 3;
@@ -52,7 +53,9 @@
     // 0.51.0 (nat 32, forskning: viden/moeder-der-kraever-valg.md): én bane har en fyrstrøm — en åben bane dér rammer lygten +1,
     // for BEGGE sider (fordel og pris: angrib dér, eller bloker dér). Dusøren: slut med højst 3 tabt liv → to ånder slutter sig til dig.
     var lanes = [null, null, null, null]; lanes[Math.floor(r() * 4)] = "beacon";
-    return { el: el, n: "Open sea", foe: WILDNAME[el], hp: 7 + to * 2 + (dark || 0) * 2 + (leader ? 3 : 0), deck: deck, trait: null, wild: true, leader: leader, lanes: lanes, bounty: 3 };
+    // 0.53.0: hver flok har en fører 👑 på brættet fra start — den sjældne leder, ellers flokkens sejeste ånd (mest liv, så angreb).
+    var lead = leader || deck.slice().sort(function (x, y) { return (D.BY[y].h - D.BY[x].h) || (D.BY[y].a - D.BY[x].a) || (x < y ? -1 : 1); })[0];
+    return { el: el, n: "Open sea", foe: WILDNAME[el], hp: 7 + to * 2 + (dark || 0) * 2 + (leader ? 3 : 0) - LEADHP, deck: deck, trait: null, wild: true, leader: leader, lead: lead, lanes: lanes, bounty: 3 };
   }
 
   // Tre ånder at vælge imellem: en ukendt drifter (hvis der er nogen), ellers en sjælden, + to fra flokkens lys.

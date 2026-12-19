@@ -711,3 +711,6 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .hero .hpbar .bmark{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#ffd25a;box-shadow:0 0 6px #ffd25a;font-style:normal}
 /* 0.51.2: vilde fangster fylder mere på tablet (dommer nat 31: 'kortvalg efter sejr udnytter ikke pladsen') */
 @media (min-width:700px){.shop.catch{--w:225px;gap:22px}}
+/* 0.53.0 (nat 33): flokkens fører 👑 */
+.card.leadc{box-shadow:0 0 0 2px #ffd27a,0 0 14px #ffd27a88}
+.card .lcrown{position:absolute;top:3%;left:50%;transform:translateX(-50%);font-size:clamp(13px,18%,20px);line-height:1;filter:drop-shadow(0 1px 3px #000);z-index:4;pointer-events:none}

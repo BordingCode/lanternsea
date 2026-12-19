@@ -308,7 +308,7 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
   const g = E.fate(b, 1, 2); ok(g && !g.rescues.length, "rescue: Mist Eel (andet lys) redder ikke"); }
 // 0.41.0 (nat 27) testkampen: første vilde møde med {test:1} får dilemma-turen HVER gang (spilleren lægger én ånd i tur 1)
 { const V = require("../voyage.js"); let pin = 0, n = 0;
-  for (let g = 0; g < 200; g++) { const b = E.newBattle(["g1","g1","g2","g3","t1","t2","t3","r1","r2","r3","n1","n1","g1","t1","r1"], V.wildEncounter(1, E.rng(g * 7 + 3)), g + 1, { test: 1 }); E.startTurn(b);
+  for (let g = 0; g < 200; g++) { const b = E.newBattle(["g1","g1","g2","g3","t1","t2","t3","r1","r2","r3","n1","n1","g1","t1","r1"], Object.assign({}, V.wildEncounter(1, E.rng(g * 7 + 3)), { lead: null }), g + 1, { test: 1 }); E.startTurn(b); // 0.53.0: med en fører 👑 er førerjagten testkampens spørgsmål; dilemma-løftet gælder flokke uden fører
     for (let k = 0; k < 40 && !b.over && b.turn <= 2; k++) { if (b.who === 1) { if (b.pincer) ok(b.plan.length === 2 && b.plan.every(m => D.BY[m.id].a >= 1), "testkamp: begge dilemma-ånder kan slå"); E.aiTurn(b); } else { const hi = b.s[0].hand.findIndex((id, x) => E.canPlay(b, x, g % 4)); if (hi >= 0 && b.turn === 1) E.play(b, hi, g % 4); E.endTurn(b); } }
     n++; if (b.hadPincer) pin++; }
   ok(pin === n, "testkamp: dilemma i " + pin + " af " + n); console.log("testkamp: dilemma i", pin, "af", n); }
@@ -337,7 +337,7 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
   const V = require("../voyage.js"); let bad = 0;
   for (let g = 0; g < 200; g++) { const e = V.wildEncounter(1 + g % 5, E.rng(g + 1)); if (!e.lanes || e.lanes.filter(x => x === "beacon").length !== 1 || e.bounty !== 3) bad++; }
   ok(!bad, "vilde møder uden præcis én fyrstrøm/dusør: " + bad);
-  const enc = V.wildEncounter(1, E.rng(5)), L = enc.lanes.indexOf("beacon"), other = (L + 1) % 4;
+  const enc = Object.assign({}, V.wildEncounter(1, E.rng(5)), { lead: null }), L = enc.lanes.indexOf("beacon"), other = (L + 1) % 4;
   [[L, 3], [other, 2]].forEach(([slot, want]) => {
     const b = E.newBattle(["t1","t1","t1","t1","t1","t1","t1","t1","t1","t1","t1","t1"], enc, 3); E.startTurn(b);
     b.s[0].board[slot] = { id: "g1", a: 2, h: 5, mh: 5, el: "glod" }; const hp = b.s[1].hp; E.endTurn(b);
@@ -346,5 +346,22 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
     b2.s[1].board[slot] = { id: "g1", a: 2, h: 5, mh: 5, el: "glod" }; const hp2 = b2.s[0].hp; E.endTurn(b2);
     ok(hp2 - b2.s[0].hp === want, "flok-ånd i bane " + slot + " ramte " + (hp2 - b2.s[0].hp) + ", ventede " + want);
   });
+}
+// Nat 33 (0.53.0): flokkens fører 👑 — står på brættet fra tur 1 (ikke i fyrstrømmen), slår ikke, rejser sig hel ved din tur, og når den falder, er kampen vundet.
+{
+  const V = require("../voyage.js"); let bad = 0, onBeacon = 0;
+  for (let g = 0; g < 300; g++) {
+    const enc = V.wildEncounter(1 + g % 5, E.rng(g + 11)), b = E.newBattle(["g1","g1","g2","g2","g3","g3","g4","g4","g5","g5","g1","g2"], enc, g + 1);
+    const at = b.s[1].board.findIndex(u => u && u.lead);
+    if (!enc.lead || at < 0 || b.s[1].board[at].id !== enc.lead || b.s[1].board[at].a !== 0) bad++;
+    if (at >= 0 && enc.lanes[at] === "beacon") onBeacon++;
+  }
+  ok(!bad, "vilde møder uden fører på brættet: " + bad); ok(!onBeacon, "fører i fyrstrømmen: " + onBeacon);
+  const enc = V.wildEncounter(1, E.rng(5)), b = E.newBattle(["g1","g1","g1","g1","g1","g1","g1","g1","g1","g1","g1","g1"], enc, 3); E.startTurn(b);
+  const at = b.s[1].board.findIndex(u => u && u.lead), L = b.s[1].board[at];
+  L.h = 1; b.who = 1; E.endTurn(b); E.startTurn(b);
+  ok(b.s[1].board[at] && b.s[1].board[at].h === L.mh, "føreren rejser sig hel ved din tur (" + (b.s[1].board[at] || {}).h + "/" + L.mh + ")");
+  b.s[0].board[at] = { id: "g1", a: 99, h: 5, mh: 5, el: "glod" }; E.endTurn(b);
+  ok(b.over === "win" && b.scatter === 1, "føreren falder → flokken spredes (over=" + b.over + ")");
 }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

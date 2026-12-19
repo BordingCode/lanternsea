@@ -271,3 +271,13 @@ Dommeren klagede over dubletter i 6 domme. Roden (målt, `spilsmedjen/vaerktoeje
 - Lave skærme (`max-height:700px`): bræt maks 280 px bredt, hånd 66 px kort, så hjælpeteksten + "Play it for me" kan ses.
 - Lukket `#modal` tømmes (`hideModal`). Håndkort og pladser er knapper med navn (skærmlæser/tastatur). Sjælden/mytisk ryster pakkefeltet.
 - 'Your first deck': "Pick 1 of 5 — which of these three joins your deck?"
+
+## Nat 32 (0.51.0 → 0.51.2) — fyrstrøm og dusør i de vilde kampe (forskning: spilsmedjen/viden/moeder-der-kraever-valg.md)
+- **Fyrstrøm (`lanes`, motoren: `laneIs`):** hvert vildt møde har én tilfældig bane med en fyrstrøm. Et angreb i en ÅBEN bane dér rammer
+  lygten +1 — for begge sider (fordel og pris: angrib dér eller bloker dér). Vises i bane-rækken mellem brætterne (🔆+1) og med guldkant på
+  begge pladser; forhåndsvisningen (↑/↓) og E.fate regner den med. Vogteren-AI foretrækker åbne fyr-baner (+4). Ikke i lektion/test/vogtere.
+- **Dusør (`bounty: 3`):** vind med højst 3 tabt lygteliv (♥ maks−3) → vælg TO af de tre ånder. Guldstreg på livsbjælken viser grænsen.
+  Misset: "Bounty missed: ♥ 11 of 12". Sejrsskærmen viser, hvad fyrstrømmen gav hver side.
+- Hvorfor: første vilde kamp vandt tilfældige træk 92 % — sejren skiller ikke. "Vind godt" gør: lygte ≥12 tænker 93 % / grådig 81 % /
+  venstre-bot 60 % / tilfældig 57 % (beslutninger.js, KVAL=1 WILD=1, `--regel=v_beacon`). Sejrsrate næsten uændret (vild.js ø2 94 → 91 %).
+- Afprøvet og fravalgt: Reef (+1 liv ved landing) og to fyr — flyttede intet; sværere flok (hp+4/+6) gav kun 5–8 point mere kløft.

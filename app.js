@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.51.1";
+  var VERSION = "0.51.2";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1905,7 +1905,7 @@
       setTimeout(function () {
         var el = stopScreen("wild", "Victory!", picks === 2 ? "<b style='color:var(--gold)'>★ Bounty! Your lantern kept ♥ " + hp + ".</b> Two spirits stay, curious. <b>Choose two.</b>" + bcLine :
           "The shoal scatters — but one spirit stays, curious. <b>Choose who joins you.</b>" + (need ? "<br><span class='dim'>Bounty missed: ♥ " + hp + " of " + need + " — guard your lantern a little better, and two will come.</span>" : "") + bcLine);
-        var box = el.querySelector(".stopcards"); box.innerHTML = '<div class="shop"></div>';
+        var box = el.querySelector(".stopcards"); box.innerHTML = '<div class="shop catch"></div>';
         ch.forEach(function (id) {
           var w = h('<div class="ware">' + cardHTML(id, { isNew: !owned(id) }) + "</div>");
           w.onclick = function () {

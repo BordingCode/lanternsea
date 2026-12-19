@@ -708,3 +708,5 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .lanes .beam{background:linear-gradient(90deg,transparent,#ffd25a30,transparent);border-radius:8px;position:relative}
 .lanes .bcn{display:block;font-style:normal;font-size:11px;font-weight:700;color:#ffd25a;line-height:1.1}
 .hero .hpbar .bmark{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#ffd25a;box-shadow:0 0 6px #ffd25a;font-style:normal}
+/* 0.51.2: vilde fangster fylder mere på tablet (dommer nat 31: 'kortvalg efter sejr udnytter ikke pladsen') */
+@media (min-width:700px){.shop.catch{--w:225px;gap:22px}}

@@ -18,8 +18,9 @@ h2{margin:4px 0 8px;font-size:20px}
 .bottom{display:flex;flex-direction:column;gap:10px;margin-top:auto}
 .bottom .row>.btn{flex:1}
 /* toast & modal */
-#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-120px);background:#222b4dee;padding:10px 16px;border-radius:12px;transition:transform .3s;z-index:50;pointer-events:none;max-width:90vw;text-align:center}
-#toast.on{transform:translate(-50%,0)}
+/* 0.52.0 (dommer nat 32: toasten lagde sig over overskriften og knapperne på søkortet): toasten glider frem i den øverste tredjedel, under topbjælken */
+#toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-14px);opacity:0;background:#222b4df2;padding:10px 16px;border-radius:12px;transition:transform .3s,opacity .3s;z-index:50;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 6px 24px #000a;border:1px solid #ffffff1c}
+#toast.on{transform:translate(-50%,0);opacity:1}
 #modal{position:fixed;inset:0;background:#000a;z-index:40;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + var(--safe))}
 #modal.hidden{display:none}
 #modal .sheet{background:var(--bg2);border-radius:20px;padding:18px;max-width:520px;width:100%;animation:fadein .2s;display:flex;flex-direction:column;gap:12px;align-items:center}

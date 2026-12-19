@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.51.2";
+  var VERSION = "0.52.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1224,7 +1224,7 @@
           if (busy && !playing) return;
           sel = sel === hi ? -1 : hi; SFX.tap(); queued = null; endArmed = false; dsel = -1;
           if (sel >= 0) { Object.keys(D.BY[id].kw).forEach(function (k) { S.seen["kw_" + k] = 1; }); if (D.BY[id].el2) S.seen.kw_twin = 1; save(); } // læst ved tryk → ingen "New word"-boks bagefter
-          info.innerHTML = sel >= 0 ? cardInfo(id, true) + (D.BY[id].c > p.lys ? "<br><span style='color:#ff8a8a'>Not enough light yet.</span>" : "<br><span style='color:var(--gold)'>Tap an empty space.</span>") : "";
+          info.innerHTML = sel >= 0 ? (tight() ? cardInfo(id, true).replace("<br>", " — ") : cardInfo(id, true)) + (D.BY[id].c > p.lys ? "<br><span style='color:#ff8a8a'>Not enough light yet.</span>" : (tight() ? "" : "<br><span style='color:var(--gold)'>Tap an empty space.</span>")) : "<span class='dim'>" + esc(D.BY[id].n) + " goes back to your hand.</span>"; // 0.52.0: ikke stille
           drawHand(); drawBoards();
         };
         // 0.50.2 (dommer nat 30: "hånd-kortene kan ikke nås som knapper"): knap-rolle, navn og Enter/mellemrum, som pakkens kort.
@@ -1259,13 +1259,23 @@
       if (!document.body.contains(hand)) return window.removeEventListener("resize", fanHand);
       hand.style.removeProperty("--w");
       var n = hand.children.length, W = hand.clientWidth - 4; if (!n || !W) return;
-      var base = parseFloat(getComputedStyle(hand).getPropertyValue("--w")) || 78, gap = 5;
+      var base = parseFloat(getComputedStyle(hand).getPropertyValue("--w")) || 78, gap = n >= 6 ? 4 : 5; // 0.52.0: seks kort i én række på 390 px (to rækker tog pladsen fra infofeltet)
       var fit = function (k) { return Math.floor((W - (k - 1) * gap) / k); };
-      var per = fit(n) >= Math.max(58, base * 0.7) ? n : Math.ceil(n / 2); // hellere to rækker læsbare kort end én række frimærker
+      var per = fit(n) >= Math.max(56, base * 0.7) ? n : Math.ceil(n / 2); // hellere to rækker læsbare kort end én række frimærker
       var w = Math.min(per < n ? Math.round(base * 0.9) : base, fit(per));
       hand.classList.toggle("rows", per < n);
       hand.classList.toggle("tiny", w < 66);
       if (w < base) hand.style.setProperty("--w", w + "px");
+      roomInfo();
+    }
+    // 0.52.0 (dommer nat 32: "banerne flytter sig opad, når et kort er valgt — et andet tryk kan ramme forkert"):
+    // infofeltet får sin højde (op til 6 linjer) fra start, taget fra den tomme midte, så et valgt korts tekst ikke skubber brættet.
+    function tight() { var mw = el.querySelector(".midwrap"); return !!mw && mw.offsetHeight + info.offsetHeight < 56 + 110; } // lav skærm/to rækker: spar "Tap an empty space" (felterne gløder i forvejen)
+    function roomInfo() {
+      var mw = el.querySelector(".midwrap"); if (!mw || !el.isConnected) return;
+      var lh = parseFloat(getComputedStyle(info).lineHeight) || 17, want = Math.round(lh * 6 + 12);
+      var total = mw.offsetHeight + info.offsetHeight, res = Math.min(want, total - 56);
+      info.style.minHeight = res > 38 ? res + "px" : "";
     }
     window.addEventListener("resize", fanHand);
     function full() { snap(); drawBoards(); drawHand(); teachKw(); drawHunt(); }
@@ -1671,7 +1681,8 @@
         }
       } else {
         S.losses++; S.flames--; SFX.lose();
-        if (S.flames <= 0) {
+        if (keeperSaves()) msg = KEEPER + (fled ? "" : recapHTML()) + tipHTML(isl);
+        else if (S.flames <= 0) {
           T("progress", { step: "voyage_lost", reached: S.island });
           S.island = 0; S.flames = E.maxFlames(S); S.runs++; S.voy = null;
           msg = "<h1 style='color:#b46bff'>The lantern goes out</h1><p style='text-align:center'>Your last flame died. The Dark takes the islands back, and the voyage must begin again.<br><br>But the spirits are still yours.</p>" + (fled ? "" : recapHTML()) + tipHTML(isl);
@@ -1696,7 +1707,7 @@
     }
     // Dusørmærket (0.51.0): en guld-stjerne på din lygtebjælke, hvor dusøren går — så målet kan ses hele kampen, også på små skærme.
     if (wild && enc.bounty) { var bb = el.querySelector(".hero.me .hpbar"); bb.style.position = "relative"; bb.appendChild(h("<i class='bmark' style='left:" + (100 * bountyAt(b, enc) / b.s[0].mhp) + "%' title='Bounty'></i>")); }
-    show(el); full();
+    show(el); full(); roomInfo();
     if (boonOpt && VOY.boonText(boonOpt)) toast("✧ Voyage: " + VOY.boonText(boonOpt));
     if (!wild && isl.say) { var sp = h('<div class="speech"><b>' + esc(isl.foe) + ':</b> “' + esc(isl.say) + '”</div>'); var mw = el.querySelector(".midwrap"); mw.appendChild(sp); mw.classList.add("talking"); var spGo = function () { if (!sp.parentNode || sp.classList.contains("gone")) return; sp.classList.add("gone"); setTimeout(function () { sp.remove(); mw.classList.remove("talking"); }, 600); };
       setTimeout(spGo, 4200); el.addEventListener("click", spGo, { once: true }); } // 0.43.1: første tryk fjerner boblen (den dækkede "First fight", når et kort blev valgt)
@@ -1931,7 +1942,8 @@
     }
     S.losses++; S.flames--; SFX.lose();
     var msg;
-    if (S.flames <= 0) {
+    if (keeperSaves()) msg = KEEPER + (recap || "");
+    else if (S.flames <= 0) {
       T("progress", { step: "voyage_lost", reached: S.island, at: "sea" });
       S.island = 0; S.flames = E.maxFlames(S); S.runs++; S.voy = null;
       msg = "<h1 style='color:#b46bff'>The lantern goes out</h1><p style='text-align:center'>The wild spirits put out your last flame. The Dark takes the islands back, and the voyage must begin again.<br><br>But the spirits are still yours.</p>";
@@ -1939,6 +1951,14 @@
     save();
     setTimeout(function () { modal(msg, [{ t: S.voy ? "Sail on" : "To the map", v: 1 }]).then(function () { if (S.voy) voyageScreen(); else home(); }); }, 500);
   }
+
+  // 0.52.0 (dommer nat 32: "et nederlag i en vild kamp nulstiller sejladsen — frustrerende, før man har lært synergierne"):
+  // den allerførste rejse får ÉN redning, når sidste flamme går ud. Tabet mærkes stadig (flammerne er væk), og spilleren får at vide, at det kun sker én gang.
+  function keeperSaves() {
+    if (S.flames > 0 || S.runs !== 1 || (S.sea || 0) || S.seen.keeper) return false;
+    S.seen.keeper = 1; S.flames = 1; T("progress", { step: "keeper", reached: S.island }); return true;
+  }
+  var KEEPER = "<h1 style='color:#ffd27a'>The lantern gutters…</h1><p style='text-align:center'>Your last flame shrinks to a spark — and an old lighthouse keeper cups her hands around it. It lives.<br><b>1 flame left.</b> Your voyage goes on.</p><p class='quote'>“Only once, sailor. Next time the Dark takes the islands back.”</p>";
 
   // ---------- skibet (0.15.0): glimmer får et formål, og vejen til et nyt hav ----------
   // Mathias (18/11): "vildt meget glimmer og ikke så meget man kan bruge det på … rejse til nye steder".

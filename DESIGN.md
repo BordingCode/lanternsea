@@ -292,3 +292,10 @@ Dommeren klagede over dubletter i 6 domme. Roden (målt, `spilsmedjen/vaerktoeje
   Den angriber aldrig (a = 0), rejser sig hel ved starten af din tur (`lheal`), og fældes den, er kampen vundet ("the flock scatters").
   Fører = den sjældne leder (ø 4+), ellers flokkens sejeste ånd; i testkampen den midterste (efter liv). Flokkens lygte −2.
   Målt (testkamp, 400): tilf. 78 → 82, grådig 88 → 83, tænker 99 → 100 (kløft 11 → 17). Med angreb: tilf. 43 % (forkastet).
+
+## Lyd og musik (0.55.0, nat 34)
+Generativ musik i `music.js`: stemningerne sea / deep / battle / pack følger skærmen (`show()` → `setMood`). Lydknappen skifter 🔊 alt → 🔉 kun effekter → 🔇 (nøglen `lanternsea_music`, uden for den gemte tilstand).
+Musikken dukker sig for sejr, nederlag og sjælden/mytisk. Næste idé er et vertikalt lag, der kommer til, når fjendens lygte er lav eller en duo lander. Se `spilsmedjen/viden/lyd-og-musik.md`.
+
+## Lektionen koster ingen flamme (0.54.0)
+Hvis man taber eller flygter fra den allerførste kamp (`b.lesson`), får man "Not yet!" og "Try again". Flammen bliver. Indsatserne begynder i testkampen og ved de vilde møder.

@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.53.1";
+  var VERSION = "0.54.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1654,7 +1654,7 @@
     };
     el.querySelector("#quit").onclick = function () {
       if (busy) return;
-      modal("<h2>Flee the battle?</h2><p class='dim' style='text-align:center'>Fleeing counts as a defeat — one flame goes out.</p>", [{ t: "Stay", v: 0, sec: true }, { t: "Flee", v: 1 }]).then(function (v) {
+      modal("<h2>Flee the battle?</h2><p class='dim' style='text-align:center'>" + (b.lesson ? "You can try this first fight again — no flame lost." : "Fleeing counts as a defeat — one flame goes out.") + "</p>", [{ t: "Stay", v: 0, sec: true }, { t: "Flee", v: 1 }]).then(function (v) {
         if (v) { b.over = "lose"; finish(true); }
       });
     };
@@ -1687,8 +1687,10 @@
           msg = "<h1>Victory!</h1><p style='text-align:center'>" + esc(isl.foe) + " is defeated, and the lighthouse on " + esc(isl.n) + " is lit.<br>You get <b>1 pack</b>.</p>" + (S.seen.predraft ? "<p class='dim' style='text-align:center;margin:0'>Then build your own deck — now you know how a fight goes.</p>" : "") + (dg ? "<p class='dim' style='text-align:center;margin:0'>Darkness bonus: +" + dg + " ✦</p>" : "") + (isl.beaten ? "<p class='quote'>“" + esc(isl.beaten) + "”</p>" : "");
         }
       } else {
-        S.losses++; S.flames--; SFX.lose();
-        if (keeperSaves()) msg = KEEPER + (fled ? "" : recapHTML()) + tipHTML(isl);
+        S.losses++; SFX.lose(); if (!b.lesson) S.flames--;
+        // 0.54.0 "Not yet": lektionen koster ingen flamme — man taber kampen, ikke rejsen, før reglerne er lært (nat 34: dommeren tabte den 2× og mistede flammer)
+        if (b.lesson) { msg = "<h1 style='color:#b46bff'>Not yet!</h1><p style='text-align:center'>" + esc(isl.foe) + " wins this round.<br><b>Your first fight costs no flame</b> — try again.</p>" + (fled ? "<p class='tip'>💡 Spend your light every turn, and put a spirit in front of each faded card.</p>" : recapHTML()); T("lesson_lost", { turns: b.turn, fled: !!fled }); }
+        else if (keeperSaves()) msg = KEEPER + (fled ? "" : recapHTML()) + tipHTML(isl);
         else if (S.flames <= 0) {
           T("progress", { step: "voyage_lost", reached: S.island });
           S.island = 0; S.flames = E.maxFlames(S); S.runs++; S.voy = null;
@@ -1709,7 +1711,8 @@
           modal(msg, pbs).then(function (v) {
             S.packq = S.packq || []; S.packq.unshift(v); save(); T("pack_choice", { el: v, island: S.island }); packScreen(false);
           });
-        } else modal(msg, [{ t: won ? "Open the pack" : "To the map", v: 1 }]).then(function () { if (won) packScreen(false); else home(); });
+        } else if (!won && b.lesson) modal(msg, [{ t: "Map", v: 0, sec: true }, { t: "Try again", v: 1 }]).then(function (v) { if (v) battleScreen(); else home(); });
+        else modal(msg, [{ t: won ? "Open the pack" : "To the map", v: 1 }]).then(function () { if (won) packScreen(false); else home(); });
       }, 500);
     }
     // Dusørmærket (0.51.0): en guld-stjerne på din lygtebjælke, hvor dusøren går — så målet kan ses hele kampen, også på små skærme.

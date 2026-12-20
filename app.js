@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.54.1";
+  var VERSION = "0.55.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -26,14 +26,32 @@
   function setMute(m) {
     MUTED = !!m; try { localStorage.setItem("lanternsea_mute", MUTED ? "1" : "0"); } catch (e) {}
     if (AC) try { MUTED ? AC.suspend() : AC.resume(); } catch (e) {}
-    document.querySelectorAll(".mute").forEach(function (b) { b.textContent = MUTED ? "🔇" : "🔊"; b.setAttribute("aria-label", MUTED ? "Sound off" : "Sound on"); b.classList.toggle("off", MUTED); });
+    document.querySelectorAll(".mute").forEach(function (b) { b.textContent = soundIcon(); b.setAttribute("aria-label", soundLabel()); b.classList.toggle("off", MUTED); });
   }
-  function muteBtn() { return '<button class="pill mute' + (MUTED ? " off" : "") + '" aria-label="' + (MUTED ? "Sound off" : "Sound on") + '">' + (MUTED ? "🔇" : "🔊") + "</button>"; }
-  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".mute"); if (b) { e.stopPropagation(); setMute(!MUTED); if (!MUTED) SFX.tap(); } }, true);
+  // 0.55.0 (nat 34) baggrundsmusik (music.js). Lydknappen skifter: 🔊 alt → 🔉 kun lydeffekter → 🔇 intet. Egen nøgle, ikke i den gemte tilstand.
+  var MUSIC_ON = true; try { MUSIC_ON = localStorage.getItem("lanternsea_music") !== "0"; } catch (e) {}
+  var MOOD = "sea";
+  function soundIcon() { return MUTED ? "🔇" : MUSIC_ON ? "🔊" : "🔉"; }
+  function soundLabel() { return MUTED ? "Sound off" : MUSIC_ON ? "Sound and music on" : "Music off, sound effects on"; }
+  function muteBtn() { return '<button class="pill mute' + (MUTED ? " off" : "") + '" aria-label="' + soundLabel() + '">' + soundIcon() + "</button>"; }
+  function music() { var M = window.LSMUSIC; if (!M || window.__lsNoMusic) return; if (MUTED || !MUSIC_ON || !AC) { if (M.playing()) M.stop(); return; } if (!M.playing()) { M.start(AC, MOOD); musicNews(); } else M.mood(MOOD); }
+  // en vendt spiller hører pludselig musik: sig det én gang, og hvor den slukkes
+  function musicNews() { try { if (localStorage.getItem("lanternsea_music") == null && typeof S !== "undefined" && S && S.wins > 0) { localStorage.setItem("lanternsea_music", "1"); setTimeout(function () { toast("🎵 The sea has music now — tap 🔊 to turn it off"); }, 900); } } catch (e) {} }
+  function setMood(m) { MOOD = m; if (window.LSMUSIC && window.LSMUSIC.playing()) window.LSMUSIC.mood(m); }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".mute"); if (!b) return; e.stopPropagation();
+    if (MUTED) { MUSIC_ON = true; setMute(false); } else if (MUSIC_ON) MUSIC_ON = false; else setMute(true);
+    try { localStorage.setItem("lanternsea_music", MUSIC_ON ? "1" : "0"); } catch (e2) {}
+    document.querySelectorAll(".mute").forEach(function (x) { x.textContent = soundIcon(); x.setAttribute("aria-label", soundLabel()); });
+    if (!MUTED) { SFX.tap(); } music(); toast(MUTED ? "🔇 Sound off" : MUSIC_ON ? "🔊 Sound and music on" : "🔉 Music off — sound effects on");
+  }, true);
+  // telefonen i lommen / anden fane: sluk lyden helt (batteri), tænd igen ved tilbagekomst
+  document.addEventListener("visibilitychange", function () { if (!AC) return; try { if (document.hidden) AC.suspend(); else if (!MUTED) AC.resume(); } catch (e) {} });
   function ac() {
     if (MUTED) return null;
     if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
-    if (AC && AC.state === "suspended") AC.resume();
+    if (AC && AC.state === "suspended" && !document.hidden) AC.resume();
+    if (AC && MUSIC_ON && window.LSMUSIC && !window.LSMUSIC.playing() && !window.__lsNoMusic) music();
     return AC;
   }
   function out() {
@@ -64,6 +82,7 @@
     f.type = "bandpass"; f.frequency.value = 1800; s.buffer = buf; g.gain.value = vol || 0.2;
     s.connect(f); f.connect(g); g.connect(out()); s.start(a.currentTime + (delay || 0));
   }
+  function duck(sek) { if (window.LSMUSIC) window.LSMUSIC.duck(sek); }
   var SFX = {
     tap: function () { tone(660, 0.06, "triangle", 0.14); },
     deep: function () { [196, 247, 294, 392].forEach(function (f, i) { tone(f, 1.2, "sine", 0.1, f * 0.98, i * 0.22); }); noise(1.2, 0.08, 0.1); [1175, 1568].forEach(function (f, i) { tone(f, 0.6, "sine", 0.04, null, 0.9 + i * 0.2); }); },
@@ -76,7 +95,7 @@
       tone(base, 0.18, "triangle", 0.12);
       if (r !== "c") tone(base * 1.5, 0.3, "sine", 0.1, null, 0.08);
       if (r === "r" || r === "m") tone(base * 2, 0.5, "sine", 0.08, null, 0.16);
-      if (r === "r" || r === "m") { noise(0.3, 0.35, 0.02); tone(base / 2, 0.6, "sine", 0.2, base / 4); }
+      if (r === "r" || r === "m") { duck(2.5); noise(0.3, 0.35, 0.02); tone(base / 2, 0.6, "sine", 0.2, base / 4); }
       if (r === "m") { tone(base * 2.5, 0.7, "sine", 0.07, null, 0.26); tone(base * 3, 0.9, "sine", 0.05, null, 0.36); }
     },
     // 0.18.0 (forskning nat 12, Balatro): hvert slag i din tur får en tone højere (pentatonisk skala).
@@ -91,9 +110,9 @@
     face: function () { tone(110, 0.25, "square", 0.1, 55); noise(0.15, 0.2); tone(62, 0.4, "sine", 0.3, 32); },
     heal: function () { tone(523, 0.15, "sine", 0.08); tone(784, 0.2, "sine", 0.06, null, 0.08); },
     dodge: function () { tone(900, 0.14, "sine", 0.14, 1400); },
-    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.35, "triangle", 0.12, null, i * 0.12); });
+    win: function () { duck(3); [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.35, "triangle", 0.12, null, i * 0.12); });
       tone(131, 1.1, "triangle", 0.12, null, 0.36); tone(196, 1.1, "sine", 0.08, null, 0.36); [1568, 2093, 2637].forEach(function (f, i) { tone(f, 0.25, "sine", 0.05, null, 0.5 + i * 0.07); }); },
-    lose: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, 0.45, "sine", 0.1, null, i * 0.18); }); },
+    lose: function () { duck(3); [392, 330, 262, 196].forEach(function (f, i) { tone(f, 0.45, "sine", 0.1, null, i * 0.18); }); },
   };
 
   // ---------- hjælpere ----------
@@ -319,7 +338,7 @@
   }
 
   // ---------- skærme ----------
-  function show(el) { app.innerHTML = ""; app.appendChild(el); var t = document.getElementById("toast"); clearTimeout(toastT); t.classList.remove("on"); t.textContent = ""; } // 0.29.0 (dommer: gammel toast-tekst hang ved på næste skærm)
+  function show(el) { app.innerHTML = ""; app.appendChild(el); setMood(el.classList.contains("battle") ? "battle" : el.querySelector(".packzone") ? "pack" : D.SEA && D.SEA.id === "deep" ? "deep" : "sea"); var t = document.getElementById("toast"); clearTimeout(toastT); t.classList.remove("on"); t.textContent = ""; } // 0.29.0 (dommer: gammel toast-tekst hang ved på næste skærm)
 
   function intro() {
     var el = h('<div class="screen intro"><div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:8px">' +

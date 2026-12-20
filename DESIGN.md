@@ -281,3 +281,14 @@ Dommeren klagede over dubletter i 6 domme. Roden (målt, `spilsmedjen/vaerktoeje
 - Hvorfor: første vilde kamp vandt tilfældige træk 92 % — sejren skiller ikke. "Vind godt" gør: lygte ≥12 tænker 93 % / grådig 81 % /
   venstre-bot 60 % / tilfældig 57 % (beslutninger.js, KVAL=1 WILD=1, `--regel=v_beacon`). Sejrsrate næsten uændret (vild.js ø2 94 → 91 %).
 - Afprøvet og fravalgt: Reef (+1 liv ved landing) og to fyr — flyttede intet; sværere flok (hp+4/+6) gav kun 5–8 point mere kløft.
+
+## Nat 33 (0.52.0 → 0.53.1) — stille baner, fyrvogtersken, flokkens fører 👑
+- **Infofeltet i kamp** får sin højde fra start (op til 6 linjer, taget fra den tomme midte; `roomInfo`), så et valgt korts tekst ikke skubber
+  banerne (dommer: 59–76 px hop → 0 på tablet, oftest 0 på telefon). Trangt (to rækker hånd / lav skærm): navnet på samme linje, ingen "Tap an empty space".
+  Seks kort står i én række på 390 px. Fravalg af et kort siger "X goes back to your hand". Toasten glider frem i øverste tredjedel (ikke over topbjælken).
+- **Fyrvogtersken (`keeperSaves`, `S.seen.keeper`):** første rejse (`runs === 1`, hav 0): første gang sidste flamme går ud, reddes én flamme —
+  kun én gang, og spilleren får det at vide. Tabet tælles stadig. Dommer: "et nederlag nulstiller sejladsen, før man har lært synergierne".
+- **Flokkens fører 👑 (`enc.lead`, `u.lead`, `b.lead`, `b.scatter`):** hver vild flok har en fører på brættet fra tur 1 (ikke i fyrstrømmen).
+  Den angriber aldrig (a = 0), rejser sig hel ved starten af din tur (`lheal`), og fældes den, er kampen vundet ("the flock scatters").
+  Fører = den sjældne leder (ø 4+), ellers flokkens sejeste ånd; i testkampen den midterste (efter liv). Flokkens lygte −2.
+  Målt (testkamp, 400): tilf. 78 → 82, grådig 88 → 83, tænker 99 → 100 (kløft 11 → 17). Med angreb: tilf. 43 % (forkastet).

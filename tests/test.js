@@ -363,5 +363,11 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
   ok(b.s[1].board[at] && b.s[1].board[at].h === L.mh, "føreren rejser sig hel ved din tur (" + (b.s[1].board[at] || {}).h + "/" + L.mh + ")");
   b.s[0].board[at] = { id: "g1", a: 99, h: 5, mh: 5, el: "glod" }; E.endTurn(b);
   ok(b.over === "win" && b.scatter === 1, "føreren falder → flokken spredes (over=" + b.over + ")");
+  // testkampen: føreren er flokkens midterste ånd efter liv (første gang skal førerjagten kunne lykkes)
+  let mid = 0;
+  for (let g = 0; g < 100; g++) { const e = V.wildEncounter(1, E.rng(g * 7 + 3)), bt = E.newBattle(["g1","g1","g2","g2","g3","g3","g4","g4","g5","g5","g1","g2"], e, g + 1, { test: 1 });
+    const hs = e.deck.map(id => D.BY[id].h).sort((x, y) => x - y), u = bt.s[1].board.find(x => x && x.lead);
+    if (u && u.h === hs[Math.floor(hs.length / 2)]) mid++; }
+  ok(mid === 100, "testkampens fører er den midterste: " + mid + " af 100");
 }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

@@ -119,6 +119,14 @@ function adviceTurn(b) {
   }
   E.endTurn(b);
 }
+// "én-kort" (nat 34): sådan spiller vindue.py's forsigtige nybegynder — ÉT billigste kort pr. tur, foran en fjende hvis muligt.
+function oneTurn(b) {
+  const p = b.s[0]; let hi = -1; p.hand.forEach((id, k) => { if (D.BY[id].c <= p.lys && (hi < 0 || D.BY[id].c < D.BY[p.hand[hi]].c)) hi = k; });
+  if (hi >= 0) { let s = -1; for (let k = 0; k < E.SLOTS; k++) if (E.canPlay(b, hi, k) && b.s[1].board[k]) { s = k; break; }
+    if (s < 0) for (let k = 0; k < E.SLOTS; k++) if (E.canPlay(b, hi, k)) { s = k; break; }
+    if (s >= 0) { E.play(b, hi, s); if (b.over) return; } }
+  E.endTurn(b);
+}
 function run(kind, N, islands) {
   const res = [];
   islands.forEach(i => {
@@ -133,6 +141,7 @@ function run(kind, N, islands) {
         else if (kind === "grådig") greedyTurn(b);
         else if (kind === "venstre") leftTurn(b);
         else if (kind === "rådet") adviceTurn(b);
+        else if (kind === "én-kort") oneTurn(b);
         else randomTurn(b);
         n++;
       }
@@ -151,10 +160,12 @@ if (arg) { if (!RULES[arg]) { console.log("ukendt regel", arg, Object.keys(RULES
 const N = +process.argv[2] || 60, ISL = (process.argv.find(a => a.startsWith("--oer=")) || "--oer=0,1,2,3,4").slice(6).split(",").map(Number);
 const t0 = Date.now();
 const lft = run("venstre", N, ISL), adv = run("rådet", N, ISL), rnd = run("tilfældig", N, ISL), gr = run("grådig", N, ISL), th = run("tænker", N, ISL);
+const one = run("én-kort", N, ISL);
 const dth = DRIFT ? run("drift-tænker", N, ISL) : null;
 if (dth) { console.log("drift-tænker" + dth.map(x => (x + "%").padStart(5)).join("").slice(3)); console.log(`drift brugt i ${(100 * stats.drifts / stats.dturns).toFixed(0)}% af ture`); }
 console.log("ø        " + ISL.map(i => ("ø" + (i + 1)).padStart(5)).join(""));
 console.log("venstre  " + lft.map(x => (x + "%").padStart(5)).join(""));
+console.log("én-kort  " + one.map(x => (x + "%").padStart(5)).join(""));
 console.log("tilfældig" + rnd.map(x => (x + "%").padStart(5)).join(""));
 console.log("rådet    " + adv.map(x => (x + "%").padStart(5)).join(""));
 console.log("grådig   " + gr.map(x => (x + "%").padStart(5)).join(""));

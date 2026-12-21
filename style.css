@@ -661,6 +661,16 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 /* 0.41.0 (nat 27, skærmbillede): stjernejagt-chippen dækkede fjendens opsummering, når midten har to linjer → tekst under chippen */
 .midwrap:has(.hunt) .mid{padding-top:40px}
 @media (min-width:700px){.midwrap:has(.hunt) .mid{padding-top:48px}}
+/* 0.57.0 fremgang mod målet (kun telefon; tabletten har rejseloggen) */
+.goalstrip{display:flex;align-items:center;gap:8px;margin:2px 0 4px;font-size:12.5px;color:#b9bfdf}
+.goalstrip .gsp{display:flex;gap:3px;flex:none}
+.goalstrip i{font-style:normal;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font-size:9px;line-height:1;background:#1c2442;border:1px solid #3a4470;color:#fff}
+.goalstrip i.gs-lit{background:#ffc86133;border-color:var(--gold);color:var(--gold)}
+.goalstrip i.gs-next{background:#ffc86155;border-color:#fff1c9;box-shadow:0 0 6px #ffc861aa}
+.goalstrip i.gs-goal{border-color:#c9a7ff;color:#c9a7ff}
+.goalstrip .gst{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.goalstrip .gst b{color:var(--gold)}
+@media (max-width:375px){.goalstrip{gap:6px;font-size:11.5px}.goalstrip .gsp{gap:2px}.goalstrip i{width:13px;height:13px;font-size:8px}}
+@media (min-width:700px) and (min-height:700px){.goalstrip{display:none}}
 /* 0.42.0 rejselog i søkortets højre side (kun tablet) */
 .voylog{display:none}
 @media (min-width:700px) and (min-height:700px){

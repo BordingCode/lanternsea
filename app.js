@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.56.0";
+  var VERSION = "0.57.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -382,7 +382,7 @@
     if (S.seen.predraft && S.wins && (S.packs < 1 || S.seen.pw)) return firstDeckScreen(); // afbrudt før "Your first deck" → tilbage dertil
     var caught = claimMiles();
     var el = h('<div class="screen"><div class="hud"><div class="flames">' + flamesHTML() + '</div><div class="row">' + muteBtn() + '<span class="pill">✦ ' + S.embers + '</span><button class="pill" id="binder">📖 ' + uniqueOwned() + "/" + D.CARDS.length + " spirits</button></div></div>" +
-      '<h2 style="margin-top:10px" id="seaname">' + esc(D.SEA.n) + (seasOpen() ? ' <span class="seaswap">⇄</span>' : "") + (S.runs > 1 ? ' <span class="dim" style="font-size:14px">· voyage ' + S.runs + "</span>" : "") + (S.dark ? ' <span class="darkpill">Darkness ' + ROMAN[S.dark] + "</span>" : "") + '</h2><div class="homemid"><div class="map"></div><div class="homeside"><div class="info" id="islinfo" style="min-height:64px"></div><div class="voylog"></div></div></div>' +
+      '<h2 style="margin-top:10px" id="seaname">' + esc(D.SEA.n) + (seasOpen() ? ' <span class="seaswap">⇄</span>' : "") + (S.runs > 1 ? ' <span class="dim" style="font-size:14px">· voyage ' + S.runs + "</span>" : "") + (S.dark ? ' <span class="darkpill">Darkness ' + ROMAN[S.dark] + "</span>" : "") + '</h2><div class="goalstrip"></div><div class="homemid"><div class="map"></div><div class="homeside"><div class="info" id="islinfo" style="min-height:64px"></div><div class="voylog"></div></div></div>' +
       '<div class="bottom"><div class="row"><button class="btn sec" id="deck">Deck (' + S.deck.length + ')</button><button class="btn sec" id="packs">Packs (' + S.packs + ')' + (S.packs > 0 ? '<i class="dot"></i>' : "") + '</button><button class="btn sec" id="ship">⚓ Ship' + (shipReady() ? '<i class="dot"></i>' : "") + "</button></div>" +
       '<button class="btn" id="sail">' + (legDone() ? "Land on " : "Set sail for ") + esc(D.ISLANDS[S.island].n) + "</button></div></div>");
     var map = el.querySelector(".map");
@@ -407,6 +407,13 @@
         "<span class='vln'>" + (i + 1) + ". " + (known || i === nI - 1 ? esc(is.n) : "???") + "</span><span class='vls'>" + (st === "lit" ? "lit" : st === "next" ? "next" : i === nI - 1 ? "your goal" : "") + "</span></button>";
     }).join("") + "<div class='vlf'>📖 " + uniqueOwned() + "/" + D.CARDS.length + " spirits · ✦ " + Object.keys(duoFoundIds()).length + "/" + D.DUOS.length + " duos</div>";
     vlog.onclick = function (ev) { var r = ev.target.closest(".vlr"); if (r) { SFX.tap(); showIsl(+r.dataset.i); } };
+    // 0.57.0 (dommer nat 34: "vis fremgang mod Black Lighthouse"): på telefon en kort perlerække under havets navn — tændt ✦ · næste ⛵ · mørk · mål ★.
+    // Tabletten har rejseloggen i højre side og skjuler den.
+    var gs = el.querySelector(".goalstrip"), lit = Math.min(S.island, nI);
+    gs.innerHTML = "<span class='gsp'>" + D.ISLANDS.map(function (is, i) {
+      var st = i < S.island ? "lit" : i === S.island ? "next" : "dark";
+      return "<i class='gs-" + st + (i === nI - 1 ? " gs-goal" : "") + "'>" + (st === "lit" ? "✦" : st === "next" ? "⛵" : i === nI - 1 ? "★" : "") + "</i>";
+    }).join("") + "</span><span class='gst'><b>" + lit + "/" + nI + "</b> lit · " + (lit >= nI ? "the Dark is pushed back" : "goal <b>" + esc(D.ISLANDS[nI - 1].n.replace(/^The /, "")) + "</b>") + "</span>";
     showIsl(S.island);
     el.querySelector("#deck").onclick = function () { SFX.tap(); deckScreen(); };
     el.querySelector("#binder").onclick = function () { SFX.tap(); binderScreen(); };

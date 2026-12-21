@@ -263,6 +263,7 @@ button.pill{min-height:40px;min-width:44px;display:inline-flex;align-items:cente
 /* 0.14.1: mens vogteren taler, står regelteksten under boblen i stedet for bagved (nat 7) */
 .midwrap.talking .speech{top:6px}
 .joined{display:block;color:var(--gold);font-size:17px;margin-bottom:2px;animation:fadein .4s}
+.midwin{font-family:"LSTitle",serif;font-size:30px;font-weight:700;color:var(--gold);text-shadow:0 0 18px #ffc86199,0 2px 0 #000;animation:fadein .3s}
 .mid.mid-sm{font-size:12px;line-height:1.25}
 .midwrap.talking .mid{place-items:end center;padding-bottom:10px}
 .quote{text-align:center;font-style:italic;color:#d4a8ff;margin:4px 0 0;font-size:15px}

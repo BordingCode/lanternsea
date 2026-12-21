@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.57.0";
+  var VERSION = "0.57.1";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1705,8 +1705,9 @@
     };
     function finish(fled) {
       HURRY = false; document.body.classList.remove("hurry");
-      busy = true; mid.textContent = ""; lanesEl.innerHTML = "";
-      if (b.over === "win") el.querySelector(".scene").classList.add("lit");
+      busy = true; mid.classList.remove("mid-sm"); mid.textContent = ""; lanesEl.innerHTML = "";
+      // 0.57.1: sejren siges med det samme — før stod midten tom i ~0,7 s før sejrsskærmen (dommer nat 34: "ventede uden at se noget ske").
+      if (b.over === "win") { el.querySelector(".scene").classList.add("lit"); mid.innerHTML = "<div class='midwin'>Victory!</div>"; }
       var won = b.over === "win";
       T("battle_end", { scatter: b.scatter ? 1 : undefined, won: won, fled: !!fled, island: S.island, sea: S.sea || 0, turns: b.turn, deck: S.deck, hp: b.s[0].hp, wild: wild ? enc.el : undefined });
       if (wild) return finishWild(won, enc, won || fled ? "" : recapHTML(), b);

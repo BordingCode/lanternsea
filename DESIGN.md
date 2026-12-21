@@ -299,3 +299,9 @@ Musikken dukker sig for sejr, nederlag og sjælden/mytisk. Næste idé er et ver
 
 ## Lektionen koster ingen flamme (0.54.0)
 Hvis man taber eller flygter fra den allerførste kamp (`b.lesson`), får man "Not yet!" og "Try again". Flammen bliver. Indsatserne begynder i testkampen og ved de vilde møder.
+
+## Nat 35 (0.56.0 → 0.57.1) — dommerens fejl, fremgang mod målet
+- Kampens midtertekst: opsummering + besked i ÉN blok (`fitMid`): passer det ikke, mindre skrift, og til sidst uden opsummering. Før blev `<br>`/`<b>` hver sin grid-række og klippedes på telefon.
+- RARE!/MYTHIC! sidder på selve det sjældne kort i 1,3 s. Fyrstrømmen efter sejr i hele sætninger. "✓ X joins you!" ved vild ånd.
+- Telefonens søkort: perlerække ✦/⛵/★ + "N/7 lit · goal Black Lighthouse" (tablet har rejseloggen). "Victory!" i midten, når kampen er vundet.
+- Ikke ændret: vildt liv. +2/+4 liv flyttede tilfældig 82 → 72–76 %, men den naive "venstre" kun 85 → 82 %.

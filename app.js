@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.55.1";
+  var VERSION = "0.56.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -781,7 +781,11 @@
   function burst(target, r) {
     particles(target, r === "m" ? ["#d48bff", "#fff", "#9fd8ff"] : ["#ffc861", "#fff1c9", "#ff9a3d"], r === "m" ? 28 : 16, r === "m" ? 220 : 160);
     var bn = h('<div class="rarebanner">' + (r === "m" ? "MYTHIC!" : "RARE!") + "</div>");
-    bn.style.color = r === "m" ? "var(--m)" : "var(--r)"; document.body.appendChild(bn); setTimeout(function () { bn.remove(); }, 1900);
+    // 0.56.0: banneret sidder på selve det sjældne kort (før: øverst på skærmen, oven i de andre kort) og er væk efter 1,3 s.
+    var rc = target.getBoundingClientRect();
+    bn.style.left = rc.left + rc.width / 2 + "px"; bn.style.top = rc.top + rc.height * 0.32 + "px";
+    bn.style.fontSize = Math.max(24, Math.min(42, rc.width * 0.27)) + "px";
+    bn.style.color = r === "m" ? "var(--m)" : "var(--r)"; document.body.appendChild(bn); setTimeout(function () { bn.remove(); }, 1350);
     app.classList.remove("quake"); void app.offsetWidth; app.classList.add("quake");
   }
 
@@ -1293,6 +1297,21 @@
     }
     // 0.52.0 (dommer nat 32: "banerne flytter sig opad, når et kort er valgt — et andet tryk kan ramme forkert"):
     // infofeltet får sin højde (op til 6 linjer) fra start, taget fra den tomme midte, så et valgt korts tekst ikke skubber brættet.
+    // 0.56.0: fjendens opsummering + turens besked i ÉN blok (før blev <br>/<b> til hver sin grid-række med tomme rækker imellem),
+    // og passer det ikke i midten (lille telefon, lang opsummering), bliver skriften mindre og til sidst ryger opsummeringen.
+    // Dommeren nat 34: "Which lane will you guard? (Or hit its lantern" blev klippet af.
+    function fitMid(recap, msg) {
+      mid.classList.remove("mid-sm");
+      var tries = [[recap, false], [recap, true], ["", true]];
+      for (var i = 0; i < tries.length; i++) {
+        if (i && !tries[i][0] && !recap) continue;
+        mid.classList.toggle("mid-sm", tries[i][1]);
+        mid.innerHTML = "<div>" + (tries[i][0] ? tries[i][0] + "<br>" : "") + msg + "</div>";
+        var cs = getComputedStyle(mid), room = mid.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        if (mid.firstChild.offsetHeight <= room - 2) break;
+      }
+      return mid.innerHTML;
+    }
     function tight() { var mw = el.querySelector(".midwrap"); return !!mw && mw.offsetHeight + info.offsetHeight < 56 + 110; } // lav skærm/to rækker: spar "Tap an empty space" (felterne gløder i forvejen)
     function roomInfo() {
       var mw = el.querySelector(".midwrap"); if (!mw || !el.isConnected) return;
@@ -1649,7 +1668,7 @@
       // 0.20.2: kun kort der var for dyre for HELE turens lys (ikke bare det, der var tilbage). 0.20.3: kommentaren stod før midt i linjen og slog tællingen fra.
       else if (openL) p0.hand.forEach(function (id) { if (id != null && D.BY[id].c >= 4 && D.BY[id].c > Math.min(b.turn, 8)) hurt.stuck[id] = (hurt.stuck[id] || 0) + 1; });
       var start = b.log.length; E.endTurn(b);
-      mid.textContent = "Your spirits attack…"; tally = { n: 0, k: 0, links: 0 }; endPhase = "Attacking…";
+      mid.classList.remove("mid-sm"); mid.textContent = "Your spirits attack…"; tally = { n: 0, k: 0, links: 0 }; endPhase = "Attacking…";
       animate(b.log.slice(start)).then(tallyEnd).then(function () {
         starCheck(b.log.slice(myStart));
         if (b.over) return finish();
@@ -1665,8 +1684,8 @@
           var dil = !b.over && b.test && b.pincer ? "<b style='color:var(--gold)'>⚠ Two are coming.</b>" :
             !b.over && b.lesson && b.pincer ? "<b style='color:var(--gold)'>⚠ Two are coming — you have light to stop one.</b> Which lane will you guard? (Or hit its lantern instead.)" :
             !b.over && b.lesson && b.hadPincer && b.turn === 3 && !(b.plan || []).length ? "<b style='color:var(--gold)'>" + esc(isl.foe) + " circles, catching its breath.</b> No faded cards — open lanes hit its lantern." : "";
-          if (dil) { mid.innerHTML = (foeRecap ? foeRecap + "<br>" : "") + dil; if (b.pincer) { SFX.tap && SFX.tap(); T("pincer", { turn: b.turn }); } }
-          else if (!b.over && foeRecap) mid.innerHTML = foeRecap + "<br>" + esc(mid.textContent);
+          if (dil) { mid.innerHTML = fitMid(foeRecap, dil); if (b.pincer) { SFX.tap && SFX.tap(); T("pincer", { turn: b.turn }); } }
+          else if (!b.over && foeRecap) mid.innerHTML = fitMid(foeRecap, esc(mid.textContent));
           after();
         });
       });
@@ -1940,7 +1959,8 @@
       var need = b && enc.bounty ? bountyAt(b, enc) : 0, hp = b ? b.s[0].hp : 0, picks = need && hp >= need ? 2 : 1;
       // Bekræft valget (forskning nat 32, princip 8): hvad gav fyrstrømmen hver side?
       var bc = [0, 0]; if (b) b.log.forEach(function (e) { if (e.t === "face" && e.bcn) bc[e.si] += e.bcn; });
-      var bcLine = b && b.lanes && b.lanes.indexOf("beacon") >= 0 ? "<br><span class='dim'>🔆 Beacon lane: you hit <b style='color:var(--gold)'>+" + bc[1] + "</b> · they hit <b style='color:#ff8a8a'>+" + bc[0] + "</b></span>" : "";
+      // 0.56.0: hel sætning (dommeren nat 34: "you hit +0 · they hit +3" var kryptisk). Ingen linje, hvis fyrstrømmen ikke gjorde noget.
+      var bcLine = b && b.lanes && b.lanes.indexOf("beacon") >= 0 && (bc[0] || bc[1]) ? "<br><span class='dim'>🔆 The beacon lane added +1 to each open hit: <b style='color:var(--gold)'>+" + bc[1] + " damage</b> for you, <b style='color:#ff8a8a'>+" + bc[0] + "</b> against you." + (bc[0] > bc[1] ? " Next time, hold that lane." : "") + "</span>" : "";
       T("voyage_bounty", { got: picks === 2, hp: hp, need: need });
       setTimeout(function () {
         var lw = b && b.scatter ? "<b style='color:#ffd27a'>👑 Their leader fell — the flock scatters!</b><br>" : ""; // 0.53.0
@@ -1956,7 +1976,7 @@
             if (last) box.querySelectorAll(".ware").forEach(function (x) { if (x !== w && !x.classList.contains("bought")) x.classList.add("gone"); });
             w.classList.add("bought"); SFX.flip(D.BY[id].r);
             if (D.BY[id].r === "r" || D.BY[id].r === "m") burst(w, D.BY[id].r); else particles(w, ELCOL[D.BY[id].el], 16, 90);
-            el.querySelector(".result").innerHTML = (last ? "" : "<b style='color:var(--gold)'>Pick one more.</b><br>") + esc(D.BY[id].n) + " joins you!" + (D.BY[id].sea ? " <span style='color:#6fc3ff'>🌊 A drifter — never found in packs.</span>" : "") + (m ? " (A spare — melted into " + m + " ✦.)" : "") + (swapable(id) && S.deck.length >= 12 ? "" : "<br><span class='dim'>Add it to your deck under ‘Deck’.</span>");
+            el.querySelector(".result").innerHTML = (last ? "" : "<b style='color:var(--gold)'>Pick one more.</b><br>") + "<b class='joined'>✓ " + esc(D.BY[id].n) + " joins you!</b>" + /* 0.56.0: tydelig bekræftelse (dommer nat 34) */ (D.BY[id].sea ? " <span style='color:#6fc3ff'>🌊 A drifter — never found in packs.</span>" : "") + (m ? " (A spare — melted into " + m + " ✦.)" : "") + (swapable(id) && S.deck.length >= 12 ? "" : "<br><span class='dim'>Add it to your deck under ‘Deck’.</span>");
             if (last) continueBtn(el);
             // 0.28.1: som ved vogterens fange — sæt den i decket med det samme (byt-arket), primærknappen står stadig sidst.
             if (swapable(id) && S.deck.length >= 12) {

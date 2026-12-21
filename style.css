@@ -166,8 +166,8 @@ h2{margin:4px 0 8px;font-size:20px}
 @keyframes rattle{25%{transform:translateX(-2px) rotate(-1deg)}75%{transform:translateX(2px) rotate(1deg)}}
 .spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:31;animation:spark .9s ease-out forwards}
 @keyframes spark{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
-.rarebanner{position:fixed;left:50%;top:17%;transform:translate(-50%,-50%);font-weight:900;font-size:42px;letter-spacing:4px;pointer-events:none;z-index:32;animation:banner 1.8s ease-out forwards;text-shadow:0 0 20px currentColor,0 3px 0 #000}
-@keyframes banner{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{transform:translate(-50%,-50%) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-90%) scale(1);opacity:0}}
+.rarebanner{position:fixed;left:50%;top:17%;transform:translate(-50%,-50%);font-weight:900;font-size:42px;letter-spacing:4px;pointer-events:none;z-index:32;animation:banner 1.3s ease-out forwards;text-shadow:0 0 20px currentColor,0 3px 0 #000}
+@keyframes banner{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{transform:translate(-50%,-50%) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
 #app.quake{animation:quake .35s}
 @keyframes quake{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
 .card .st.at.boosted{filter:drop-shadow(0 0 .25em var(--gold)) drop-shadow(0 0 .15em var(--gold));color:#fff6c8}
@@ -262,6 +262,8 @@ button.pill{min-height:40px;min-width:44px;display:inline-flex;align-items:cente
 .speech.gone{opacity:0}
 /* 0.14.1: mens vogteren taler, står regelteksten under boblen i stedet for bagved (nat 7) */
 .midwrap.talking .speech{top:6px}
+.joined{display:block;color:var(--gold);font-size:17px;margin-bottom:2px;animation:fadein .4s}
+.mid.mid-sm{font-size:12px;line-height:1.25}
 .midwrap.talking .mid{place-items:end center;padding-bottom:10px}
 .quote{text-align:center;font-style:italic;color:#d4a8ff;margin:4px 0 0;font-size:15px}
 .info.teach{animation:teachglow 1.6s ease-out}

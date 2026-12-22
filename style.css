@@ -728,3 +728,9 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 /* 0.53.0 (nat 33): flokkens fører 👑 */
 .card.leadc{box-shadow:0 0 0 2px #ffd27a,0 0 14px #ffd27a88}
 .card .lcrown{position:absolute;top:3%;left:50%;transform:translateX(-50%);font-size:clamp(13px,18%,20px);line-height:1;filter:drop-shadow(0 1px 3px #000);z-index:4;pointer-events:none}
+/* 0.58.0 odds på havets væddemål */
+.btn.choice small .odd{display:block;font-family:system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.btn.choice small .odd.g{color:#1d5e31}
+.btn.choice small .odd.b{color:#86201b}
+.btn.choice.sec small .odd.g{color:#8dffb0}
+.btn.choice.sec small .odd.b{color:#ff9a9a}

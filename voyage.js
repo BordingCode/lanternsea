@@ -105,7 +105,7 @@
   var EVENTS = [
     { id: "bell", i: "🔔", n: "The Drowned Bell", t: "A bell tolls beneath the waves. Something down there is calling your name.",
       ch: [
-        { t: "Dive for it", sub: "Half the time a rare spirit. Half the time, cold water.", fx: function (S, r) {
+        { t: "Dive for it", odds: [5, "a rare spirit", "−4 life next warden battle"], fx: function (S, r) {
           if (r() < 0.5) { var id = randomCard(r, "r", { sea: true }); give(S, id); return { t: "Your hand closes on something warm. A spirit rises with you.", card: id }; }
           boon(S, "hp", -4); return { t: "Only cold and dark. You surface shaking — your lantern is weaker for the next warden (−4 life)." }; } },
         { t: "Row on", sub: "Some calls are best left unanswered.", fx: function () { return { t: "The bell falls silent behind you." }; } },
@@ -157,9 +157,11 @@
       ] },
     { id: "ghost", i: "🚢", n: "The Ghost Ship", t: "A ship of pale lanterns drifts past. No one at the wheel. Something glows in the hold.",
       ch: [
-        { t: "Board it", sub: "Likely a drifter spirit. But the crew may take a flame.", need: function (S) { return S.flames >= 2; }, fx: function (S, r) {
-          if (r() < 0.6) { var dr = D.CARDS.filter(function (c) { return c.sea && c.r !== "m"; }), id = pick(dr, r).id, m = give(S, id); return { t: "In the hold, a spirit no pack has ever held. It follows you home." + (m ? " (A spare — melted into " + m + " ✦.)" : ""), card: id }; }
-          S.flames--; return { t: "Cold hands in the dark. You escape — but one flame stays behind on the ship.", flameLost: 1 }; } },
+        // 0.58.0: en drifter du ikke har, hvis der er nogen tilbage (før kunne den smelte straks).
+        { t: "Board it", odds: [6, "a drifter spirit no pack holds", "lose a flame (you keep +4 ✦)"], need: function (S) { return S.flames >= 2; }, fx: function (S, r) {
+          if (r() < 0.6) { var dr = D.CARDS.filter(function (c) { return c.sea && c.r !== "m"; }), nw = dr.filter(function (c) { return !(S.coll[c.id] > 0); }), id = pick(nw.length ? nw : dr, r).id, m = give(S, id); return { t: "In the hold, a spirit no pack has ever held. It follows you home." + (m ? " (A spare — melted into " + m + " ✦.)" : ""), card: id }; }
+          // 0.58.0 (dommer nat 35: "Ghost Ship gav kun et tab"): tabet står nu i valget, og du slipper ikke tomhændet væk.
+          S.flames--; S.embers += 4; return { t: "Cold hands in the dark. You escape with a pouch of glimmer (+4 ✦) — but one flame stays behind on the ship.", flameLost: 1 }; } },
         { t: "Hail it", sub: "+4 ✦ — they toss you a few coins.", fx: function (S) { S.embers += 4; return { t: "A pale hand waves. A pouch lands on your deck. (+4 ✦)" }; } },
       ] },
     { id: "shrine", i: "⛩️", n: "The Old Shrine", t: "A tiny shrine on a rock, built by keepers long ago. A bowl waits for an offering.",
@@ -169,7 +171,7 @@
       ] },
     { id: "kelp", i: "🌿", n: "The Kelp Maze", t: "Glowing kelp closes in around your boat. Somewhere inside, something hums.",
       ch: [
-        { t: "Follow the glow", sub: "Maybe a Root spirit. Maybe nothing.", fx: function (S, r) {
+        { t: "Follow the glow", odds: [6, "a Root spirit", "nothing"], fx: function (S, r) {
           if (r() < 0.6) { var pool = D.CARDS.filter(function (c) { return c.el === "rod" && !c.sea && !c.set && (c.r === "c" || c.r === "u"); }), id = pick(pool, r).id, m = give(S, id);
             return { t: "A small root spirit, humming to itself. It climbs aboard." + (m ? " (A spare — melted into " + m + " ✦.)" : ""), card: id }; }
           return { t: "Just kelp, all the way down. You find your way out." }; } },

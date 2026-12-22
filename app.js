@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.57.1";
+  var VERSION = "0.58.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1879,7 +1879,9 @@
       var bx = el.querySelector("#sbtns");
       ev.ch.forEach(function (ch) {
         var ok = !ch.need || ch.need(S);
-        var cb = h('<button class="btn choice' + (ok ? "" : " sec") + '"' + (ok ? "" : " disabled") + '><b>' + esc(ch.t) + "</b><small>" + esc(typeof ch.sub === "function" ? ch.sub(S) : ch.sub) + "</small></button>");
+        // 0.58.0: et væddemål viser sine odds som to linjer (grøn chance, rød risiko) — tab skal kunne mærkes, men ikke komme bag på dig.
+        var sub = ch.odds ? "<span class='odd g'>🎲 " + ch.odds[0] + " in 10 · " + esc(ch.odds[1]) + "</span><span class='odd b'>" + (10 - ch.odds[0]) + " in 10 · " + esc(ch.odds[2]) + "</span>" : esc(typeof ch.sub === "function" ? ch.sub(S) : ch.sub);
+        var cb = h('<button class="btn choice' + (ok ? "" : " sec") + '"' + (ok ? "" : " disabled") + '><b>' + esc(ch.t) + "</b><small>" + sub + "</small></button>");
         cb.onclick = function () {
           if (!ok) return; SFX.tap();
           var before = {}; for (var k in S.coll) before[k] = S.coll[k];

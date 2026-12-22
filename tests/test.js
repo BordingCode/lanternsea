@@ -370,4 +370,12 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
     if (u && u.h === hs[Math.floor(hs.length / 2)]) mid++; }
   ok(mid === 100, "testkampens fører er den midterste: " + mid + " af 100");
 }
+// 0.58.0: havets væddemål viser odds ("6 in 10 · ..."). De viste odds skal passe med den rigtige chance, og et tab af flamme giver glimmer.
+{ const V = require("../voyage.js"), r = E.rng(36);
+  V.EVENTS.forEach(ev => ev.ch.forEach(ch => { if (!ch.odds) return;
+    let good = 0, N = 4000, flameNoGlim = 0;
+    for (let i = 0; i < N; i++) { const S = E.newSave(); S.flames = 3; S.embers = 10; S.island = 1; S.voy = { to: 1, boon: null }; const res = ch.fx(S, r);
+      if (res.card) good++; if (res.flameLost && S.embers <= 10) flameNoGlim++; }
+    ok(Math.abs(good / N - ch.odds[0] / 10) < 0.03, ev.id + ": viste odds " + ch.odds[0] + "/10, målt " + (good / N).toFixed(3));
+    ok(!flameNoGlim, ev.id + ": flamme tabt uden glimmer " + flameNoGlim + " gange"); })); }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

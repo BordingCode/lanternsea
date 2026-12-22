@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.58.0";
+  var VERSION = "0.59.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -682,7 +682,8 @@
     var C = D.BY[id], O = deck.map(function (x) { return D.BY[x]; }), out = [];
     var same = O.filter(function (o) { return D.shareLight(C, o); }).length, LN = D.lightName(C);
     var duoL = []; // 0.37.3: duo-hintet som linje 2 — hvert valg starter med sin egen grund (før stod den samme duo-linje øverst på alle tre)
-    duoInDeck(id, deck).slice(0, 1).forEach(function (x) { duoL.push(x.found ? "<span class='duotxt'>✦ <b>Duo</b> with " + esc(D.BY[D.partner(x.d, id)].n) + " in your deck</span>" : "<span class='duotxt q'>✦ <b>A hidden duo partner</b> is in your deck</span>"); });
+    duoInDeck(id, deck).slice(0, 1).forEach(function (x) { duoL.push(x.found ? "<span class='duotxt'>✦ <b>Duo</b> with " + esc(D.BY[D.partner(x.d, id)].n) + " in your deck</span>" : "<span class='duotxt q'>✦ Secret duo with <b>" + esc(D.BY[D.partner(x.d, id)].n) + "</b> — land them side by side</span>"); });
+    // 0.59.0 (dommer nat 35: "skjulte duo-partnere er svære at mærke og udnytte"): partneren nævnes nu — hvad duoen gør, er stadig hemmeligt.
     if (C.kw.flok) out.push("<b>Kin</b> — +1 attack for every other " + LN + " spirit you have on the board (" + same + " in your deck)");
     else if (C.kw.kindle) out.push("<b>Kindle</b> — grows when you play " + LN + " (" + same + " in deck)");
     else { var kin = O.filter(function (o) { return (o.kw.flok || o.kw.kindle) && D.shareLight(C, o); }).length; if (kin) out.push("<b>Feeds " + kin + "</b> Kin/Kindle spirit" + (kin === 1 ? "" : "s") + " of yours"); }
@@ -769,6 +770,8 @@
         };
         pairEl.appendChild(b);
       });
+      // 0.59.0: en duo-partner i decket gløder guld i rækken øverst, mens valget står åbent — kombinationen kan ses, før du vælger.
+      pr.forEach(function (id) { duoInDeck(id, deck).forEach(function (x) { var k = deck.indexOf(D.partner(x.d, id)); var sc = strip.children[k]; if (sc && !sc.classList.contains("duohint")) strip.replaceChild(h(cardHTML(deck[k], { cls: sc.className.replace(/^card\s*/, "") + " duohint", duo: "q" })), sc); }); });
     }
     drawDeck(false); nextPair(); show(el);
   }
@@ -886,7 +889,7 @@
     var O = others.map(function (id) { return D.BY[id]; }), out = [];
     if (c.kw.flok) out.push("Kin: <b>" + O.filter(function (o) { return D.shareLight(c, o); }).length + "</b> spirits in your deck share its light.");
     else { var kin = O.filter(function (o) { return o.kw.flok && D.shareLight(c, o); }).length; if (kin) out.push("It powers up <b>" + kin + "</b> Kin spirits in your deck."); }
-    duoInDeck(c.id, others).forEach(function (x) { out.push(x.found ? "✦ Duo partner in your deck: <b>" + esc(D.BY[D.partner(x.d, c.id)].n) + "</b> — place them side by side." : "✦ Its hidden duo partner is in your deck. Try it beside different spirits!"); });
+    duoInDeck(c.id, others).forEach(function (x) { out.push(x.found ? "✦ Duo partner in your deck: <b>" + esc(D.BY[D.partner(x.d, c.id)].n) + "</b> — place them side by side." : "✦ Secret duo with <b>" + esc(D.BY[D.partner(x.d, c.id)].n) + "</b> (in your deck) — land them side by side to find out."); });
     if (c.kw.sluger) out.push("Spark spirits soften foes for it to devour (<b>" + O.filter(function (o) { return o.kw.gnist; }).length + "</b> in your deck).");
     if (c.kw.rally || c.kw.shine) out.push("Place it between your strongest spirits.");
     if (c.kw.bloom) out.push(c.kw.taage ? "Its Veil keeps it alive while it grows." : "Put it where nothing attacks it — then watch it grow.");

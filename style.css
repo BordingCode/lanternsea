@@ -734,3 +734,5 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .btn.choice small .odd.b{color:#86201b}
 .btn.choice.sec small .odd.g{color:#8dffb0}
 .btn.choice.sec small .odd.b{color:#ff9a9a}
+/* 0.59.0 duo-partner i 'Your first deck'-rækken, mens valget står åbent */
+.fdstrip .card.duohint{box-shadow:0 0 0 2px #ffd27a,0 0 14px #ffd27acc!important}

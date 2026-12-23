@@ -305,3 +305,8 @@ Hvis man taber eller flygter fra den allerførste kamp (`b.lesson`), får man "N
 - RARE!/MYTHIC! sidder på selve det sjældne kort i 1,3 s. Fyrstrømmen efter sejr i hele sætninger. "✓ X joins you!" ved vild ånd.
 - Telefonens søkort: perlerække ✦/⛵/★ + "N/7 lit · goal Black Lighthouse" (tablet har rejseloggen). "Victory!" i midten, når kampen er vundet.
 - Ikke ændret: vildt liv. +2/+4 liv flyttede tilfældig 82 → 72–76 %, men den naive "venstre" kun 85 → 82 %.
+
+## Nat 36 (0.58.0 → 0.60.0) — læselig risiko, synlige duoer, øer med eget landskab
+- Havets væddemål (`ch.odds = [chance af 10, gevinst, risiko]`) viser odds i to farvede linjer. test.js tjekker, at de viste odds = målt chance. Ghost Ship: tab af flamme giver +4 ✦; foretrækker en drifter, man ikke har.
+- "Your first deck": en duo-partner i decket nævnes ved navn ("Secret duo with X — land them side by side"), og X gløder guld med ✦ i rækken, mens valget står åbent. Hvad duoen gør, er stadig hemmeligt til den findes.
+- `isleArt(name)`: hver ø (7 + 5 i dybhavet) har sit eget motiv bag kampen (måger, tang, gløder, lyn, tåge, sunkne tårne, mørk aura, druknede lys, ribben, tænder, koral, øje). Svagt, så midterteksten kan læses; ingen bevægelse ved reduced motion. Fyret tændes stadig ved sejr.

@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.59.0";
+  var VERSION = "0.60.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -334,7 +334,59 @@
       '<path d="M' + (50 - iw / 2) + ' 24.6 Q' + (50 - iw / 4) + " " + top + " 50 " + (top + 0.5) + " Q" + (50 + iw / 4) + " " + top + " " + (50 + iw / 2) + ' 24.6Z" fill="#141a33"/>' +
       '<rect x="49.2" y="' + (top - 7) + '" width="1.6" height="7.5" fill="#1f2747"/><rect x="48.8" y="' + (top - 8.2) + '" width="2.4" height="1.4" fill="#1f2747"/>' +
       '<g class="lamp"><circle cx="50" cy="' + (top - 8.8) + '" r="7" fill="url(#beam)"/><circle cx="50" cy="' + (top - 8.8) + '" r=".9" fill="#fff6d8"/></g>' +
-      waves + "</svg>";
+      waves + isleArt(D.ISLANDS[S.island] && D.ISLANDS[S.island].n, r) + "</svg>";
+  }
+  // 0.60.0 (verden PLATEAU i 5 domme): hver ø har sit eget landskab bag kampen — samme fyrtårn i midten, men måger,
+  // tang, gløder, lyn, tåge, sunkne tårne … i siderne. Svagt (teksten i midten skal kunne læses); bevægelse slås fra ved reduced motion.
+  function isleArt(name, r) {
+    var o = "", i, x, y, f = function (n) { return n.toFixed(1); };
+    var rocks = function (x0, w, hgt, col) { var d = "M" + f(x0) + " 24.6", n = 5; for (var k = 1; k < n; k++) d += " L" + f(x0 + w * k / n) + " " + f(24.6 - hgt * (0.4 + r() * 0.6)); return '<path d="' + d + " L" + f(x0 + w) + ' 24.6Z" fill="' + (col || "#1a2342") + '"/>'; };
+    switch (name) {
+      case "Skerrystone":
+        o += rocks(4, 16, 4) + rocks(80, 15, 3.5);
+        for (i = 0; i < 3; i++) { x = 14 + i * 27 + r() * 8; y = 13 + r() * 6; o += '<path class="ia-gull" style="animation-delay:-' + f(r() * 6) + 's" d="M' + f(x) + " " + f(y) + ' q1 -1 2 0 q1 -1 2 0" stroke="#dfe6ff" stroke-opacity=".75" stroke-width=".4" fill="none"/>'; }
+        break;
+      case "Kelpwood":
+        for (i = 0; i < 7; i++) { x = i < 3 ? 4 + i * 9 + r() * 4 : 64 + (i - 3) * 9 + r() * 4; var tp = 10 + r() * 8;
+          o += '<path class="ia-kelp" style="animation-delay:-' + f(r() * 5) + 's" d="M' + f(x) + " 40 Q" + f(x - 2) + " " + f((40 + tp) / 2) + " " + f(x + 1) + " " + f(tp + 6) + " T" + f(x) + " " + f(tp) + '" stroke="#2f9c5a" stroke-opacity=".5" stroke-width=".7" fill="none"/><circle cx="' + f(x) + '" cy="' + f(tp) + '" r=".55" fill="#8ff0a6" fill-opacity=".7"/>'; }
+        break;
+      case "Ash Holm":
+        o += '<path d="M30 24.6 Q40 23.6 50 23.9 Q60 23.6 70 24.6Z" fill="#ff6a2a" fill-opacity=".22"/>';
+        for (i = 0; i < 10; i++) o += '<circle class="ia-ember" style="animation-delay:-' + f(r() * 4) + 's" cx="' + f(22 + r() * 56) + '" cy="' + f(21 + r() * 4) + '" r="' + f(0.25 + r() * 0.3) + '" fill="#ffb347"/>';
+        break;
+      case "Storm Skerry":
+        o += '<path d="M24 24.6 L31 13 L37 24.6Z M63 24.6 L69 11.5 L76 24.6Z" fill="#1d2648"/>';
+        o += '<polyline class="ia-bolt" points="69,4 66.5,8.5 69,9 66,13" stroke="#eaf6ff" stroke-width=".45" fill="none"/>';
+        o += '<rect class="ia-flash" width="100" height="24.5" fill="#cfe6ff"/>';
+        break;
+      case "Mist Sound":
+        for (i = 0; i < 4; i++) o += '<ellipse class="ia-fog" style="animation-delay:-' + f(r() * 14) + 's" cx="' + f(10 + r() * 80) + '" cy="' + f(18 + i * 3.5) + '" rx="' + f(18 + r() * 14) + '" ry="1.6" fill="#9fd8ff" fill-opacity="' + f(0.11 + r() * 0.07) + '"/>';
+        break;
+      case "Deadwater":
+        for (i = 0; i < 4; i++) { x = i < 2 ? 10 + i * 12 + r() * 4 : 66 + (i - 2) * 12 + r() * 4; var hh = 4 + r() * 5;
+          o += '<path d="M' + f(x) + " 40 V" + f(26 + hh) + " L" + f(x + 1.6) + " " + f(25.4 + hh - 2.4) + " L" + f(x + 3.2) + " " + f(26 + hh) + ' V40Z" fill="#1d2652" fill-opacity=".55"/>'; }
+        o += '<path class="ia-bell" d="M18 31.5 q0 -2.2 1.6 -2.2 q1.6 0 1.6 2.2 l.5 .6 h-4.2Z" fill="#ffd27a" fill-opacity=".28"/>';
+        break;
+      case "The Black Lighthouse":
+        o += '<radialGradient id="ia-dk"><stop offset="0" stop-color="#6a2a9c" stop-opacity=".45"/><stop offset="1" stop-color="#6a2a9c" stop-opacity="0"/></radialGradient><circle class="ia-aura" cx="50" cy="14" r="16" fill="url(#ia-dk)"/>';
+        break;
+      case "Glasswater":
+        for (i = 0; i < 9; i++) o += '<circle class="ia-glow" style="animation-delay:-' + f(r() * 3) + 's" cx="' + f(5 + r() * 90) + '" cy="' + f(28 + r() * 11) + '" r=".5" fill="#9fd8ff"/>';
+        break;
+      case "Bonereef":
+        for (i = 0; i < 5; i++) { x = i < 3 ? 6 + i * 6 : 74 + (i - 3) * 7; o += '<path d="M' + f(x) + " 24.6 Q" + f(x + 2.5) + " " + f(16 + r() * 3) + " " + f(x + 5) + ' 24.6" stroke="#e8e2cf" stroke-opacity=".35" stroke-width=".7" fill="none"/>'; }
+        break;
+      case "The Gulf of Teeth":
+        for (i = 0; i < 12; i++) { x = i < 6 ? 2 + i * 4.5 : 70 + (i - 6) * 4.6; y = 24.6 - (2 + r() * 3); o += '<path d="M' + f(x) + " 24.6 L" + f(x + 1.5) + " " + f(y) + " L" + f(x + 3) + ' 24.6Z" fill="#e8e2cf" fill-opacity=".28"/>'; }
+        break;
+      case "Coralspire":
+        o += '<path d="M18 24.6 V15 M18 19 L14 15 M18 17 L22 12 M82 24.6 V14 M82 18 L86 14 M82 20 L78 16" stroke="#f06bd0" stroke-opacity=".45" stroke-width=".9" stroke-linecap="round" fill="none"/>';
+        break;
+      case "The Sunless Trench":
+        o += '<path class="ia-eye" d="M38 33 Q50 28.5 62 33 Q50 35.5 38 33Z" fill="#ffd27a" fill-opacity=".14"/>';
+        break;
+    }
+    return o ? '<g class="isle-art">' + o + "</g>" : "";
   }
 
   // ---------- skærme ----------

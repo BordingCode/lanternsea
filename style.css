@@ -736,3 +736,16 @@ button.chip::after{content:"";position:absolute;inset:-7px -6px}
 .btn.choice.sec small .odd.b{color:#ff9a9a}
 /* 0.59.0 duo-partner i 'Your first deck'-rækken, mens valget står åbent */
 .fdstrip .card.duohint{box-shadow:0 0 0 2px #ffd27a,0 0 14px #ffd27acc!important}
+/* 0.60.0 øernes egne landskaber bag kampen (isleArt) */
+.isle-art *{transform-box:fill-box}
+.ia-gull{animation:iagull 9s ease-in-out infinite}@keyframes iagull{50%{transform:translate(3px,-1.5px)}}
+.ia-kelp{transform-origin:50% 100%;animation:iakelp 5s ease-in-out infinite}@keyframes iakelp{50%{transform:rotate(4deg)}}
+.ia-ember{animation:iaember 4s linear infinite;opacity:0}@keyframes iaember{10%{opacity:.9}100%{transform:translateY(-14px);opacity:0}}
+.ia-bolt{opacity:0;animation:iabolt 6s steps(1) infinite}.ia-flash{opacity:0;animation:iaflash 6s infinite}
+@keyframes iabolt{0%,93%,97%,100%{opacity:0}94%,96%{opacity:.9}}@keyframes iaflash{0%,93%,100%{opacity:0}94%{opacity:.12}96%{opacity:.04}}
+.ia-fog{animation:iafog 14s ease-in-out infinite alternate}@keyframes iafog{to{transform:translateX(12px)}}
+.ia-glow{animation:iaglow 3s ease-in-out infinite}@keyframes iaglow{50%{opacity:.25}}
+.ia-aura{animation:iaaura 4s ease-in-out infinite}@keyframes iaaura{50%{opacity:.55}}
+.ia-eye{animation:iaeye 7s ease-in-out infinite}@keyframes iaeye{50%{opacity:.35}}
+.ia-bell{animation:iabell 5s ease-in-out infinite;transform-origin:50% 0}@keyframes iabell{50%{transform:rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.isle-art *{animation:none!important}.ia-bolt,.ia-flash,.ia-ember{display:none}}

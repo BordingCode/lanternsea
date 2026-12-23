@@ -69,6 +69,20 @@ function thinkerTurn(b, rec) {
     // "reelle valg": træk der ligger inden for 3 point af det bedste, men ikke er identiske i udfald
     const near = new Set(scores.filter(x => x >= bestSc - 3 && x > -1e5).map(x => x.toFixed(1)));
     stats.real += near.size;
+    // PLACERING=1 (nat 36, forberedelse til forskningsnat 37 "placering, der betyder noget"): hvor meget betyder HVOR, i forhold til HVILKE kort?
+    //   stedkløft = bedste stilling − gennemsnittet af de samme kort lagt på andre pladser
+    //   kortkløft = bedste stilling − bedste stilling med et andet sæt kort
+    //   "sted afgør" = andel ture, hvor de samme kort et forkert sted koster ≥3 point (målt mod medianen)
+    if (process.env.PLACERING && best && best.length) {
+      const cardKey = set => set.map(m => m.id).sort().join(","), bk = cardKey(best), same = [], other = {};
+      sets.forEach((st, k) => { const sc = scores[k]; if (sc < -1e5) return; const ck = cardKey(st); if (ck === bk) same.push(sc); else other[ck] = Math.max(other[ck] == null ? -Infinity : other[ck], sc); });
+      if (same.length > 1 && bestSc > -1e5 && bestSc < 1e5) {
+        const avg = same.reduce((a, x) => a + x, 0) / same.length, med = same.slice().sort((a, b) => a - b)[Math.floor(same.length / 2)];
+        const ob = Math.max.apply(null, Object.values(other).concat([-Infinity]));
+        stats.pl = (stats.pl || 0) + 1; stats.plGap = (stats.plGap || 0) + (bestSc - avg); stats.plDec = (stats.plDec || 0) + (bestSc - med >= 3 ? 1 : 0);
+        if (ob > -1e5) { stats.cdN = (stats.cdN || 0) + 1; stats.cdGap = (stats.cdGap || 0) + (bestSc - ob); }
+      }
+    }
   }
   const hp0 = b.s[0].hp; applySet(b, best); if (b.s[0].oc) { stats.blod = (stats.blod || 0) + 1; } stats.tt = (stats.tt || 0) + 1; if (!b.over) E.endTurn(b);
 }
@@ -173,6 +187,7 @@ console.log("tænker   " + th.map(x => (x + "%").padStart(5)).join(""));
 const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
 console.log(`kløft tænker−grådig: ${(avg(th) - avg(gr)).toFixed(1)} point · grådig−tilfældig: ${(avg(gr) - avg(rnd)).toFixed(1)} point`);
 console.log(`enig med grådig: ${(100 * stats.agree / stats.turns).toFixed(0)}% af ${stats.turns} ture · reelle valg pr. tur: ${(stats.real / stats.turns).toFixed(2)}`);
+if (stats.pl) console.log(`PLACERING: stedkløft ${(stats.plGap / stats.pl).toFixed(1)} point · kortkløft ${stats.cdN ? (stats.cdGap / stats.cdN).toFixed(1) : "–"} point · stedet afgør (≥3 point) i ${(100 * stats.plDec / stats.pl).toFixed(0)}% af ${stats.pl} ture`);
 if (stats.blod) console.log(`tænkeren betaler blodpris i ${(100 * stats.blod / stats.tt).toFixed(0)}% af sine ture`);
 console.log(`(${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 if (global.SC) for (const k in global.SC) { const z = global.SC[k], q = global.KV[k]; console.log(k.padEnd(10), "fører-sejre", Math.round(100 * z.sc / q.n) + "%", "tab ved tur", z.l ? (z.lt / z.l).toFixed(1) : "-"); }

@@ -363,9 +363,9 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
   ok(b.s[1].board[at] && b.s[1].board[at].h === L.mh, "føreren rejser sig hel ved din tur (" + (b.s[1].board[at] || {}).h + "/" + L.mh + ")");
   b.s[0].board[at] = { id: "g1", a: 99, h: 5, mh: 5, el: "glod" }; E.endTurn(b);
   ok(b.over === "win" && b.scatter === 1, "føreren falder → flokken spredes (over=" + b.over + ")");
-  // testkampen: føreren er flokkens midterste ånd efter liv (første gang skal førerjagten kunne lykkes)
+  // testkampen: føreren er flokkens midterste ånd efter liv (første gang skal førerjagten kunne lykkes) (0.61.0: testkampens vilde flok er altid spillerens første → { first: 1 }, en sværm)
   let mid = 0;
-  for (let g = 0; g < 100; g++) { const e = V.wildEncounter(1, E.rng(g * 7 + 3)), bt = E.newBattle(["g1","g1","g2","g2","g3","g3","g4","g4","g5","g5","g1","g2"], e, g + 1, { test: 1 });
+  for (let g = 0; g < 100; g++) { const e = V.wildEncounter(1, E.rng(g * 7 + 3), 0, { first: 1 }), bt = E.newBattle(["g1","g1","g2","g2","g3","g3","g4","g4","g5","g5","g1","g2"], e, g + 1, { test: 1 });
     const hs = e.deck.map(id => D.BY[id].h).sort((x, y) => x - y), u = bt.s[1].board.find(x => x && x.lead);
     if (u && u.h === hs[Math.floor(hs.length / 2)]) mid++; }
   ok(mid === 100, "testkampens fører er den midterste: " + mid + " af 100");
@@ -378,4 +378,13 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
       if (res.card) good++; if (res.flameLost && S.embers <= 10) flameNoGlim++; }
     ok(Math.abs(good / N - ch.odds[0] / 10) < 0.03, ev.id + ": viste odds " + ch.odds[0] + "/10, målt " + (good / N).toFixed(3));
     ok(!flameNoGlim, ev.id + ": flamme tabt uden glimmer " + flameNoGlim + " gange"); })); }
+{ const V = require("../voyage.js");
+// 0.61.0 Swarm (nat 37): sværme har kun små almindelige ånder af flokkens lys, lavere lygte, aldrig i dybhavet; den første flok er altid en sværm.
+{ let sw = 0, n = 0; const small = c => c.r === "c" && c.a > 0 && (c.c === 1 || (c.c === 2 && c.a <= 2));
+  for (let g = 0; g < 400; g++) { const to = 1 + g % 4, e = V.wildEncounter(to, E.rng(g + 77)); n++; if (!e.swarm) continue; sw++;
+    ok(e.deck.every(id => id === e.leader || (small(D.BY[id]) && D.BY[id].el === e.el)), "sværm: kun små ånder af flokkens lys");
+    ok(e.hp === 7 + to * 2 + (e.leader ? 3 : 0) - 2 - 2 * to && e.hp > 0, "sværm: lygte 2 lavere pr. ø (" + e.hp + ")"); ok(e.lead && e.bounty === 3, "sværm: fører og dusør"); }
+  ok(sw > n * 0.4 && sw < n * 0.6, "sværm: ca. halvdelen af flokkene (" + sw + "/" + n + ")");
+  for (let g = 0; g < 50; g++) ok(V.wildEncounter(1, E.rng(g + 3), 0, { first: 1 }).swarm, "sværm: første flok er altid en sværm");
+  console.log("sværm:", sw, "af", n); } }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

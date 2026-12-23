@@ -121,6 +121,41 @@ function leftTurn(b) {
   }
   E.endTurn(b);
 }
+// "venstre+sted" (nat 37): VÆLGER kort som venstre, men lægger dem på de bedste pladser (prøver alle, simulerer runden).
+// Kløften venstre+sted − venstre = hvad placering alene er værd for en spiller, der vælger kort naivt.
+function leftPlaceTurn(b) {
+  const p = b.s[0], lys0 = p.lys, hand = p.hand.slice(), ids = []; let lys = lys0;
+  for (let g = 0; g < 8; g++) { let hi = -1; hand.forEach((id, k) => { if (id != null && D.BY[id].c <= lys) hi = k; }); if (hi < 0) break; ids.push(hand[hi]); lys -= D.BY[hand[hi]].c; hand[hi] = null; }
+  const free = []; for (let k = 0; k < E.SLOTS; k++) if (!p.board[k] && !E.closed(b, k)) free.push(k);
+  let best = null, bestSc = -Infinity; const n = Math.min(ids.length, free.length);
+  (function rec(i, used, cur) {
+    if (i === n) { const sc = scoreSet(b, cur.slice()); if (sc > bestSc) { bestSc = sc; best = cur.slice(); } return; }
+    free.forEach(s => { if (used.has(s)) return; used.add(s); cur.push({ id: ids[i], slot: s }); rec(i + 1, used, cur); cur.pop(); used.delete(s); });
+  })(0, new Set(), []);
+  if (best && process.env.HVOR) { // nat 37: hvad gør den gode placering? klassificér hvert kort-sted
+    const F = b.s[1], plan = new Set((b.plan || []).map(m => m.slot)), H = global.HVOR = global.HVOR || {};
+    best.forEach(m => { const k = m.slot, u = F.board[k];
+      const t = u && u.lead ? "overfor fører" : u ? (D.BY[m.id].a >= u.h ? "overfor fjende (dræber)" : "overfor fjende (dræber ikke)") : plan.has(k) ? "foran planlagt" : E.laneIs(b, k, "beacon") ? "fyrstrøm, åben" : "åben bane";
+      H[t] = (H[t] || 0) + 1; H.n = (H.n || 0) + 1; });
+    const lf = []; let fi = 0; free.forEach(s => { if (fi < n) lf.push(s); fi++; }); // venstre ville lægge i de første ledige
+    H.diff = (H.diff || 0) + (best.some((m, i) => m.slot !== free[i]) ? 1 : 0); H.ture = (H.ture || 0) + 1;
+  }
+  if (best) applySet(b, best); if (!b.over) E.endTurn(b);
+}
+// "læser" (nat 37): vælger kort som venstre, men lægger hvert kort der, hvor spillets EGEN forhåndsvisning (E.fate) ser bedst ud.
+// læs-forsvar ser kun det, skærmen viser i dag (saves/kills/falls/wins); læs-begge ser også skaden på fjendens lygte (dealt).
+function readerTurn(b, both) {
+  const p = b.s[0];
+  for (let g = 0; g < 8; g++) {
+    let hi = -1; p.hand.forEach((id, k) => { if (D.BY[id].c <= p.lys) hi = k; }); if (hi < 0) break;
+    const base = E.simulate(b); let bs = -1, bsc = -Infinity;
+    for (let k = 0; k < E.SLOTS; k++) { const f = E.canPlay(b, hi, k) && E.fate(b, hi, k, base); if (!f) continue;
+      const sc = (f.win ? 100 : 0) + (f.lose ? -100 : 0) + f.saves + 1.5 * f.kills.length - (f.falls ? 2 : 0) + f.rescues.length * 2 + (both ? f.dealt : 0);
+      if (sc > bsc) { bsc = sc; bs = k; } }
+    if (bs < 0) break; E.play(b, hi, bs); if (b.over) return;
+  }
+  E.endTurn(b);
+}
 // "rådet": følger kampens ene råd — dyreste kort først, men læg det foran vogterens ånder/falmede kort, hvis muligt.
 function adviceTurn(b) {
   const p = b.s[0], want = new Set((b.plan || []).map(m => m.slot)); b.s[1].board.forEach((u, k) => { if (u) want.add(k); });
@@ -146,7 +181,7 @@ function run(kind, N, islands) {
   islands.forEach(i => {
     let w = 0;
     for (let g = 0; g < N; g++) {
-      const deck = DECKS ? DECKS[g % DECKS.length] : deckAfter(2 + i, g * 31 + i), b = E.newBattle(deck, process.env.WILD ? require("../voyage.js").wildEncounter(1, E.rng(g * 7 + 3)) : i, g + 1000 * i + 1, process.env.TEST ? { test: 1 } : null); b.drift = DRIFT; E.startTurn(b);
+      const deck = DECKS ? DECKS[g % DECKS.length] : deckAfter(2 + i, g * 31 + i), b = E.newBattle(deck, process.env.WILD ? require("../voyage.js").wildEncounter(+(process.env.WILDTO || 1), E.rng(g * 7 + 3), 0, process.env.FIRST ? { first: 1 } : null) : i, g + 1000 * i + 1, process.env.TEST ? { test: 1 } : null); b.drift = DRIFT; E.startTurn(b);
       let n = 0;
       while (!b.over && n < 200) {
         if (b.who === 1) E.aiTurn(b);
@@ -154,6 +189,9 @@ function run(kind, N, islands) {
         else if (kind === "drift-tænker") driftThinkerTurn(b);
         else if (kind === "grådig") greedyTurn(b);
         else if (kind === "venstre") leftTurn(b);
+        else if (kind === "venstre+sted") leftPlaceTurn(b);
+        else if (kind === "læs-forsvar") readerTurn(b, false);
+        else if (kind === "læs-begge") readerTurn(b, true);
         else if (kind === "rådet") adviceTurn(b);
         else if (kind === "én-kort") oneTurn(b);
         else randomTurn(b);
@@ -175,10 +213,14 @@ const N = +process.argv[2] || 60, ISL = (process.argv.find(a => a.startsWith("--
 const t0 = Date.now();
 const lft = run("venstre", N, ISL), adv = run("rådet", N, ISL), rnd = run("tilfældig", N, ISL), gr = run("grådig", N, ISL), th = run("tænker", N, ISL);
 const one = run("én-kort", N, ISL);
+const lps = run("venstre+sted", N, ISL);
+const lf = process.env.LAES ? run("læs-forsvar", N, ISL) : null, lb = process.env.LAES ? run("læs-begge", N, ISL) : null;
 const dth = DRIFT ? run("drift-tænker", N, ISL) : null;
 if (dth) { console.log("drift-tænker" + dth.map(x => (x + "%").padStart(5)).join("").slice(3)); console.log(`drift brugt i ${(100 * stats.drifts / stats.dturns).toFixed(0)}% af ture`); }
 console.log("ø        " + ISL.map(i => ("ø" + (i + 1)).padStart(5)).join(""));
 console.log("venstre  " + lft.map(x => (x + "%").padStart(5)).join(""));
+console.log("v+sted   " + lps.map(x => (x + "%").padStart(5)).join(""));
+if (lf) { console.log("læs-fors " + lf.map(x => (x + "%").padStart(5)).join("")); console.log("læs-begge" + lb.map(x => (x + "%").padStart(5)).join("")); }
 console.log("én-kort  " + one.map(x => (x + "%").padStart(5)).join(""));
 console.log("tilfældig" + rnd.map(x => (x + "%").padStart(5)).join(""));
 console.log("rådet    " + adv.map(x => (x + "%").padStart(5)).join(""));
@@ -190,5 +232,6 @@ console.log(`enig med grådig: ${(100 * stats.agree / stats.turns).toFixed(0)}% 
 if (stats.pl) console.log(`PLACERING: stedkløft ${(stats.plGap / stats.pl).toFixed(1)} point · kortkløft ${stats.cdN ? (stats.cdGap / stats.cdN).toFixed(1) : "–"} point · stedet afgør (≥3 point) i ${(100 * stats.plDec / stats.pl).toFixed(0)}% af ${stats.pl} ture`);
 if (stats.blod) console.log(`tænkeren betaler blodpris i ${(100 * stats.blod / stats.tt).toFixed(0)}% af sine ture`);
 console.log(`(${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+if (global.HVOR) { const H = global.HVOR; console.log("v+sted lægger:", Object.keys(H).filter(k => !["n","diff","ture"].includes(k)).map(k => k + " " + Math.round(100 * H[k] / H.n) + "%").join(" · "), "| afviger fra venstre i", Math.round(100 * H.diff / H.ture) + "% af ture"); }
 if (global.SC) for (const k in global.SC) { const z = global.SC[k], q = global.KV[k]; console.log(k.padEnd(10), "fører-sejre", Math.round(100 * z.sc / q.n) + "%", "tab ved tur", z.l ? (z.lt / z.l).toFixed(1) : "-"); }
 if (global.KV) for (const k in global.KV) { const q = global.KV[k]; console.log(k.padEnd(10), "lygte", (q.hp / q.n).toFixed(1), "ture", (q.t / q.n).toFixed(1), "lygte≥12", Math.round(100 * q.h10 / q.n) + "%", "sejr≤tur5", Math.round(100 * q.t5 / q.n) + "%"); }

@@ -310,3 +310,15 @@ Hvis man taber eller flygter fra den allerførste kamp (`b.lesson`), får man "N
 - Havets væddemål (`ch.odds = [chance af 10, gevinst, risiko]`) viser odds i to farvede linjer. test.js tjekker, at de viste odds = målt chance. Ghost Ship: tab af flamme giver +4 ✦; foretrækker en drifter, man ikke har.
 - "Your first deck": en duo-partner i decket nævnes ved navn ("Secret duo with X — land them side by side"), og X gløder guld med ✦ i rækken, mens valget står åbent. Hvad duoen gør, er stadig hemmeligt til den findes.
 - `isleArt(name)`: hver ø (7 + 5 i dybhavet) har sit eget motiv bag kampen (måger, tang, gløder, lyn, tåge, sunkne tårne, mørk aura, druknede lys, ribben, tænder, koral, øje). Svagt, så midterteksten kan læses; ingen bevægelse ved reduced motion. Fyret tændes stadig ved sejr.
+
+## Nat 37 (0.61.0) — Swarm: flere trusler end svar (forskning: spilsmedjen/viden/placering-der-betyder-noget.md)
+- **Fund:** placering betyder allerede MEGET (samme naive kort på bedste plads: første vilde 85 → 98 % sejr, dusør 52 → 81 %), og
+  forhåndsvisningen viser svaret (en bot, der kun læser "saves/kills/falls", får 97 %). Det, der manglede, var *konflikt*: man kunne næsten
+  altid dække alt, så valget føltes som "fyld banerne" (dommeren). Seks bane-regler (skrå slag, rækkevidde, sprøjt, strøm, yndlingsbane, skub)
+  flyttede "stedet afgør" 0–3 point. Det gjorde knaphed: flere små trusler, end man kan blokere.
+- **Swarm (`enc.swarm`, voyage.js):** halvdelen af de vilde flokke (aldrig i dybhavet) og altid den første (`S.seen.wild1`) er en sværm:
+  9+ø almindelige ånder af flokkens lys med angreb > 0 og pris 1 (eller 2 med angreb ≤ 2). Lygten er 2 lavere pr. ø. Føreren er flokkens
+  sejeste (den sjældne leder fra ø 4); i den første sværm den midterste (efter liv), og mødet viser den samme. Navne: ember/mist/seed swarm.
+- **Målt** (`beslutninger.js`, nye bots `venstre+sted` og `læs-forsvar`, `FIRST=1`, `WILDTO=n`): stedet afgør ≥3 point 47 → 63–66 % (første
+  vilde), 41 → 54 % (testkampen), ø 2–3: 33–35 → 58–60 %. Sejrsraten falder ikke for nogen bot; én-kort-nybegynderen 41 → 73 % (første
+  vilde) / 56 → 62 % (test). Dusøren kræver placering: naiv venstre 52 → 45 %, god plads 81 → 87 % (ikke-første sværm).

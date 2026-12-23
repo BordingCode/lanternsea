@@ -36,12 +36,13 @@
   }
 
   // Vilde ånder: en lille flok af ét lys. Bliver stærkere jo længere ude.
+  var SWARMNAME = { glod: "An ember swarm", taage: "A mist swarm", rod: "A seed swarm" }, SWARM = 0.5;
   var WILDNAME = { glod: "Wild Blaze spirits", taage: "Wild Mist spirits", rod: "Wild Root spirits", dyb: "Wild Deep spirits" };
   // Deepreach (0.15.0): i det andet hav er de fleste vilde flokke Deep-ånder, og havet er farligere (som om man var 3 øer længere ude).
   function deep() { return !!(D.SEA && D.SEA.id === "deep"); }
   function native(c, el) { return el === "dyb" ? c.set === 3 && c.el === "dyb" : c.el === el && !c.sea && !c.set; }
   var LEADHP = +(typeof process !== "undefined" && process.env && process.env.LEADHP || 2); // 0.53.0: føreren står allerede på brættet → lygten lidt mindre
-  function wildEncounter(to, r, dark) {
+  function wildEncounter(to, r, dark, opt) {
     var el = deep() && r() < 0.65 ? "dyb" : pick(["glod", "taage", "rod"], r);
     if (deep()) to += 3;
     var pool = D.CARDS.filter(function (c) { return native(c, el) && (c.r === "c" || (c.r === "u" && to >= 2) || (c.r === "r" && to >= 4)); });
@@ -55,7 +56,21 @@
     var lanes = [null, null, null, null]; lanes[Math.floor(r() * 4)] = "beacon";
     // 0.53.0: hver flok har en fører 👑 på brættet fra start — den sjældne leder, ellers flokkens sejeste ånd (mest liv, så angreb).
     var lead = leader || deck.slice().sort(function (x, y) { return (D.BY[y].h - D.BY[x].h) || (D.BY[y].a - D.BY[x].a) || (x < y ? -1 : 1); })[0];
-    return { el: el, n: "Open sea", foe: WILDNAME[el], hp: 7 + to * 2 + (dark || 0) * 2 + (leader ? 3 : 0) - LEADHP, deck: deck, trait: null, wild: true, leader: leader, lead: lead, lanes: lanes, bounty: 3 };
+    var hp = 7 + to * 2 + (dark || 0) * 2 + (leader ? 3 : 0) - LEADHP, foe = WILDNAME[el];
+    // 0.61.0 Swarm (nat 37, forskning: spilsmedjen/viden/placering-der-betyder-noget.md — "et valg kræver flere trusler end svar"):
+    // halvdelen af flokkene (og altid den første) er en sværm af SMÅ ånder af flokkens lys — flere, end du kan blokere. Du vælger,
+    // hvilke du stopper. Føreren er stadig flokkens sejeste; lygten er 2 lavere pr. ø, så sværmen giver valg, ikke sværhed.
+    // Målt (tests/beslutninger.js, regel svt2): "stedet afgør ≥3 point" 47 → 65 % (ø 2: 33 → 60 %); sejr uændret for alle bots;
+    // dusør: naiv "venstre" 52 → 46 %, god placering 81 → 87 %.
+    if (el !== "dyb" && ((opt && opt.first) || r() < SWARM)) {
+      var small = D.CARDS.filter(function (c) { return native(c, el) && c.r === "c" && c.a > 0 && (c.c === 1 || (c.c === 2 && c.a <= 2)); });
+      deck = []; for (var k = 0; k < 9 + to; k++) deck.push(pick(small, r).id); if (leader) deck.push(leader); // den sjældne leder står på brættet fra start (og kan vindes)
+      // Første sværm: føreren er sværmens MIDTERSTE ånd (efter liv) — første gang skal "fæld føreren" kunne lykkes (som testkampen, nat 33).
+      // Målt (FIRST=1 TEST=1): sejeste fører → én-kort-nybegynder 35 %; midterste → 62 % (før sværmen: 56 %).
+      if (opt && opt.first && !leader) lead = deck.slice().sort(function (x, y) { return (D.BY[x].h - D.BY[y].h) || (D.BY[x].a - D.BY[y].a) || (x < y ? -1 : 1); })[Math.floor(deck.length / 2)];
+      return { el: el, n: "Open sea", foe: SWARMNAME[el], hp: hp - 2 * to, deck: deck, trait: null, wild: true, swarm: true, leader: leader, lead: lead, lanes: lanes, bounty: 3 };
+    }
+    return { el: el, n: "Open sea", foe: foe, hp: hp, deck: deck, trait: null, wild: true, leader: leader, lead: lead, lanes: lanes, bounty: 3 };
   }
 
   // Tre ånder at vælge imellem: en ukendt drifter (hvis der er nogen), ellers en sjælden, + to fra flokkens lys.

@@ -122,3 +122,112 @@ Object.assign(module.exports, {
   s_u_hp3_b: vildStaerk(en("beacon"), 3, 2), s_u_hp3_br: vildStaerk(to("beacon", "reef"), 3, 2), s_u_hp5_br: vildStaerk(to("beacon", "reef"), 5, 2),
   s_hp6_br: vildStaerk(to("beacon", "reef"), 6), s_hp6_b: vildStaerk(en("beacon"), 6),
 });
+// Nat 37 (forskningsnat: placering, der betyder noget): "skrå ånder" — nogle fjender slår skråt (pil på kortet) ind mod midten.
+// Deres slag rammer nabobanen; ånden overfor dem kan slå dem uden modslag. Hvem: vælges af fn(card).
+function skraa(fn, ud) {
+  return motor([
+    ["var v = O.board[i];\n", "var ti = i + (u.dg || 0); var v = O.board[ti];\n"],
+    ["var back = attackOf(O, i);\n        var killed = damageUnit(b, o, i, a);", "var back = (O.board[ti] && O.board[ti].dg) ? 0 : attackOf(O, ti);\n        var killed = damageUnit(b, o, ti, a);"],
+    ["p.lys -= c.c; p.board[slot] = unit(id);", "p.lys -= c.c; p.board[slot] = unit(id); if (b.who === 1 && global.SKRAA(c)) p.board[slot].dg = " + (ud ? "slot < 2 ? -1 : 1; if (slot === 0 || slot === 3) p.board[slot].dg = slot === 0 ? 1 : -1;" : "slot < 2 ? 1 : -1;")],
+  ], () => { global.SKRAA = fn; });
+}
+Object.assign(module.exports, {
+  skraa_lige: skraa(c => c.c % 2 === 0), skraa_alle: skraa(() => true), skraa_halv: skraa(c => c.c % 2 === 0 && c.r === "c"),
+});
+// Nat 37: "klumpede trusler" — flokken sender færre, men større ånder (én pr. tur, +N/+N), så én bane truer meget og de andre lidt.
+function klump(n, k) {
+  return motor([
+    ["function planFoe(b) {\n    b.plan = b.over ? [] : chooseMoves(b, 1, Math.min(b.turn, MAXLYS)); b.pincer = 0;", "function planFoe(b) {\n    b.plan = b.over ? [] : chooseMoves(b, 1, Math.min(b.turn, MAXLYS)); b.pincer = 0; if (b.klump) b.plan = b.plan.slice(0, " + (k || 1) + ");"],
+    ["p.lys -= c.c; p.board[slot] = unit(id);", "p.lys -= c.c; p.board[slot] = unit(id); if (b.who === 1 && b.klump) { p.board[slot].a += " + n + "; p.board[slot].h += " + n + "; p.board[slot].mh += " + n + "; }"],
+    ["var b = { r: r, turn: 1,", "var b = { klump: !!isl.wild, r: r, turn: 1,"],
+  ]);
+}
+Object.assign(module.exports, { klump1: klump(1), klump2: klump(2), klump1_2: klump(1, 2), klump2_2: klump(2, 2) });
+// "glas": én ånd pr. tur med +N angreb men samme liv — stor trussel i ÉN bane, som enhver blokker kan stoppe.
+function glas(n, k) {
+  return motor([
+    ["function planFoe(b) {\n    b.plan = b.over ? [] : chooseMoves(b, 1, Math.min(b.turn, MAXLYS)); b.pincer = 0;", "function planFoe(b) {\n    b.plan = b.over ? [] : chooseMoves(b, 1, Math.min(b.turn, MAXLYS)); b.pincer = 0; if (b.klump) b.plan = b.plan.slice(0, " + (k || 1) + ");"],
+    ["p.lys -= c.c; p.board[slot] = unit(id);", "p.lys -= c.c; p.board[slot] = unit(id); if (b.who === 1 && b.klump) { p.board[slot].a += " + n + "; }"],
+    ["var b = { r: r, turn: 1,", "var b = { klump: !!isl.wild, r: r, turn: 1,"],
+  ]);
+}
+Object.assign(module.exports, { glas1: glas(1), glas2: glas(2), glas2_2: glas(2, 2), glas3: glas(3) });
+// Nat 37 — kandidat B "rækkevidde": nogle fjender slår OGSÅ ånden på pladsen til højre (kun ånder, ikke lygten). Rødt felt i planen.
+function raekke(fn, dir) {
+  return motor([
+    ["      } else { var bc = laneIs(b, i, \"beacon\")", "      } if (me === 1 && u.rk && P.board[i] !== undefined) { var nj = i + " + (dir || 1) + "; if (nj >= 0 && nj < SLOTS && O.board[nj]) damageUnit(b, o, nj, a); } if (v) {} else { var bc = laneIs(b, i, \"beacon\")"],
+    ["p.lys -= c.c; p.board[slot] = unit(id);", "p.lys -= c.c; p.board[slot] = unit(id); if (b.who === 1 && global.RK(c)) p.board[slot].rk = 1;"],
+  ], () => { global.RK = fn; });
+}
+// Kandidat F "yndlingsbane": nogle af DINE kort får +1/+1, når de lander i deres bane (kant = 0/3, midte = 1/2).
+function yndling(fn, n) {
+  return motor([
+    ["p.lys -= c.c; p.board[slot] = unit(id);", "p.lys -= c.c; p.board[slot] = unit(id); var yb = b.who === 0 ? global.YB(c) : null; if (yb && (yb === 'kant') === (slot === 0 || slot === 3)) { p.board[slot].a += " + (n || 1) + "; p.board[slot].h += " + (n || 1) + "; p.board[slot].mh += " + (n || 1) + "; }"],
+  ], () => { global.YB = fn; });
+}
+Object.assign(module.exports, {
+  rk_lige: raekke(c => c.c % 2 === 0), rk_alle: raekke(() => true), rk_halv: raekke(c => c.r === "c" && c.c % 2 === 1),
+  yb_23: yndling(c => c.c === 2 ? "kant" : c.c === 3 ? "midte" : null), yb_alle: yndling(c => c.c % 2 ? "midte" : "kant"),
+  yb_23_2: yndling(c => c.c === 2 ? "kant" : c.c === 3 ? "midte" : null, 2),
+});
+// Kandidat D "sprøjt": når en sprøjt-fjende rammer din ånd, tager naboerne N skade (spred dig ↔ Rally/duo vil have dig samlet).
+function sproejt(fn, n) {
+  return motor([
+    ["var killed = damageUnit(b, o, i, a);", "var killed = damageUnit(b, o, i, a); if (me === 1 && u.sp) [i - 1, i + 1].forEach(function (j) { if (O.board[j]) damageUnit(b, o, j, " + (n || 1) + "); });"],
+    ["p.lys -= c.c; p.board[slot] = unit(id);", "p.lys -= c.c; p.board[slot] = unit(id); if (b.who === 1 && global.SP(c)) p.board[slot].sp = 1;"],
+  ], () => { global.SP = fn; });
+}
+// Kandidat C "strøm": nogle fjender glider én bane (mod midten) ved starten af deres tur, før de slår. Pil i planen.
+function stroem(fn) {
+  return motor([
+    ["var draws = b.who === 1 && b.trait === \"night\" ? 2 : 1;", "if (b.who === 1) { var BB = p.board; for (var q = 0; q < SLOTS; q++) { var uu = BB[q]; if (uu && uu.mv && !uu.lead && !uu.moved) { var tq = q + uu.mv; if (tq >= 0 && tq < SLOTS && !BB[tq]) { BB[tq] = uu; BB[q] = null; uu.moved = 1; } } } BB.forEach(function (x) { if (x) delete x.moved; }); }\n    var draws = b.who === 1 && b.trait === \"night\" ? 2 : 1;"],
+    ["p.lys -= c.c; p.board[slot] = unit(id);", "p.lys -= c.c; p.board[slot] = unit(id); if (b.who === 1 && global.MV(c)) p.board[slot].mv = slot < 2 ? 1 : -1;"],
+  ], () => { global.MV = fn; });
+}
+Object.assign(module.exports, {
+  sp_lige: sproejt(c => c.c % 2 === 0), sp_alle: sproejt(() => true), sp_alle2: sproejt(() => true, 2),
+  st_lige: stroem(c => c.c % 2 === 0), st_alle: stroem(() => true),
+});
+// Nat 37 — Into the Breach-princippet "flyt fjendens angreb": SKUB. Når et skub-kort lander overfor en fjende, glider fjenden én bane
+// (højre, ellers venstre) til en tom plads. Før Ambush (et skub undgår fælden). Føreren kan ikke skubbes (valgfrit: fører=1).
+function skub(fn, forer) {
+  return motor([
+    ["var opp = b.s[1 - b.who].board[slot], amb", "var OB = b.s[1 - b.who].board, ou = OB[slot]; if (b.who === 0 && ou && global.SK(c) && (" + (forer ? "true" : "!ou.lead") + ")) { var tt = [slot + 1, slot - 1].filter(function (t) { return t >= 0 && t < SLOTS && !OB[t] && !closed(b, t); })[0]; if (tt != null) { OB[tt] = ou; OB[slot] = null; ev(b, { t: \"push\", slot: slot, to: tt }); } }\n    var opp = b.s[1 - b.who].board[slot], amb"],
+  ], () => { global.SK = fn; });
+}
+Object.assign(module.exports, {
+  skub_taage: skub(c => c.el === "taage"), skub_2: skub(c => c.c === 2), skub_alle: skub(() => true), skub_23: skub(c => c.c === 2 || c.c === 3),
+  skub_2f: skub(c => c.c === 2, 1),
+});
+// Nat 37 — knaphed: "bred flok" (flere, mindre trusler end du kan dække). Flokkens bunke = kun 1–2-lys almindelige; lygte ±hp.
+function bred(hp, maxc) {
+  return () => { const V = require("../voyage.js"), w0 = V.wildEncounter; V.wildEncounter = function (to, r, dark) { const e = w0(to, r, dark);
+    const small = D.CARDS.filter(c => !c.sea && !c.set && c.r === "c" && c.c <= (maxc || 2) && c.el === (e.el === "dyb" ? "taage" : e.el) && c.a > 0);
+    if (small.length) e.deck = e.deck.map((id, k) => small[k % small.length].id); e.hp += hp || 0;
+    e.lead = e.deck.slice().sort((x, y) => (D.BY[y].h - D.BY[x].h) || (D.BY[y].a - D.BY[x].a))[0]; return e; }; };
+}
+Object.assign(module.exports, { bred: bred(0), bred_m2: bred(-2), bred1: bred(0, 1), bred1_p2: bred(2, 1) });
+function bredH(hp, andel) {
+  return () => { const V = require("../voyage.js"), w0 = V.wildEncounter; V.wildEncounter = function (to, r, dark) { const e = w0(to, r, dark);
+    const small = D.CARDS.filter(c => !c.sea && !c.set && c.c === 1 && c.a > 0 && (c.el === e.el || (c.id === "n1" && e.el === "glod")));
+    const fill = D.CARDS.filter(c => !c.sea && !c.set && c.c === 1 && c.a > 0);
+    const pool = small.length >= 2 ? small : small.concat(fill.filter(c => small.indexOf(c) < 0)).slice(0, 3);
+    e.deck = e.deck.map((id, k) => k % 10 < andel * 10 ? pool[k % pool.length].id : id); e.hp += hp || 0;
+    if (!global.BEHOLD_FOERER) e.lead = e.deck.slice().sort((x, y) => (D.BY[y].h - D.BY[x].h) || (D.BY[y].a - D.BY[x].a))[0]; return e; }; };
+}
+Object.assign(module.exports, { bredh_m2: bredH(-2, 1), bredh_halv: bredH(0, 0.5), bredh_70: bredH(0, 0.7), bredh: bredH(0, 1) });
+// som bredH, men føreren er den oprindelige flok-fører (sejere end en 1-lys-ånd)
+function bredF(hp, andel) { return () => { global.BEHOLD_FOERER = 1; bredH(hp, andel)(); }; }
+Object.assign(module.exports, { bredf: bredF(0, 1), bredf_m2: bredF(-2, 1), bredf_p2: bredF(2, 1), bredf_80: bredF(0, 0.8) });
+Object.assign(module.exports, { v_hpm2: vildBaner(en("beacon"), -2) });
+// Sværm v2: flokkens eget lys, almindelige 1-lys (angreb>0) + 2-lys med angreb ≤2; føreren som før.
+function svaerm(hp, opt) {
+  opt = opt || {};
+  return () => { const V = require("../voyage.js"), w0 = V.wildEncounter; V.wildEncounter = function (to, r, dark) { const e = w0(to, r, dark);
+    const el = e.el === "dyb" ? null : e.el; if (!el) return e;
+    const pool = D.CARDS.filter(c => !c.sea && !c.set && c.r === "c" && c.el === el && c.a > 0 && (c.c === 1 || (c.c === 2 && c.a <= 2 && !opt.kun1)));
+    e.deck = e.deck.map((id, k) => pool[Math.floor(r() * pool.length)].id); e.hp += hp || 0; e.swarm = 1; return e; }; };
+}
+Object.assign(module.exports, { sv: svaerm(0), sv_m2: svaerm(-2), sv_m1: svaerm(-1) });
+function svaermTo(per) { return () => { svaerm(0)(); const V = require("../voyage.js"), w1 = V.wildEncounter; V.wildEncounter = function (to, r, dark) { const e = w1(to, r, dark); e.hp -= per * to; return e; }; }; }
+Object.assign(module.exports, { svt2: svaermTo(2), svt3: svaermTo(3) });

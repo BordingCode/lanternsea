@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.60.0";
+  var VERSION = "0.61.0";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1100,6 +1100,7 @@
   var LEADT = "<b style='color:#ffd27a'>👑 Leader</b> — it never attacks, and it rises whole at the start of your turn. Strike it down in <b>one turn</b>, and the whole flock scatters: you win.";
   function wildRules(b, enc) {
     var out = "";
+    if (enc.swarm) out += "<div><span class='trait'>≋ Swarm:</span> more than you can block — choose</div>";
     if (b.lead) out += "<div><span class='trait'>👑 Leader:</span> fell it in one turn — the flock scatters</div>";
     if (b.lanes && b.lanes.indexOf("beacon") >= 0) out += "<div><span class='trait'>🔆 Beacon lane:</span> open hits <b>+1</b>, both ways</div>";
     if (enc.bounty) out += "<div class='dim' style='font-size:12px;margin-top:2px'>★ Win with <b style='color:var(--gold)'>♥ " + bountyAt(b, enc) + "+</b>: <b>two</b> join you</div>";
@@ -1119,6 +1120,7 @@
     // 0.41.0 (nat 27): kampen lige efter lektionen er "testen" — samme dilemma-tur som lektionen, kun advarslen, ingen løsning.
     var testFight = !lesson && S.wins === 1 && !S.losses && !S.seen.testfight && !S.sea && !S.dark;
     if (testFight) { var o4 = {}; for (var ok4 in (opt || {})) o4[ok4] = opt[ok4]; o4.test = 1; opt = o4; S.seen.testfight = 1; save(); }
+    if (wild && !S.seen.wild1) { S.seen.wild1 = 1; save(); }
     var b = E.newBattle(S.deck, isl, (R() * 1e9) >>> 0, opt);
     b.drift = !b.lesson; // 0.27.0 Drift: ikke i den allerførste kamp (ét begreb ad gangen)
     // 0.29.0 Stjernejagt (nat 19): ét uopdaget billede, som decket kan nå, står som sidemål i hver kamp efter den første.
@@ -1397,6 +1399,8 @@
       if (sel >= 0 || b.over || b.who !== 0) return;
       // 0.41.0: testkampens dilemma-tur er stille — ingen "New ·"-boks (drift-lektionen pegede på løsningen). Den kommer næste tur.
       if (b.test && b.pincer) return;
+      // 0.61.0 Swarm: første gang en sværm har lagt flere ånder, end du kan dække — én linje om valget (efter fører-lektionen).
+      if (wild && enc.swarm && !S.seen.swarm && S.seen.lead && b.turn >= 2) { S.seen.swarm = 1; save(); info.innerHTML = "<span class='trait'>New · </span><b style='color:#9fe3c9'>≋ Swarm</b> — more spirits than you can block. Stop the ones that hurt most, let the small ones through — or strike down the 👑 leader."; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); return; }
       if (b.lead && !S.seen.lead && b.s[1].board.some(function (u) { return u && u.lead; })) { S.seen.lead = 1; save(); info.innerHTML = "<span class='trait'>New · </span>" + LEADT; info.classList.remove("teach"); void info.offsetWidth; info.classList.add("teach"); return; }
       // 0.44.0: første gang en ånd på hånden glimter guld (✦ — en uopdaget duo-partner står på brættet): én linje, ingen regel.
       // Hvem og hvor finder spilleren selv; pladsen viser "✦ ?", når kortet vælges. Ikke på lektionens dilemma-tur (ét begreb ad gangen).
@@ -1764,7 +1768,7 @@
       // 0.57.1: sejren siges med det samme — før stod midten tom i ~0,7 s før sejrsskærmen (dommer nat 34: "ventede uden at se noget ske").
       if (b.over === "win") { el.querySelector(".scene").classList.add("lit"); mid.innerHTML = "<div class='midwin'>Victory!</div>"; }
       var won = b.over === "win";
-      T("battle_end", { scatter: b.scatter ? 1 : undefined, won: won, fled: !!fled, island: S.island, sea: S.sea || 0, turns: b.turn, deck: S.deck, hp: b.s[0].hp, wild: wild ? enc.el : undefined });
+      T("battle_end", { scatter: b.scatter ? 1 : undefined, won: won, fled: !!fled, island: S.island, sea: S.sea || 0, turns: b.turn, deck: S.deck, hp: b.s[0].hp, wild: wild ? enc.el : undefined, swarm: wild && enc.swarm ? 1 : undefined });
       if (wild) return finishWild(won, enc, won || fled ? "" : recapHTML(), b);
       var msg;
       var freed = won ? freePrize(S.island) : null;
@@ -1919,9 +1923,10 @@
   function nodeScreen(type) {
     var v = S.voy, el, res;
     if (type === "wild") {
-      var enc = VOY.wildEncounter(S.island, R, S.dark);
+      // 0.61.0: den allerførste vilde flok er altid en sværm (S.seen.wild1 sættes, når kampen begynder) — flere små trusler, end du kan dække.
+      var enc = VOY.wildEncounter(S.island, R, S.dark, { first: !S.seen.wild1 && !S.sea && !S.dark });
       var rumour = D.CARDS.some(function (c) { return c.sea && c.el === enc.el && c.r !== "m" && !owned(c.id); });
-      el = stopScreen("wild", enc.foe + "!", "Wild spirits block your way. <b>Win</b>, and one joins you — <b style='color:var(--gold)'>lose 3 life or less, and two do.</b>" + (enc.lead ? "<br><span style='color:#ffd27a'>👑 Led by " + esc(D.BY[enc.lead].n) + " — strike it down in one turn, and they scatter.</span>" : "") + (rumour ? "<br><span style='color:#6fc3ff'>🌊 A drifter swims with them…</span>" : "") + "<br><span style='color:#ff8a8a'>Lose, and a flame goes out.</span>");
+      el = stopScreen("wild", enc.foe + "!", (enc.swarm ? "<span style='color:#9fe3c9'>≋ <b>A swarm</b> — more small spirits than you can block. Choose which ones to stop.</span><br>" : "") + "Wild spirits block your way. <b>Win</b>, and one joins you — <b style='color:var(--gold)'>lose 3 life or less, and two do.</b>" + (enc.lead ? "<br><span style='color:#ffd27a'>👑 Led by " + esc(D.BY[enc.lead].n) + " — strike it down in one turn, and they scatter.</span>" : "") + (rumour ? "<br><span style='color:#6fc3ff'>🌊 A drifter swims with them…</span>" : "") + "<br><span style='color:#ff8a8a'>Lose, and a flame goes out.</span>");
       el.querySelector(".stopcards").innerHTML = '<div class="peek">' + (enc.lead ? [enc.lead] : []).concat(enc.deck.filter(function (id, i, a) { return a.indexOf(id) === i && id !== enc.lead; })).slice(0, 4).map(function (id, k) { return k === 0 && enc.lead ? cardHTML(id).replace(/^<div class="card/, '<div class="card leadc').replace(/<\/div>$/, '<div class="lcrown" aria-label="Leader">👑</div></div>') : cardHTML(id); }).join("") + "</div>";
       var fb = h('<button class="btn">Fight · ' + enc.hp + " life</button>");
       fb.onclick = function () { SFX.tap(); battleScreen(enc); };

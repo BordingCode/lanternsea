@@ -47,7 +47,8 @@
     if (isl.lead) {
       // Testkampen (første vilde møde): føreren er flokkens MIDTERSTE ånd (efter liv) — første gang skal "fæld føreren" kunne lykkes.
       // Målt nat 33 (testkamp, 400 kampe): sejeste → tilfældig 70 / tænker 99; svageste → 91 / 99 (ingen valg); midterste → 82 / 100, kløft tænker−grådig 17.
-      var lead0 = opt.test ? isl.deck.slice().sort(function (x, y) { return (D.BY[x].h - D.BY[y].h) || (D.BY[x].a - D.BY[y].a) || (x < y ? -1 : 1); })[Math.floor(isl.deck.length / 2)] : isl.lead;
+      var lead0 = opt.test && !isl.swarm ? isl.deck.slice().sort(function (x, y) { return (D.BY[x].h - D.BY[y].h) || (D.BY[x].a - D.BY[y].a) || (x < y ? -1 : 1); })[Math.floor(isl.deck.length / 2)] : isl.lead;
+      // 0.61.0: i en sværm (alle ånder små) er føreren den, mødet har vist — flokkens sejeste (ikke den midterste lille).
       var FL = b.s[1], hx = FL.hand.indexOf(lead0), dx = FL.deck.indexOf(lead0);
       var lid = hx >= 0 ? FL.hand.splice(hx, 1)[0] : dx >= 0 ? FL.deck.splice(dx, 1)[0] : lead0;
       var free = [0, 1, 2, 3].filter(function (k) { return !closed(b, k) && !FL.board[k] && !laneIs(b, k, "beacon"); });

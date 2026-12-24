@@ -1,7 +1,7 @@
 // Lanternsea — UI. Rules live in engine.js, cards in cards.js.
 (function () {
   "use strict";
-  var VERSION = "0.61.1";
+  var VERSION = "0.61.2";
   var KEY = "lanternsea_save", OLDKEY = "lygtebaerer_save"; // the game was called Lygtebærer before 0.2.0 — same origin, so old saves are still here
   var D = window.DATA, E = window.ENG, VOY = window.VOY;
   var app = document.getElementById("app");
@@ -1132,7 +1132,7 @@
     var playing = false, queued = null, endArmed = false, endPhase = "";
     // 0.26.0 (dommer: "håndens layout flytter sig, når kort spilles — let at ramme forkert kort"): et lagt kort efterlader et
     // tomt hul i hånden resten af turen, så de andre kort bliver, hvor de var. holes = visningspladser; nulstilles ved ny tur.
-    var holes = [], holesTurn = -1;
+    var holes = [], holesTurn = -1, handSig = "";
     // 0.27.0 Drift (nat 18, plateau-reglen → en mekanik med et valg; dommer: "kampen er svær at styre"): tryk på din ånd,
     // så på en lysende nabo-plads — den glider derhen for 1 lys. dsel = den valgte ånds plads.
     var dsel = -1;
@@ -1304,13 +1304,22 @@
       var p = b.s[0];
       // Lys (mana) som et stort tal + prikker — før 0.8.0 lignede lygtens livsbar lyset (dommer, nat 2).
       el.querySelector(".lys").innerHTML = '<span class="lysn">' + p.lys + "<small>/" + Math.min(b.turn, 8) + '</small></span><span class="lysw">light<span class="dots">' + Array.from({ length: Math.min(b.turn, 8) }, function (_, i) { return '<i class="' + (i < p.lys ? "on" : "") + '"></i>'; }).join("") + "</span></span>";
-      hand.innerHTML = "";
       if (holesTurn !== b.turn || b.who !== 0) { holes = []; holesTurn = b.turn; }
+      // 0.61.2 (dommer nat 36: "kort-knapperne skifter reference efter valg af kort"): ændres kun VALGET, opdateres kortene på stedet.
+      // Før blev hele hånden genskabt ved hvert tryk — tastaturfokus forsvandt efter Enter, og knapperne var nye elementer.
+      var later0 = function (id) { return D.BY[id].c > Math.min(b.turn, 8); };
+      var parts = p.hand.map(function (id) { var cc = D.BY[id].c, later = later0(id); return cardHTML(id, { cls: (cc > p.lys ? "cant" : "") + (later ? " later" : ""), badge: later ? "turn " + cc : null, syn: !busy && b.who === 0 && !later && linksIfPlayed(id), duo: !busy && b.who === 0 && !later ? duoChance(id) : null }); });
+      var sig = holes.join(",") + "|" + parts.join("");
+      var selMark = function (c, hi) { var cc = D.BY[p.hand[hi]].c; c.classList.toggle("sel", hi === sel); c.classList.toggle("guide", guiding() && sel < 0 && cc <= p.lys); c.setAttribute("aria-pressed", hi === sel ? "true" : "false"); };
+      if (sig === handSig && hand.children.length) {
+        var kk = 0; [].forEach.call(hand.children, function (c) { if (!c.classList.contains("hole")) selMark(c, kk++); });
+      } else {
+      handSig = sig; hand.innerHTML = "";
       var addHoles = function (upto) { while (holes.indexOf(hand.children.length) >= 0 && (upto == null || hand.children.length <= upto)) hand.appendChild(h('<div class="card hole" aria-hidden="true"></div>')); };
       p.hand.forEach(function (id, hi) {
         addHoles();
         var cc = D.BY[id].c, later = cc > Math.min(b.turn, 8); // 0.22.1 (dommer): vis tydeligt, hvornår et dyrt kort kan betales
-        var c = h(cardHTML(id, { cls: (hi === sel ? "sel " : "") + (cc > p.lys ? "cant" : "") + (later ? " later" : "") + (guiding() && sel < 0 && cc <= p.lys ? " guide" : ""), badge: later ? "turn " + cc : null, syn: !busy && b.who === 0 && !later && linksIfPlayed(id), duo: !busy && b.who === 0 && !later ? duoChance(id) : null }));
+        var c = h(parts[hi]);
         c.onclick = function () {
           if (busy && !playing) return;
           sel = sel === hi ? -1 : hi; SFX.tap(); queued = null; endArmed = false; dsel = -1;
@@ -1322,9 +1331,11 @@
         var C0 = D.BY[id]; c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-pressed", hi === sel ? "true" : "false");
         c.setAttribute("aria-label", C0.n + " — costs " + cc + " light, attack " + C0.a + ", health " + C0.h + (cc > p.lys ? " (not enough light yet)" : ""));
         c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.click(); } };
+        selMark(c, hi);
         hand.appendChild(c);
       });
       if (p.hand.length) addHoles(); else holes = [];
+      }
       fanHand();
       // 0.20.0: tur 1, før du lægger noget: "↻ New hand" (én gang pr. kamp) i stedet for tur-teksten.
       var dn = el.querySelector("#deckn");

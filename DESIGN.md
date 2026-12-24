@@ -325,3 +325,6 @@ Hvis man taber eller flygter fra den allerførste kamp (`b.lesson`), får man "N
 - **0.61.1 — starthånden uden kort til 5+ lys** (`fairHand`): byttes med bunkens billigste ≤3-kort; gælder også "New hand". Før havde 31 % af
   starthænderne (rigtige startdecks) et kort, der først kan spilles i tur 5 — og en vild kamp slutter oftest i tur 3 (dommer nat 36).
   Bots: venstre +1–2 point. Scenarie `n37_haand.py`: 8/8 rene hænder (live 0.61.0: 7/8 med et 5+-kort).
+- **0.61.2 — hånden genskabes ikke ved valg** (`drawHand`, `handSig`): ændres kun hvilket kort der er valgt, opdateres klasserne på stedet.
+  Før blev hele hånden bygget om ved hvert tryk: tastaturfokus forsvandt efter Enter (et nyt Enter kunne ikke fravælge), og element-greb
+  blev ugyldige (dommer nat 36: "kort-/bane-knapper skifter reference"). Scenarie `n37_fokus.py`: live 0.61.1 6 fejl, ny 0.

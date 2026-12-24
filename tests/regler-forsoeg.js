@@ -231,3 +231,8 @@ function svaerm(hp, opt) {
 Object.assign(module.exports, { sv: svaerm(0), sv_m2: svaerm(-2), sv_m1: svaerm(-1) });
 function svaermTo(per) { return () => { svaerm(0)(); const V = require("../voyage.js"), w1 = V.wildEncounter; V.wildEncounter = function (to, r, dark) { const e = w1(to, r, dark); e.hp -= per * to; return e; }; }; }
 Object.assign(module.exports, { svt2: svaermTo(2), svt3: svaermTo(3) });
+// Nat 37: starthånden har intet kort til ≥N lys (byttes med det billigste ≤3 i bunken, som ligger øverst blandt de resterende).
+function startHaand(n) {
+  return motor([["function fairHand(p) {\n", "function fairHand(p) {\n    for (var q = 0; q < p.hand.length; q++) if (D.BY[p.hand[q]].c >= " + n + ") { var jj = -1; for (var z = 0; z < p.deck.length; z++) if (D.BY[p.deck[z]].c <= 3 && (jj < 0 || D.BY[p.deck[z]].c < D.BY[p.deck[jj]].c)) jj = z; if (jj >= 0) { var tq = p.hand[q]; p.hand[q] = p.deck[jj]; p.deck[jj] = tq; } }\n"]]);
+}
+Object.assign(module.exports, { hand5: startHaand(5), hand6: startHaand(6) });

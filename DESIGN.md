@@ -322,3 +322,6 @@ Hvis man taber eller flygter fra den allerførste kamp (`b.lesson`), får man "N
 - **Målt** (`beslutninger.js`, nye bots `venstre+sted` og `læs-forsvar`, `FIRST=1`, `WILDTO=n`): stedet afgør ≥3 point 47 → 63–66 % (første
   vilde), 41 → 54 % (testkampen), ø 2–3: 33–35 → 58–60 %. Sejrsraten falder ikke for nogen bot; én-kort-nybegynderen 41 → 73 % (første
   vilde) / 56 → 62 % (test). Dusøren kræver placering: naiv venstre 52 → 45 %, god plads 81 → 87 % (ikke-første sværm).
+- **0.61.1 — starthånden uden kort til 5+ lys** (`fairHand`): byttes med bunkens billigste ≤3-kort; gælder også "New hand". Før havde 31 % af
+  starthænderne (rigtige startdecks) et kort, der først kan spilles i tur 5 — og en vild kamp slutter oftest i tur 3 (dommer nat 36).
+  Bots: venstre +1–2 point. Scenarie `n37_haand.py`: 8/8 rene hænder (live 0.61.0: 7/8 med et 5+-kort).

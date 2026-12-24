@@ -387,4 +387,10 @@ D.SEAS.forEach(sea => { const seen = new Set(); sea.islands.forEach(is => {
   ok(sw > n * 0.4 && sw < n * 0.6, "sværm: ca. halvdelen af flokkene (" + sw + "/" + n + ")");
   for (let g = 0; g < 50; g++) ok(V.wildEncounter(1, E.rng(g + 3), 0, { first: 1 }).swarm, "sværm: første flok er altid en sværm");
   console.log("sværm:", sw, "af", n); } }
+// 0.61.1: starthånden har intet kort til 5+ lys, når bunken har et billigere at bytte med (også efter "New hand").
+{ const decks = JSON.parse(fs.readFileSync(path.join(__dirname, "startdecks-nu.json"))); let bad = 0, n = 0;
+  for (let g = 0; g < 600; g++) { const b = E.newBattle(decks[g % decks.length], g % 2 ? 1 : 0, g + 5); n++;
+    if (b.s[0].hand.some(id => D.BY[id].c >= 5) && b.s[0].deck.some(id => D.BY[id].c <= 3)) bad++;
+    E.startTurn(b); if (E.redraw(b) && b.s[0].hand.some(id => D.BY[id].c >= 5) && b.s[0].deck.some(id => D.BY[id].c <= 3)) bad++; }
+  ok(!bad, "starthånd uden 5+-kort: " + bad + " fejl af " + n); }
 console.log(fails ? fails + " fejl" : "alle tests ok"); process.exit(fails ? 1 : 0);

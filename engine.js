@@ -60,6 +60,12 @@
   // 0.9.6 (dommer): tur 1 har 1 lys — har du et 1-lys-kort i decket, er der mindst ét på starthånden.
   // Det dyreste kort på hånden byttes med det første billige i decket (og decket blandes ikke om).
   function fairHand(p) {
+    // 0.61.1 (nat 37, dommer: "dyre kort (fx 7 lys) sidder fast i hånden"): starthånden har intet kort til 5+ lys — 31 % af starthænderne
+    // havde ét, og en vild kamp slutter oftest i tur 3. Det byttes med bunkens billigste kort til ≤3 lys (kommer måske senere i kampen).
+    for (var q = 0; q < p.hand.length; q++) if (D.BY[p.hand[q]].c >= 5) {
+      var jj = -1; for (var z = 0; z < p.deck.length; z++) if (D.BY[p.deck[z]].c <= 3 && (jj < 0 || D.BY[p.deck[z]].c < D.BY[p.deck[jj]].c)) jj = z;
+      if (jj >= 0) { var tq = p.hand[q]; p.hand[q] = p.deck[jj]; p.deck[jj] = tq; }
+    }
     if (p.hand.some(function (id) { return D.BY[id].c <= 1; })) return;
     var j = -1; for (var i = 0; i < p.deck.length; i++) if (D.BY[p.deck[i]].c <= 1) { j = i; break; }
     if (j < 0 || !p.hand.length) return;
